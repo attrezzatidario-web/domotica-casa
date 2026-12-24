@@ -6,6 +6,9 @@ import { Conta, Finestra, Sez, Titolo } from './ui/Base.jsx'
 import Dispositivo from './ui/Dispositivo.jsx'
 import Regola from './ui/Regola.jsx'
 import Gestisci, { FormDispositivo, FormStanza } from './ui/Gestisci.jsx'
+import Accesso from './ui/Accesso.jsx'
+import { server } from './lib/server.js'
+import Casa3D from './tre/Casa3D.jsx'
 import logo from '../public/icona-192.png?inline'
 
 const { KIT } = window
@@ -55,11 +58,22 @@ function Stanza({ s, i, casa, apri }) {
 
 export default function App() {
   const c = useCasa()
+  useEffect(() => {
+    const esito = new URLSearchParams(location.search).get('ewelink')
+    if (!esito) return
+    history.replaceState(null, '', location.pathname)
+    c.mostra({ testo: { ok: 'eWeLink collegato: ora cerca i dispositivi in Gestisci', scaduto: 'Accesso eWeLink scaduto. Riprova da Gestisci.' }[esito] ?? 'eWeLink non collegato. Riprova da Gestisci.' })
+  }, [])
+  return c.casa && c.accesso === 'dentro' ? <Dentro c={c} /> : <Accesso logo={logo} stato={c.accesso} riprova={c.carica} />
+}
+
+function Dentro({ c }) {
   const { casa } = c
   const [via, setVia] = useState({ p: 'casa' })
   const [cerca, setCerca] = useState('')
   const [aperto, setAperto] = useState(null)
   const [form, setForm] = useState(null)
+  const [fuoco, setFuoco] = useState(null)
   const punti = useRef({})
 
   const testo = cerca.trim().toLowerCase()
@@ -111,16 +125,19 @@ export default function App() {
           <p className="eyebrow">{oggi()}</p>
           <Titolo>{saluto()}</Titolo>
           <p className="psub">{riepilogo(casa)}</p>
-          {c.simulato && <p className="dc-demo">Dati di esempio, non ancora collegati</p>}
+          {c.nota && <p className="dc-demo">{c.nota}</p>}
           <div className="dc-scenari" role="group" aria-label="Scenari">
             {SCENARI.map((s, i) => { const Icona = SCENE[s.id]; return <button key={s.id} className="btn white" style={{ '--i': i }} onClick={() => c.scenario(s)}><Icona className="dc-ico" aria-hidden />{s.nome}</button> })}
           </div>
         </section>
+        {casa.pianta && <section className="card dc-carta3d"><Casa3D casa={casa} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} /></section>}
+        <Sez className="card">
+          <div className="card-h"><h3>{fuoco ? nomeStanza(fuoco) : 'Preferiti'}</h3>{fuoco && spegni(casa.dispositivi.filter((d) => d.stanza === fuoco && d.tipo === 'luce'))}</div>
+          {fuoco || preferiti.length ? schede(fuoco ? casa.dispositivi.filter((d) => d.stanza === fuoco) : preferiti, !fuoco) : <p className="dc-vuoto">Scegli i preferiti da Gestisci.</p>}
+        </Sez>
         <div className="kps">
           {INDICATORI.filter(([t]) => casa.dispositivi.some((d) => d.tipo === t)).map(([t, nome]) => <Indicatore key={t} casa={casa} tipo={t} nome={nome} apri={() => vai('tipo', t)} />)}
         </div>
-        <Sez className="card dc-gap"><div className="card-h"><h3>Stanze</h3></div>{stanze}</Sez>
-        {preferiti.length > 0 && <Sez className="card"><div className="card-h"><h3>Preferiti</h3></div>{schede(preferiti, true)}</Sez>}
       </>
     )
   } else if (via.p === 'tipo') {
@@ -145,7 +162,7 @@ export default function App() {
         </section>
       </>
     )
-  } else if (via.p === 'gestisci') pagina = <Gestisci casa={casa} modifica={setForm} />
+  } else if (via.p === 'gestisci') pagina = <Gestisci casa={casa} modifica={setForm} esci={() => server.auth.signOut()} />
   else pagina = (
     <>
       <section className="phead"><p className="eyebrow">Scegli dove andare</p><Titolo>Stanze</Titolo><p className="psub">{riepilogo(casa)}</p></section>

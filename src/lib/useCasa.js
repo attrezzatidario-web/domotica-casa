@@ -1,53 +1,95 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applica, comandiScenario, TIPI } from './casa.js'
-import { casaEsempio } from './esempio.js'
-import { ponte } from './ponte.js'
+import { collegato, invia as manda, statiVeri } from './ponte.js'
+import { server } from './server.js'
 
-const CHIAVE = 'domotica-casa'
-
-function leggi() {
-  try {
-    const c = JSON.parse(localStorage.getItem(CHIAVE))
-    if (c?.versione === 1 && Array.isArray(c.stanze) && Array.isArray(c.dispositivi)) return c
-  } catch { /* memoria non disponibile: si parte dall'esempio */ }
-  return casaEsempio()
+const CHIAVE = 'domotica-casa-3'
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+const memoria = {
+  leggi() { try { const c = JSON.parse(localStorage.getItem(CHIAVE)); return c?.versione === 3 ? c : null } catch { return null } },
+  scrivi(c) { try { c ? localStorage.setItem(CHIAVE, JSON.stringify(c)) : localStorage.removeItem(CHIAVE) } catch { /* memoria non disponibile */ } },
 }
 
-const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-
+// accesso: 'attesa' | 'fuori' | 'estraneo' | 'errore' | 'dentro'
 export function useCasa() {
-  const [casa, setCasa] = useState(leggi)
+  const [accesso, setAccesso] = useState('attesa')
+  const [casa, setCasa] = useState(null)
   const [avviso, setAvviso] = useState(null)
-  const orologio = useRef()
-
-  useEffect(() => {
-    try { localStorage.setItem(CHIAVE, JSON.stringify(casa)) } catch { /* idem */ }
-  }, [casa])
+  const ultima = useRef(null), salvata = useRef(''), orologio = useRef(), attesa = useRef()
+  ultima.current = casa
 
   const mostra = useCallback((a) => {
     clearTimeout(orologio.current)
     setAvviso(a)
     orologio.current = setTimeout(() => setAvviso(null), 6000)
   }, [])
+  const ricevi = useCallback((dati) => { salvata.current = JSON.stringify(dati); setCasa(dati); memoria.scrivi(dati) }, [])
 
-  const invia = useCallback((comandi) => {
+  const carica = useCallback(async () => {
+    const { data, error } = await server.from('casa').select('dati').eq('id', 1).maybeSingle()
+    if (error) { const c = memoria.leggi(); if (c) { salvata.current = JSON.stringify(c); setCasa(c); return setAccesso('dentro') } return setAccesso('errore') }
+    if (!data) { memoria.scrivi(null); return setAccesso('estraneo') }
+    ricevi(data.dati)
+    setAccesso('dentro')
+  }, [ricevi])
+
+  useEffect(() => {
+    const { data } = server.auth.onAuthStateChange((evento, sessione) => {
+      if (!sessione) { setCasa(null); if (evento === 'SIGNED_OUT') memoria.scrivi(null); setAccesso('fuori') }
+      else if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN') setTimeout(() => ultima.current || carica(), 0)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [carica])
+
+  // salva le modifiche per tutti i telefoni di casa
+  useEffect(() => {
+    if (!casa || JSON.stringify(casa) === salvata.current) return
+    memoria.scrivi(casa)
+    clearTimeout(attesa.current)
+    attesa.current = setTimeout(async () => {
+      attesa.current = null
+      const testo = JSON.stringify(ultima.current)
+      const { data, error } = await server.from('casa').update({ dati: ultima.current, aggiornata: new Date().toISOString() }).eq('id', 1).select('id')
+      if (error || !data?.length) mostra({ testo: 'Modifica non salvata. Controlla la connessione.' })
+      else salvata.current = testo
+    }, 700)
+  }, [casa, mostra])
+
+  // riceve le modifiche fatte dagli altri telefoni e gli stati veri
+  useEffect(() => {
+    if (accesso !== 'dentro') return
+    const canale = server.channel('casa').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'casa' }, ({ new: n }) => {
+      if (!attesa.current && n?.dati && JSON.stringify(n.dati) !== JSON.stringify(ultima.current)) ricevi(n.dati)
+    }).subscribe()
+    const controlla = async () => {
+      if (document.hidden || !ultima.current) return
+      try { const c = await statiVeri(ultima.current.dispositivi); if (c.length) setCasa((x) => applica(x, c)) } catch { /* si riprova al giro dopo */ }
+    }
+    controlla()
+    const giro = setInterval(controlla, 60000)
+    document.addEventListener('visibilitychange', controlla)
+    return () => { server.removeChannel(canale); clearInterval(giro); document.removeEventListener('visibilitychange', controlla) }
+  }, [accesso, ricevi])
+
+  const invia = useCallback(async (comandi) => {
+    const prima = ultima.current.dispositivi
     setCasa((c) => applica(c, comandi))
-    ponte.invia(comandi).catch(() => mostra({ testo: 'Comando non arrivato. Riprova.' }))
+    const { falliti, errore } = await manda(comandi, prima)
+    if (falliti.length) {
+      setCasa((c) => applica(c, falliti.map((id) => ({ id, patch: { on: prima.find((x) => x.id === id).stato.on } }))))
+      mostra({ testo: `Comando non riuscito. ${errore}` })
+    }
   }, [mostra])
-
-  useEffect(() => ponte.ascolta((comandi) => setCasa((c) => applica(c, comandi))), [])
-
-  const comanda = (id, patch) => invia([{ id, patch }])
 
   const scenario = (s) => {
     const comandi = comandiScenario(casa, s)
     if (!comandi.length) return mostra({ testo: `${s.nome}: era già tutto a posto` })
     const prima = comandi.map(({ id }) => ({ id, patch: casa.dispositivi.find((x) => x.id === id).stato }))
-    invia(comandi)
     mostra({
       testo: `${s.nome}: ${comandi.length === 1 ? '1 dispositivo aggiornato' : `${comandi.length} dispositivi aggiornati`}`,
-      annulla: () => { invia(prima); setAvviso(null) },
+      annulla: () => { setAvviso(null); invia(prima) },
     })
+    invia(comandi)
   }
 
   const salvaDispositivo = (x) =>
@@ -55,15 +97,17 @@ export function useCasa() {
       ...c,
       dispositivi: x.id
         ? c.dispositivi.map((y) => (y.id === x.id ? { ...y, ...x, stato: y.tipo === x.tipo ? y.stato : { ...TIPI[x.tipo].stato } } : y))
-        : [...c.dispositivi, { ...x, id: nuovoId(), stato: { ...TIPI[x.tipo].stato } }],
+        : [...c.dispositivi, { ...x, id: nuovoId(), stato: { ...TIPI[x.tipo].stato, ...x.stato } }],
     }))
   const eliminaDispositivo = (id) => setCasa((c) => ({ ...c, dispositivi: c.dispositivi.filter((x) => x.id !== id) }))
   const salvaStanza = (s) =>
-    setCasa((c) => ({
-      ...c,
-      stanze: s.id ? c.stanze.map((y) => (y.id === s.id ? { ...y, nome: s.nome } : y)) : [...c.stanze, { id: nuovoId(), nome: s.nome }],
-    }))
+    setCasa((c) => ({ ...c, stanze: s.id ? c.stanze.map((y) => (y.id === s.id ? { ...y, nome: s.nome } : y)) : [...c.stanze, { id: nuovoId(), nome: s.nome }] }))
   const eliminaStanza = (id) => setCasa((c) => ({ ...c, stanze: c.stanze.filter((s) => s.id !== id) }))
 
-  return { casa, avviso, simulato: ponte.simulato, comanda, invia, scenario, salvaDispositivo, eliminaDispositivo, salvaStanza, eliminaStanza }
+  const veri = casa?.dispositivi.filter(collegato).length ?? 0
+  return {
+    casa, accesso, avviso, mostra, carica, comanda: (id, patch) => invia([{ id, patch }]), invia, scenario,
+    nota: !casa || veri === casa.dispositivi.length ? null : veri ? 'Alcuni dispositivi sono ancora simulati' : 'Comandi simulati, non ancora collegati',
+    salvaDispositivo, eliminaDispositivo, salvaStanza, eliminaStanza,
+  }
 }

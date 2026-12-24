@@ -2,7 +2,7 @@
 
 App web installabile per comandare luci, prese, tapparelle e clima da un solo posto.
 
-**Stato attuale:** prima versione con dispositivi simulati. I comandi non arrivano ancora ai dispositivi veri.
+Si entra con email e password. Stanze, dispositivi e pianta in 3D stanno in Supabase, visibili solo alle persone di casa: qui c'è solo il codice.
 
 ## Avvio
 
@@ -20,15 +20,15 @@ Apri il sito pubblicato. Su iPhone: Safari, Condividi, Aggiungi alla schermata H
 ## Struttura
 
 - `src/lib/casa.js`: regole di dispositivi e scenari
-- `src/lib/ponte.js`: collegamento con la casa, oggi simulato; qui entrerà Home Assistant
-- `src/lib/esempio.js`: casa di esempio
+- `src/lib/ponte.js`: manda i comandi ai dispositivi collegati
+- `src/tre`: appartamento in 3D (la pianta arriva dal database)
+- `supabase/functions/ewelink`: ponte verso i Sonoff; le chiavi stanno nei segreti di Supabase
 - `src/ui`: componenti dell'interfaccia
 - `src/kit`: kit grafico (stile, movimento, font); le aggiunte per la domotica sono in `src/casa.css`
 
 ## Prossimi passi
 
-1. Appartamento in 3D
-2. Collegamento a Home Assistant
-3. Dispositivi veri, una marca alla volta
+1. Sonoff tramite eWeLink
+2. Home Assistant per le altre marche
 
 Le chiavi di accesso non vanno mai salvate in questo repository.

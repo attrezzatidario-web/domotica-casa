@@ -2,7 +2,7 @@
 :root { --dc-luce: #ffc55c; --dc-vetro: #b7c3c4; --dc-stecca: #e9e4dd; }
 html { color-scheme: light; }
 .dc-ico { width: 20px; height: 20px; stroke-width: 1.8; flex: none; }
-.main { padding-bottom: 24px; }
+@media (min-width: 981px) { .main { padding-bottom: 24px; } }
 
 /* marchio */
 .dc-mark { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -.03em; }
@@ -90,3 +90,36 @@ html { color-scheme: light; }
 .kps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 900px) { .kps, .tiles, .dc-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .dc-griglia { grid-template-columns: minmax(0, 1fr); } }
+.kps { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* appartamento in 3D */
+.dc-carta3d { padding: 0; overflow: hidden; background: linear-gradient(180deg, #3a2e25, #231b15); }
+.dc-3d { position: relative; overflow: hidden; color: #fff; }
+.dc-3d canvas { display: block; width: 100%; height: clamp(360px, 62vh, 620px); touch-action: pan-y; cursor: grab; animation: fadeIn .8s ease backwards; }
+.dc-3d canvas:active { cursor: grabbing; }
+.dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.dc-segno button { position: absolute; left: -22px; top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #4a3d33; color: #fff; transition: transform .3s var(--spring), background-color .25s, color .25s; }
+.dc-segno button:active { transform: scale(.9); }
+.dc-segno .su { background: var(--accent); }
+.dc-gira { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+.dc-gira button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; }
+.dc-vai { display: flex; gap: 6px; padding: 10px 12px 12px; background: #231b15; }
+.dc-vai button { flex: 1; min-width: 0; height: 44px; padding: 0 6px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff; font-size: 13.5px; font-weight: 600; }
+.dc-vai button[aria-pressed=true] { background: #fff; color: var(--ink); }
+@media (min-width: 900px) { .dc-vai { justify-content: center; } .dc-vai button { flex: 0 1 140px; } }
+@media (max-width: 560px) { .dc-3d canvas { height: clamp(320px, 46vh, 420px); } }
+.dc-3d { display: flex; flex-direction: column-reverse; }
+.dc-vai { padding: 12px 12px 0; background: none; }
+.dc-gira { top: auto; bottom: 12px; }
+.dc-tela { position: relative; overflow: hidden; }
+
+/* accesso */
+.dc-accesso { display: grid; place-items: center; }
+.dc-accesso main { width: min(380px, 100%); color: #fff; text-align: center; }
+.dc-accesso img { border-radius: 18px; animation: popIn .7s var(--spring) backwards; }
+.dc-accesso h1 { margin: 12px 0 20px; font-size: 40px; font-weight: 600; letter-spacing: -.04em; }
+.dc-accesso .card { display: grid; gap: 14px; color: var(--ink); text-align: left; } .dc-accesso .card p { margin: 0; }
+.dc-accesso .fld input { font-size: 16px; min-height: 48px; }
+.dc-errore { margin: 0; color: var(--danger); font-size: 13.5px; } .dc-errore:empty { display: none; }
+.dc-pulsanti { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; } .dc-pulsanti .btn { height: 44px; box-shadow: inset 0 0 0 1px rgba(60, 40, 20, .16); }
+.dc-voci .row:disabled { opacity: .55; cursor: default; }

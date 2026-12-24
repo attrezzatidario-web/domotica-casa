@@ -3,8 +3,9 @@ import { Pencil, Plus } from 'lucide-react'
 import { APP, TIPI } from '../lib/casa.js'
 import { ICONE } from './Dispositivo.jsx'
 import { Sez, Titolo } from './Base.jsx'
+import Ewelink from './Ewelink.jsx'
 
-export default function Gestisci({ casa, modifica }) {
+export default function Gestisci({ casa, modifica, esci }) {
   return (
     <>
       <section className="phead">
@@ -35,7 +36,9 @@ export default function Gestisci({ casa, modifica }) {
             </div>
           </Sez>
         ))}
+        <Ewelink casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />
       </div>
+      <button className="btn dc-largo" onClick={esci}>Esci da questo dispositivo</button>
     </>
   )
 }

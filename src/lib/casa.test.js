@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest'
 import { applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
-import { casaEsempio } from './esempio.js'
+
+const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
+const casaEsempio = () => ({
+  stanze: [{ id: 'soggiorno', nome: 'Soggiorno' }],
+  dispositivi: [
+    d('l1', 'luce', { on: true, lum: 80 }), d('l2', 'luce', { on: true, lum: 40 }),
+    d('cl', 'clima', { on: true, target: 21, temp: 19.5, modo: 'Caldo' }), d('tp', 'tapparella', { pos: 50 }),
+    d('p1', 'presa', { on: true }), d('e1', 'elettrodomestico', { on: true, fase: 'In funzione' }),
+  ],
+})
 
 const scena = (id) => SCENARI.find((s) => s.id === id)
 const trova = (c, id) => c.dispositivi.find((x) => x.id === id)
@@ -12,8 +21,7 @@ test('Esco spegne luci e clima, chiude le tapparelle, non tocca prese ed elettro
     if (x.tipo === 'luce' || x.tipo === 'clima') expect(x.stato.on).toBe(false)
     if (x.tipo === 'tapparella') expect(x.stato.pos).toBe(0)
   }
-  expect(trova(dopo, 'p1')).toEqual(trova(prima, 'p1'))
-  expect(trova(dopo, 'e1')).toEqual(trova(prima, 'e1'))
+  for (const id of ['p1', 'e1']) expect(trova(dopo, id)).toEqual(trova(prima, id))
   expect(comandiScenario(dopo, scena('esco'))).toEqual([])
 })
 
@@ -26,10 +34,10 @@ test('annullare uno scenario riporta tutto a prima', () => {
 
 test('testi e comando rapido', () => {
   const c = casaEsempio()
-  expect(descrivi(trova(c, 'c1'))).toBe('Caldo 21°')
-  expect(descrivi(trova(c, 't1'))).toBe('Aperta al 60%')
-  expect(inverti(trova(c, 't1'))).toEqual({ pos: 0 })
-  expect(riepilogo(c)).toBe('1 luce accesa, 1 clima acceso')
+  expect(descrivi(trova(c, 'cl'))).toBe('Caldo 21°')
+  expect(descrivi(trova(c, 'tp'))).toBe('Aperta al 50%')
+  expect(inverti(trova(c, 'tp'))).toEqual({ pos: 0 })
+  expect(riepilogo(c)).toBe('2 luci accese, 1 clima acceso')
 })
 
 test('una stanza vuota non rompe nulla', () => {

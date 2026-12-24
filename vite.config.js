@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: './',
-  build: { outDir: 'docs' }, // cartella letta da GitHub Pages
+  build: process.env.ANTEPRIMA ? { outDir: 'anteprima', assetsInlineLimit: 200000, rollupOptions: { output: { codeSplitting: false } } } : { outDir: 'docs' }, // docs: cartella letta da GitHub Pages
   plugins: [
     react(),
     VitePWA({
