@@ -23,6 +23,7 @@ Apri il sito pubblicato. Su iPhone: Safari, Condividi, Aggiungi alla schermata H
 - `src/lib/ponte.js`: collegamento con la casa, oggi simulato; qui entrerà Home Assistant
 - `src/lib/esempio.js`: casa di esempio
 - `src/ui`: componenti dell'interfaccia
+- `src/kit`: kit grafico (stile, movimento, font); le aggiunte per la domotica sono in `src/casa.css`
 
 ## Prossimi passi
 

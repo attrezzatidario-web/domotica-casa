@@ -1,0 +1,92 @@
+/* Aggiunte al kit grafico per la domotica. Prefisso dc- per non toccare le classi del kit. */
+:root { --dc-luce: #ffc55c; --dc-vetro: #b7c3c4; --dc-stecca: #e9e4dd; }
+html { color-scheme: light; }
+.dc-ico { width: 20px; height: 20px; stroke-width: 1.8; flex: none; }
+.main { padding-bottom: 24px; }
+
+/* marchio */
+.dc-mark { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -.03em; }
+.dc-mark img { width: 36px; height: 36px; border-radius: 10px; animation: popIn .7s var(--spring) .1s backwards; }
+.dc-mark span { animation: rise .7s var(--ease) .25s backwards; }
+
+/* scenari */
+.dc-scenari { display: flex; gap: 10px; margin-top: 18px; }
+.dc-scenari .btn { animation: popIn .6s var(--spring) backwards; animation-delay: calc(.4s + var(--i) * 70ms); }
+.dc-demo { display: inline-block; margin: 12px 0 0; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: 13px; }
+
+.dc-gap { margin-top: 14px; }
+.kp .kp-viz { grid-template-rows: 14px auto; }
+
+/* finestra della stanza: vetro acceso o spento e tapparella che scende */
+.tile.dc-stanza { padding: 12px 12px 14px; gap: 2px; }
+.dc-stanza .tile-h { margin-top: 10px; justify-content: space-between; padding: 0 4px; }
+.dc-stanza .tile-h span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-stanza .tile-h em { font: 500 13.5px var(--font); color: var(--muted); }
+.dc-stanza .tile-s { padding: 0 4px; color: var(--muted); }
+.dc-fin { position: relative; display: block; height: 104px; overflow: hidden; border-radius: 12px; background: var(--dc-vetro); }
+.dc-fin i, .dc-fin b { position: absolute; inset: 0; }
+.dc-fin i { background: linear-gradient(180deg, #ffd98d, var(--dc-luce)); transition: opacity .45s; }
+.dc-fin b { transform-origin: top; transition: transform .8s var(--e-out); background: repeating-linear-gradient(var(--dc-stecca) 0 8px, #cbc3b8 8px 9px); }
+.dc-fin::after { content: ''; position: absolute; inset: 0 auto 0 50%; width: 4px; margin-left: -2px; background: #fff; }
+
+/* dispositivo: tocca la scheda per regolare, l'interruttore per accendere */
+.dc-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.dc-dis { display: flex; align-items: center; min-width: 0; border-radius: var(--r-md); background: #fff; box-shadow: 0 0 0 1px var(--card-edge); animation: rowIn .45s var(--e-out) backwards; animation-delay: calc(var(--n, 0) * 30ms); }
+.dc-dis.su { background: #f1faf7; box-shadow: 0 0 0 1.5px rgba(20, 145, 127, .45); }
+.dc-apri { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 13px 4px 13px 14px; border: 0; border-radius: inherit; background: none; text-align: left; }
+.dc-apri > span:last-child { min-width: 0; }
+.dc-apri b, .dc-apri small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-apri b { font-size: 14.5px; font-weight: 600; } .dc-apri small { font-size: 13px; color: var(--muted); }
+.dc-tondo { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: #f0ece6; color: var(--ink-2); transition: background-color .25s, color .25s; }
+.su .dc-tondo { background: var(--accent); color: #fff; }
+.dc-int { flex: none; display: grid; place-items: center; width: 68px; height: 56px; border: 0; background: none; }
+.dc-int i { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #d6cfc6; transition: background-color .25s; }
+.dc-int i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(40, 30, 20, .3); transition: transform .35s var(--spring); }
+.dc-int[aria-checked=true] i { background: var(--accent); } .dc-int[aria-checked=true] i::after { transform: translateX(18px); }
+
+/* finestra di regolazione */
+.dc-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.dc-testa h3 { margin: 0; } .dc-testa p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.dc-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px 0 0; border: 0; border-radius: 50%; background: rgba(40, 30, 20, .07); }
+.dc-pila { display: grid; gap: 18px; }
+.dlg .box { width: min(460px, 96vw); outline: none; } .dlg .box form { all: unset; display: grid; gap: 14px; }
+.dc-scelte { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: rgba(40, 30, 20, .08); }
+.dc-scelte button { flex: 1; height: 46px; border: 0; border-radius: 999px; background: none; font-size: 15px; font-weight: 600; transition: background-color .2s, color .2s; }
+.dc-scelte button[aria-pressed=true] { background: var(--accent-deep); color: #fff; }
+.dc-cur span { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: var(--muted); } .dc-cur b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.dc-cur input { appearance: none; display: block; width: 100%; height: 56px; margin: 0; border-radius: 18px; overflow: hidden; cursor: pointer; background: linear-gradient(90deg, var(--accent), var(--accent-2)) 0 / var(--p) 100% no-repeat #e4ded6; }
+.dc-cur input::-webkit-slider-thumb { appearance: none; width: 30px; height: 56px; background: linear-gradient(#fff 0 0) center / 5px 26px no-repeat; }
+.dc-cur input::-moz-range-thumb { border: 0; border-radius: 0; width: 30px; height: 56px; background: linear-gradient(#fff 0 0) center / 5px 26px no-repeat; }
+.dc-gradi { display: flex; align-items: center; justify-content: space-between; text-align: center; }
+.dc-gradi b { display: block; font-size: 60px; line-height: 1.1; font-weight: 600; letter-spacing: -.045em; font-variant-numeric: tabular-nums; } .dc-gradi small { color: var(--muted); font-size: 13.5px; }
+.dc-gradi button { display: grid; place-items: center; width: 64px; height: 64px; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--shadow-card); transition: transform .3s var(--spring); }
+.dc-gradi button:active { transform: scale(.92); } .dc-gradi button:disabled { opacity: .35; }
+.dc-si { display: flex; align-items: center; justify-content: space-between; min-height: 44px; } .dc-si input { width: 24px; height: 24px; accent-color: var(--accent); }
+.dc-largo { width: 100%; height: 50px !important; font-size: 15px !important; }
+.dc-elimina { border: 0; background: none; height: 44px; color: var(--danger); font-weight: 600; }
+.dc-vuoto { margin: 0; color: var(--muted); }
+
+/* gestione */
+.dc-voci { display: grid; gap: 8px; }
+.dc-voci .row { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 54px; padding: 10px 14px; } .dc-voci .row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-voci .row.dc-piu { background: rgba(60, 40, 20, .05); box-shadow: none; }
+
+.dc-avviso { display: flex; align-items: center; gap: 6px; width: max-content; padding: 4px 8px 4px 20px; min-height: 48px; }
+.dc-avviso button { height: 44px; padding: 0 14px; border: 0; background: none; color: #8fe6d5; font-weight: 700; } .dc-avviso span { padding: 6px 12px 6px 0; }
+
+@media (max-width: 980px) {
+  .nav { animation: fadeIn .5s ease backwards; }
+  .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .dc-scenari { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .dc-scenari .btn.white { flex-direction: column; gap: 5px; height: 68px; padding: 0; border-radius: 20px; font-size: 13px; }
+  .phead h1 { font-size: 36px; }
+  .dc-fin { height: 84px; }
+  .tile.dc-stanza { padding: 9px 9px 12px; } .dc-stanza .tile-h { font-size: 15px; }
+  .dc-griglia { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+.tiles, .dc-griglia { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.kps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .kps, .tiles, .dc-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .dc-griglia { grid-template-columns: minmax(0, 1fr); } }
