@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: './',
+  build: { outDir: 'docs' }, // cartella letta da GitHub Pages
   plugins: [
     react(),
     VitePWA({

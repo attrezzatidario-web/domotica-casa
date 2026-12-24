@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` crea la cartella `dist`, da pubblicare. `npm test` controlla le regole di scenari e stati.
+`npm run build` costruisce l'app nella cartella `docs`, che GitHub Pages mette online dal ramo `main`. `npm test` controlla le regole di scenari e stati.
 
 ## Installazione sul telefono
 
