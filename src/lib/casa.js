@@ -1,0 +1,77 @@
+// Regole della casa: funzioni pure, senza interfaccia.
+export const APP = ['iotty', 'SmartLife', 'MOES', 'eWeLink', 'Daikin', 'hOn', 'SmartThings', 'Trust WiFi', 'Alexa']
+
+export const TIPI = {
+  luce: { nome: 'Luce', stato: { on: false, lum: 100 } },
+  presa: { nome: 'Presa', stato: { on: false } },
+  tapparella: { nome: 'Tapparella', stato: { pos: 100 } },
+  clima: { nome: 'Clima', stato: { on: false, target: 21, temp: null, modo: 'Caldo' } },
+  elettrodomestico: { nome: 'Elettrodomestico', stato: { on: false, fase: 'Spento' } },
+}
+
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : !!stato.on)
+
+// Gli elettrodomestici si guardano, non si accendono a distanza.
+export const comandabile = (x) => x.tipo !== 'elettrodomestico'
+
+export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 ? 0 : 100 } : { on: !x.stato.on })
+
+const gradi = (n) => `${String(n).replace('.', ',')}°`
+export { gradi }
+
+export function descrivi({ tipo, stato }) {
+  if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
+  if (tipo === 'elettrodomestico') return stato.fase
+  if (!stato.on) return tipo === 'clima' ? 'Spento' : 'Spenta'
+  if (tipo === 'luce') return `${stato.lum}%`
+  if (tipo === 'clima') return `${stato.modo} ${gradi(stato.target)}`
+  return 'Accesa'
+}
+
+// Le prese restano fuori dagli scenari: potrebbero alimentare frigo o modem.
+export const SCENARI = [
+  { id: 'esco', nome: 'Esco', regole: { luce: { on: false }, clima: { on: false }, tapparella: { pos: 0 } } },
+  { id: 'rientro', nome: 'Rientro', regole: { clima: { on: true }, tapparella: { pos: 100 } } },
+  { id: 'notte', nome: 'Notte', regole: { luce: { on: false }, tapparella: { pos: 0 } } },
+  { id: 'giorno', nome: 'Giorno', regole: { luce: { on: false }, tapparella: { pos: 100 } } },
+]
+
+export const comandiScenario = (casa, scenario) =>
+  casa.dispositivi.flatMap((x) => {
+    const patch = scenario.regole[x.tipo]
+    const cambia = patch && Object.keys(patch).some((k) => x.stato[k] !== patch[k])
+    return cambia ? [{ id: x.id, patch }] : []
+  })
+
+export const applica = (casa, comandi) => {
+  const m = new Map(comandi.map((c) => [c.id, c.patch]))
+  return {
+    ...casa,
+    dispositivi: casa.dispositivi.map((x) => (m.has(x.id) ? { ...x, stato: { ...x.stato, ...m.get(x.id) } } : x)),
+  }
+}
+
+export function riepilogo({ dispositivi }) {
+  const n = (tipo) => dispositivi.filter((x) => x.tipo === tipo && attivo(x)).length
+  const luci = n('luce')
+  const clima = n('clima')
+  return [
+    luci === 0 ? 'Luci spente' : luci === 1 ? '1 luce accesa' : `${luci} luci accese`,
+    clima === 0 ? 'clima spento' : clima === 1 ? '1 clima acceso' : `${clima} climi accesi`,
+  ].join(', ')
+}
+
+export function statoStanza(casa, id) {
+  const suoi = casa.dispositivi.filter((x) => x.stanza === id)
+  const luci = suoi.filter((x) => x.tipo === 'luce')
+  const tapparelle = suoi.filter((x) => x.tipo === 'tapparella')
+  const temp = suoi.find((x) => x.tipo === 'clima' && x.stato.temp != null)?.stato.temp ?? null
+  return {
+    suoi,
+    luci,
+    accese: luci.filter(attivo).length,
+    chiarore: Math.max(0, ...luci.filter(attivo).map((x) => x.stato.lum)) / 100,
+    apertura: tapparelle.length ? tapparelle.reduce((s, x) => s + x.stato.pos, 0) / tapparelle.length : null,
+    temp,
+  }
+}
