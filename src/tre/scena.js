@@ -14,6 +14,10 @@ function trama(tipo) {
       g.fillStyle = toni[(r * 3 + k * 2 + 5) % 5]
       g.fillRect(k * 256 + (r % 3) * 85, r * 64, 255, 63)
     }
+  } else if (tipo === 'cotto') {
+    const toni = ['#cfae8c', '#c9a582', '#d5b696', '#c5a07c', '#d1b08f']
+    g.fillStyle = '#a58a70'; g.fillRect(0, 0, 512, 512)
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { g.fillStyle = toni[(r * 3 + k * 2) % 5]; g.fillRect(k * 128 + 2, r * 128 + 2, 124, 124) }
   } else {
     g.fillStyle = '#b9bfbf'; g.fillRect(0, 0, 512, 512)
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { g.fillStyle = (r + k) % 2 ? '#dfe3e2' : '#d8dddc'; g.fillRect(k * 128 + 2, r * 128 + 2, 124, 124) }
@@ -45,6 +49,8 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     legno: mat('#a67c52'), scuro: mat('#3a3029', { roughness: 0.5 }), lino: mat('#efe9e0'), verde: mat('#14917f'), acciaio: mat('#c3c7c8', { roughness: 0.35, metalness: 0.4 }),
     tappeto: mat('#e4dccf', { roughness: 1 }), foglia: mat('#4f8a62'), coccio: mat('#c98f6b'),
   }
+  // un arredo puo' indicare un materiale di serie oppure un colore
+  const materiale = (m) => (M[m] ??= mat(m, { roughness: 0.75 }))
   const metti = (geo, m, x, y, z, padre = scena) => {
     const o = new THREE.Mesh(geo, m)
     o.position.set(x, y, z)
@@ -70,12 +76,13 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   scena.add(sole, sole.target)
 
   // base e pavimenti
-  metti(new RoundedBoxGeometry(W + 0.9, 0.22, D + 0.9, 4, 0.1), M.lino, W / 2, -0.13, D / 2)
+  for (const [x0, z0, x1, z1] of pianta.basi ?? [[0, 0, W, D]])
+    metti(new RoundedBoxGeometry(x1 - x0 + 0.9, 0.22, z1 - z0 + 0.9, 4, 0.1), M.lino, (x0 + x1) / 2, -0.13, (z0 + z1) / 2)
   const pavimenti = []
-  const trame = { legno: trama('legno'), piastrelle: trama('piastrelle') }
+  const trame = { legno: trama('legno'), piastrelle: trama('piastrelle'), cotto: trama('cotto') }
   for (const [stanza, l] of Object.entries(LOCALI)) for (const [x0, z0, x1, z1] of l.pavimenti) {
     const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2)
-    const uv = geo.attributes.uv, p = geo.attributes.position, passo = l.materiale === 'legno' ? 1.6 : 1.2
+    const uv = geo.attributes.uv, p = geo.attributes.position, passo = { legno: 1.6, cotto: 1.32 }[l.materiale] ?? 1.2
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + (x0 + x1) / 2) / passo, (p.getZ(i) + (z0 + z1) / 2) / passo)
     const o = metti(geo, mat('#ffffff', { map: trame[l.materiale] }), (x0 + x1) / 2, 0.002, (z0 + z1) / 2)
     o.castShadow = false
@@ -99,13 +106,17 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     let q = m.da
     for (const [a, b, y0, y1] of m.aperture) { pezzo(q, a, 0, H); pezzo(a, b, 0, y0); pezzo(a, b, y1, H); q = b }
     pezzo(q, m.a, 0, H)
-    return { verso: m.verso, pezzi, h: m.verso ? H : INTERNO }
+    return { verso: m.verso, pezzi, legati: [], h: m.verso ? H : m.h ?? INTERNO }
   })
-  const altezza = (g) => g.pezzi.forEach(({ o, y0, y1 }) => {
-    const h = Math.min(y1, g.h) - y0
-    o.visible = h > 0.01
-    if (o.visible) { o.scale.y = h; o.position.y = y0 + h / 2 }
-  })
+  const altezza = (g) => {
+    g.pezzi.forEach(({ o, y0, y1 }) => {
+      const h = Math.min(y1, g.h) - y0
+      o.visible = h > 0.01
+      if (o.visible) { o.scale.y = h; o.position.y = y0 + h / 2 }
+    })
+    // cio' che e' appeso sparisce quando il suo muro si abbassa
+    g.legati.forEach((o) => { o.visible = g.h > H * 0.75 })
+  }
   gruppi.forEach(altezza)
 
   // finestre e tapparelle
@@ -115,7 +126,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     g.position.set(f.asse === 'x' ? (f.da + f.a) / 2 : f.pos, f.y0, f.asse === 'x' ? f.pos : (f.da + f.a) / 2)
     if (f.asse === 'z') g.rotation.y = -Math.PI / 2
     scena.add(g)
-    const asta = (w, hh, x, y) => metti(new THREE.BoxGeometry(w, hh, 0.08), M.infisso, x, y, 0, g)
+    const asta = (w, hh, x, y) => metti(new THREE.BoxGeometry(w, hh, 0.08), materiale(f.colore ?? 'infisso'), x, y, 0, g)
     asta(l, b, 0, b / 2); asta(l, b, 0, h - b / 2); asta(b, h, -l / 2 + b / 2, h / 2); asta(b, h, l / 2 - b / 2, h / 2)
     if (f.ante !== 1) asta(b, h, 0, h / 2)
     const vetro = metti(new THREE.PlaneGeometry(l - b, h - b), M.vetro, 0, h / 2, 0, g)
@@ -130,8 +141,9 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   }
   // porte e arredi: arrivano con la pianta, dopo l'accesso
   const FORME = { scatola: THREE.BoxGeometry, tonda: RoundedBoxGeometry, cilindro: THREE.CylinderGeometry, sfera: THREE.SphereGeometry, ico: THREE.IcosahedronGeometry }
-  for (const [tipo, a, m, pos, sz, senzaOmbra] of pianta.arredi) {
-    const o = metti(new FORME[tipo](...a), M[m], ...pos)
+  for (const [tipo, a, m, pos, sz, senzaOmbra, muro] of pianta.arredi) {
+    const o = metti(new FORME[tipo](...a), materiale(m), ...pos)
+    if (muro != null) gruppi[muro].legati.push(o)
     o.scale.z = sz
     if (senzaOmbra) o.castShadow = false
   }
@@ -140,8 +152,9 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   const climi = {}
   for (const [id, p] of Object.entries(PUNTI)) if (p.clima) {
     const [cx, cy, cz] = p.pos
-    metti(new RoundedBoxGeometry(0.22, 0.3, 1, 4, 0.06), M.bianco, cx, cy, cz)
-    const led = metti(new THREE.BoxGeometry(0.01, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: '#8a8279' }), cx + 0.112, cy - 0.04, cz + 0.34)
+    const corpo = metti(new RoundedBoxGeometry(0.22, 0.3, p.largo ?? 1, 4, 0.06), M.bianco, cx, cy, cz)
+    const led = metti(new THREE.BoxGeometry(0.01, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: '#8a8279' }), cx + 0.112, cy - 0.04, cz + (p.largo ?? 1) * 0.34)
+    if (p.muro != null) gruppi[p.muro].legati.push(corpo, led)
     const aria = new THREE.Group()
     const m = new THREE.MeshBasicMaterial({ color: '#ff9a55', transparent: true, opacity: 0.75, depthWrite: false })
     for (const dz of [-0.32, 0, 0.32]) {
@@ -157,13 +170,13 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   for (const [id, p] of Object.entries(PUNTI)) if (p.lampada) {
     const [x, y, z] = p.pos
     const m = new THREE.MeshStandardMaterial({ color: '#efe9e0', emissive: '#ffb84d', emissiveIntensity: 0, roughness: 0.6 })
-    const palla = metti(new THREE.SphereGeometry(0.13, 28, 20), m, x, y, z)
-    palla.castShadow = false
-    metti(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 8), M.scuro, x, y + 0.33, z).castShadow = false
+    const palla = p.forma === 'faretto' ? new THREE.CylinderGeometry(0.07, 0.07, 0.03, 24) : new THREE.SphereGeometry(p.forma === 'piantana' ? 0.1 : 0.13, 28, 20)
+    metti(palla, m, x, y, z).castShadow = false
+    if (!p.forma) metti(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 8), M.scuro, x, y + 0.33, z).castShadow = false
     const luce = new THREE.PointLight('#ffb765', 0, p.raggio, 1.5)
     luce.position.set(x, y - 0.15, z)
     scena.add(luce)
-    lampade[id] = { m, luce, v: 0, a: 0 }
+    lampade[id] = { m, luce, forza: p.forza ?? 15, v: 0, a: 0 }
   }
 
   // inquadratura
@@ -176,6 +189,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     avvia()
   }
   const v3 = new THREE.Vector3()
+  let usati = new Set()
   let larg = 1, alt = 1, raf = 0, vivo = true, primo = true, prima = 0
 
   const verso = (o, k, a, passo) => { const d = a - o[k]; if (Math.abs(d) < 0.002) { o[k] = a; return false } o[k] += d * passo; return true }
@@ -193,7 +207,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     }
     for (const l of Object.values(lampade)) if (l.v !== l.a) {
       muove = verso(l, 'v', l.a, passo) || muove
-      l.luce.intensity = l.v * 15
+      l.luce.intensity = l.v * l.forza
       l.m.emissiveIntensity = l.v * 2.4
     }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) {
@@ -208,10 +222,16 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     if (ombre) renderer.shadowMap.needsUpdate = true
     renderer.render(scena, camera)
     camera.updateMatrixWorld()
-    for (const [id, p] of Object.entries(PUNTI)) {
+    const segni = Object.entries(PUNTI).filter(([id]) => usati.has(id)).map(([id, p]) => {
       v3.set(...p.pos).project(camera)
-      proietta(id, ((v3.x + 1) / 2) * larg, ((1 - v3.y) / 2) * alt)
-    }
+      return { id, x: ((v3.x + 1) / 2) * larg, y: ((1 - v3.y) / 2) * alt }
+    })
+    // due comandi troppo vicini si scostano, cosi' il dito non sbaglia
+    for (let giro = 0; giro < 4; giro++) segni.forEach((a, i) => segni.slice(i + 1).forEach((b) => {
+      const dx = b.x - a.x || 0.1, dy = b.y - a.y, d = Math.hypot(dx, dy), s = (50 - d) / 2 / d
+      if (s > 0) { a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s }
+    }))
+    for (const s of segni) proietta(s.id, s.x, s.y)
     primo = false
     if (muove) avvia(); else prima = 0
   }
@@ -257,6 +277,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     inquadra,
     ruota: (d) => { meta.th += d; avvia() },
     aggiorna(dispositivi) {
+      usati = new Set(dispositivi.map((d) => d.punto))
       for (const [id, l] of Object.entries(lampade)) { const x = dispositivi.find((d) => d.punto === id); l.a = x?.stato.on ? 0.25 + (x.stato.lum / 100) * 0.75 : 0 }
       for (const [id, t] of Object.entries(tapparelle)) { const x = dispositivi.find((d) => d.punto === id); t.a = x ? x.stato.pos / 100 : 1 }
       for (const [id, t] of Object.entries(climi)) {
