@@ -81,6 +81,7 @@ const RICETTE = {
   ceramica: () => ({ color: '#f8f7f4', roughness: 0.12 }),
   cromo: () => ({ color: '#d4d6d6', roughness: 0.16, metalness: 0.95 }),
   inox: () => ({ color: '#b9b9b6', roughness: 0.34, metalness: 0.85 }),
+  velluto: (c = '#dccfbd') => ({ color: c, roughness: 0.86 }),
   ottone: () => ({ color: '#c39a57', roughness: 0.28, metalness: 0.9 }),
   ferro: () => ({ color: '#1d1c1c', roughness: 0.5, metalness: 0.3 }),
   schermo: () => ({ color: '#08090a', roughness: 0.12, metalness: 0.2 }),

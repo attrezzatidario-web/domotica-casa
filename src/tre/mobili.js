@@ -1,6 +1,7 @@
 // Mobili modellati: ognuno restituisce un gruppo appoggiato a terra, rivolto verso +z.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, trama, una } from './materiali.js'
 
 const tinta = (colore, ruvido = 0.75) => materiale(`${colore}/${ruvido}`)
@@ -25,6 +26,40 @@ const giro = (punti, m, z = 1, lati = 40) => {
   const o = new THREE.Mesh(new THREE.LatheGeometry(punti.map(([r, y]) => new THREE.Vector2(r, y)), lati), m)
   o.scale.z = z
   return o
+}
+// blocco imbottito: spigoli tondi e bottoni affondati sulla faccia 'y' (sopra) o 'z' (davanti)
+function imbottito(l, h, p, r, faccia, { bottoni = [], fondo = 0.012, piega = 0.005, taglio = false }) {
+  const n = (v) => Math.max(6, Math.round(v / 0.017)), g = new THREE.BoxGeometry(l, h, p, n(l), n(h), faccia === 'y' ? n(p) : 6)
+  const P = g.attributes.position, N = g.attributes.normal, d = [l / 2 - r, h / 2 - r, p / 2 - r], v = new THREE.Vector3(), q = new THREE.Vector3(), su = faccia === 'y'
+  const affondo = (a, b) => { // a lungo, b trasversale
+    let s = 0
+    for (const [x, y] of bottoni) { const dx = a - x, dy = b - y; s += fondo * Math.exp(-(dx * dx + dy * dy) / 0.0011) + piega * Math.exp(-(dx * dx) / 0.00035) * Math.exp(-(dy * dy) / 0.016) }
+    if (taglio) s += 0.007 * Math.exp(-(a * a) / 0.00003)
+    return s
+  }
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); const fuori = (su ? N.getY(i) : N.getZ(i)) > 0.9
+    q.set(Math.max(-d[0], Math.min(d[0], v.x)), Math.max(-d[1], Math.min(d[1], v.y)), Math.max(-d[2], Math.min(d[2], v.z)))
+    v.sub(q).normalize()
+    const a = q.x, b = su ? q.z : q.y, k = fuori ? 1 : 0, e = 0.002
+    P.setXYZ(i, q.x + v.x * r, q.y + v.y * r - (su ? k * affondo(a, b) : 0), q.z + v.z * r - (su ? 0 : k * affondo(a, b)))
+    if (k) { const ga = (affondo(a + e, b) - affondo(a - e, b)) / (2 * e), gb = (affondo(a, b + e) - affondo(a, b - e)) / (2 * e); v.x += ga; if (su) v.z += gb; else v.y += gb; v.normalize() }
+    N.setXYZ(i, v.x, v.y, v.z)
+  }
+  return g
+}
+// cuscino quadrato: gonfio al centro, sottile ai bordi, lati un poco rientranti
+function cuscino(l, p) {
+  const n = 22, g = new THREE.PlaneGeometry(2, 2, n, n), P = g.attributes.position, tutti = []
+  for (const verso of [1, -1]) {
+    const f = g.clone(), Q = f.attributes.position
+    for (let i = 0; i < P.count; i++) {
+      const u = Math.sin((P.getX(i) * Math.PI) / 2), v = Math.sin((P.getY(i) * Math.PI) / 2), z = (p / 2) * Math.max(0, (1 - u * u) * (1 - v * v)) ** 0.42
+      Q.setXYZ(i, verso * u * (l / 2) * (1 - 0.05 * (1 - v * v)), v * (l / 2) * (1 - 0.05 * (1 - u * u)), verso * z)
+    }
+    f.computeVertexNormals(); tutti.push(f)
+  }
+  return mergeGeometries(tutti)
 }
 const ceramica = () => materiale('ceramica')
 const cromo = () => materiale('cromo')
@@ -321,20 +356,30 @@ export const MOBILI = {
     g.add(asta([0, hb + 0.165, zb + 0.125], [0, hb + 0.172, zb + 0.09], (l) => new RoundedBoxGeometry(0.034, l + 0.02, 0.022, 3, 0.008), nero), asta([0, hb + 0.02, zb + 0.09], [0, hb + 0.02, zb + 0.07], (l) => new RoundedBoxGeometry(0.03, l + 0.01, 0.018, 3, 0.006), nero))
     return g
   },
-  divano({ largo = 2.05, fondo = 0.86, colore = '#e2d7c7' }) {
-    const g = new THREE.Group(), t = materiale('tessuto:' + colore), b = 0.11, li = largo - 2 * b, z0 = -fondo / 2
-    morbida(g, t, li + 0.02, 0.1, fondo - 0.12, 0, 0.2, 0.02, 0.03)
+  // divano letto: braccioli bassi e sottili, schienale in due pezzi inclinato, bottoni affondati, piedi a forcina
+  divano({ largo = 1.98, fondo = 0.83, colore = '#dccfbd', cuscini = '#9aab97' }) {
+    const g = new THREE.Group(), t = materiale('velluto:' + colore), o = materiale('ottone'), b = 0.085, li = largo - 2 * b, zf = fondo / 2
+    const seduta = imbottito(li - 0.004, 0.23, 0.6, 0.032, 'y', { bottoni: [-0.36, -0.13, 0.13, 0.36].map((k) => [k * li, 0]), fondo: 0.011, piega: 0.0045, taglio: true })
+    const c = new THREE.Mesh(seduta, t); c.position.set(0, 0.345, zf - 0.312); g.add(c)
+    morbida(g, 'scuro', li - 0.1, 0.03, 0.5, 0, 0.205, zf - 0.33, 0.008)
     for (const x of [-1, 1]) {
-      morbida(g, t, li / 2 - 0.004, 0.17, fondo - 0.14, x * li / 4, 0.28, 0.05, 0.055)
-      const s = morbida(g, t, li / 2 - 0.004, 0.46, 0.17, x * li / 4, 0.4, z0 + 0.13, 0.055); s.rotation.x = -0.16
-      morbida(g, t, b, 0.4, fondo - 0.04, x * (largo / 2 - b / 2), 0.18, 0.02, 0.045)
-      for (const k of [-0.5, 0.5]) { // bottoni trapuntati
-        const q = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 8), t); q.position.set(x * li / 4 + k * li / 4.4, 0.453, 0.1); q.scale.y = 0.4; g.add(q)
-        const w = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 8), t); w.position.set(x * li / 4 + k * li / 4.4, 0.66, z0 + 0.222); w.scale.z = 0.4; g.add(w)
+      const meta = li / 2 - 0.003, s = new THREE.Mesh(imbottito(meta, 0.42, 0.125, 0.034, 'z', { bottoni: [-0.24, 0.24].map((k) => [k * meta, 0.045]), fondo: 0.016, piega: 0.007 }), t)
+      s.position.set((x * li) / 4, 0.563, zf - 0.677); s.rotation.x = -0.36; g.add(s)
+      // bracciolo: pannello sagomato, piu' tondo in alto davanti
+      const p = 0.68, h = 0.37, r = 0.014, w = new THREE.Shape(), R = 0.06, q = 0.035, a = r, z1 = p - r, y1 = h - r
+      w.moveTo(a + 0.012, a); w.lineTo(z1 - 0.012, a); w.quadraticCurveTo(z1, a, z1, a + 0.012); w.lineTo(z1, y1 - R); w.quadraticCurveTo(z1, y1, z1 - R, y1); w.lineTo(a + q, y1); w.quadraticCurveTo(a, y1, a, y1 - q); w.lineTo(a, a + 0.012); w.quadraticCurveTo(a, a, a + 0.012, a)
+      const e = new THREE.ExtrudeGeometry(w, { depth: b - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 4, curveSegments: 10 })
+      e.translate(0, 0, r - b / 2); e.rotateY(-Math.PI / 2)
+      const m = new THREE.Mesh(e, t); m.position.set(x * (largo / 2 - b / 2), 0.2, zf - p); g.add(m)
+      for (const [z, v] of [[zf - 0.075, 1], [zf - 0.6, -1]]) { // forcina: due tondini che si chiudono a terra
+        const X = x * (largo / 2 - 0.115), pie = [X + x * 0.022, 0.006, z + v * 0.02]
+        for (const k of [-1, 1]) g.add(asta([X + k * 0.042, 0.212, z], [pie[0] + k * 0.009, 0.007, pie[2]], tubetto(0.0052), o))
+        g.add(asta([pie[0] - 0.0115, 0.0065, pie[2]], [pie[0] + 0.0115, 0.0065, pie[2]], tubetto(0.0058), o))
       }
-      for (const z of [z0 + 0.1, fondo / 2 - 0.1]) for (const k of [-0.035, 0.035]) g.add(asta([x * (largo / 2 - 0.12) + k, 0.2, z], [x * (largo / 2 - 0.1) + k * 0.25, 0, z * 1.04], tubetto(0.006), materiale('ottone')))
+      // cuscini salvia appoggiati ai braccioli, come nelle foto
+      if (cuscini) { const u = new THREE.Mesh(cuscino(0.4, 0.15), materiale('tessuto:' + cuscini)); u.position.set(x * (li / 2 - 0.115), 0.635, zf - 0.33); u.rotation.set(0, (x * -Math.PI) / 2 + x * 0.12, 0); u.rotateX(-0.24); g.add(u) }
     }
-    for (const [x, c, a] of [[-li / 2 + 0.22, '#9fae9c', 0.16], [li / 2 - 0.24, '#f1ebe1', -0.12]]) { const c1 = morbida(g, materiale('tessuto:' + c), 0.42, 0.4, 0.13, x, 0.45, z0 + 0.3, 0.06); c1.rotation.set(-0.32, 0, a) }
+    g.add(asta([0, 0.21, zf - 0.3], [0, 0, zf - 0.3], tubetto(0.014, 0.022), materiale('scuro')))
     return g
   },
   tappeto({ largo = 2, fondo = 1.1, colore = '#e6dece' }) {
