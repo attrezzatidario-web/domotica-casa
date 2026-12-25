@@ -185,7 +185,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   for (const [id, p] of Object.entries(PUNTI)) if (p.lampada) {
     const [x, y, z] = p.pos
     const m = new THREE.MeshStandardMaterial({ color: '#efe9e0', emissive: '#ffb84d', emissiveIntensity: 0, roughness: 0.6 })
-    const palla = p.forma === 'faretto' ? new THREE.CylinderGeometry(0.07, 0.07, 0.03, 24) : new THREE.SphereGeometry(p.forma === 'piantana' ? 0.1 : 0.13, 28, 20)
+    const palla = p.forma === 'faretto' ? new THREE.CylinderGeometry(0.07, 0.07, 0.03, 24) : new THREE.SphereGeometry({ piantana: 0.1, lampadina: 0.045 }[p.forma] ?? 0.13, 28, 20)
     metti(palla, m, x, y, z).castShadow = false
     if (!p.forma) metti(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 8), M.scuro, x, y + 0.33, z).castShadow = false
     const luce = new THREE.PointLight('#ffb765', 0, p.raggio, 1.5)

@@ -154,21 +154,35 @@ export const MOBILI = {
     for (const i of maniglie) morbida(g, acciaio, 0.018, 1.15, 0.03, -largo / 2 + 0.02 + la * i + 0.02, 0.2, fondo / 2 + 0.012, 0.005)
     return g
   },
-  // paralume tondo di listelli ritorti, con il filo che sale al soffitto
-  lampadario({ raggio = 0.25, alto = 0.36, filo = 0.4, colore = '#f4f1ea' }) {
-    const g = new THREE.Group(), N = 34, K = 16, pos = [], idx = []
-    for (let i = 0; i < N; i++) for (let k = 0; k <= K; k++) {
-      const t = k / K, r = raggio * (0.42 + 0.58 * Math.sin(Math.PI * t) ** 0.45), a = (i / N) * Math.PI * 2 + 0.75 * (t - 0.5), mezzo = 0.0135 / r
-      for (const s of [-1, 1]) pos.push(Math.cos(a + s * mezzo) * r, (t - 0.5) * alto, Math.sin(a + s * mezzo) * r)
-      if (k < K) { const b = (i * (K + 1) + k) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2) }
+  // paralume cilindrico di listelli piegati: entrano sopra e sotto, sul fianco fanno un arco
+  lampadario({ raggio = 0.215, alto = 0.21, filo = 0.45, colore = '#f6f4ef' }) {
+    const g = new THREE.Group(), N = 30, K = 12, pos = [], idx = [], h = alto / 2, dentro = raggio * 0.55
+    const m = tinta(colore, 0.65); m.side = THREE.DoubleSide
+    const tratti = [
+      (t) => [dentro + (raggio - dentro) * t, h, -0.3 * (1 - t) ** 1.6],
+      (t) => [raggio, h - alto * t, -0.3 * Math.sin(Math.PI * t)],
+      (t) => [raggio - (raggio - dentro) * t, -h, 0.62 * t],
+    ]
+    for (let i = 0; i < N; i++) for (const tratto of tratti) {
+      const inizio = pos.length / 3
+      for (let k = 0; k <= K; k++) {
+        const [r, y, d] = tratto(k / K), a = (i / N) * Math.PI * 2 + d, mezzo = 0.0125 / raggio
+        for (const e of [-1, 1]) pos.push(Math.cos(a + e * mezzo) * r, y, Math.sin(a + e * mezzo) * r)
+        if (k < K) { const b = inizio + k * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2) }
+      }
     }
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
     geo.setIndex(idx)
     geo.computeVertexNormals()
-    const m = tinta(colore, 0.7); m.side = THREE.DoubleSide
     g.add(new THREE.Mesh(geo, m))
-    g.add(asta([0, alto * 0.3, 0], [0, alto / 2 + filo, 0], (l) => new THREE.CylinderGeometry(0.006, 0.006, l, 8), m))
+    const anello = new THREE.Mesh(new THREE.TorusGeometry(dentro, 0.005, 8, 48).rotateX(Math.PI / 2), m)
+    anello.position.y = h
+    g.add(anello)
+    const tubo = (r) => (l) => new THREE.CylinderGeometry(r, r, l, 16)
+    for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; g.add(asta([0, h - 0.01, 0], [Math.cos(a) * dentro, h, Math.sin(a) * dentro], tubo(0.002), m)) }
+    g.add(asta([0, h - 0.03, 0], [0, h + 0.045, 0], tubo(0.024), m), asta([0, h, 0], [0, h + filo, 0], tubo(0.004), m))
+    g.add(asta([0.05, h, 0.03], [0.05, -h - 0.09, 0.03], tubo(0.0015), m), asta([0.05, -h - 0.125, 0.03], [0.05, -h - 0.085, 0.03], tubo(0.006), m))
     return g
   },
   // lampada da parete: disco opalino con il fermo in ottone
