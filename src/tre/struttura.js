@@ -1,0 +1,136 @@
+// Muri, pavimenti, porte e finestre. Ogni muro ha un'altezza di taglio: la abbassa la scheda grafica,
+// cosi' muro, infissi, zoccolo e porta si tagliano tutti insieme e in modo netto.
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { materiale, stendi } from './materiali.js'
+
+const VERTICE = `vec3 transformed = vec3(position);
+  if (basso > uTaglio - .004) transformed = vec3(0., -60., 0.); else transformed.y = min(transformed.y, uTaglio);`
+function tagliabile(m, taglio) {
+  m.onBeforeCompile = (s) => { s.uniforms.uTaglio = taglio; s.vertexShader = 'uniform float uTaglio; attribute float basso;\n' + s.vertexShader.replace('#include <begin_vertex>', VERTICE) }
+  m.customProgramCacheKey = () => 'taglio'
+  return m
+}
+
+export function creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO }) {
+  const { H } = pianta
+  const gruppi = pianta.muri.map((m) => {
+    const minimo = m.verso ? BASSO : m.h ?? INTERNO
+    return { ...m, minimo, h: minimo, taglio: { value: minimo }, legati: [], pezzi: {} }
+  })
+  const unita = new THREE.Matrix4()
+  // un pezzo del muro n: scatola da y0 a y1, con centro cx,cz; sopra = materiale della faccia di taglio
+  const pezzo = (g, m, l, p, cx, cz, y0, y1, { sopra, matrice = unita } = {}) => {
+    if (l < 0.004 || p < 0.002 || y1 - y0 < 0.002) return
+    const geo = new THREE.BoxGeometry(l, y1 - y0, p).translate(cx, (y0 + y1) / 2, cz).toNonIndexed().applyMatrix4(matrice)
+    const mat = materiale(m)
+    if (mat.userData.passo) stendi(geo, mat.userData.passo)
+    geo.setAttribute('basso', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(y0), 1))
+    const parte = (geoP, k) => (g.pezzi[k] ??= []).push(geoP)
+    if (!sopra) return parte(geo, m)
+    // la faccia superiore (12..17) prende il colore del taglio
+    const estrai = (a, b) => { const q = new THREE.BufferGeometry(); for (const [k, at] of Object.entries(geo.attributes)) q.setAttribute(k, new THREE.BufferAttribute(at.array.slice(a * at.itemSize, b * at.itemSize), at.itemSize)); return q }
+    parte(mergeGeometries([estrai(0, 12), estrai(18, 36)]), m); parte(estrai(12, 18), sopra)
+  }
+
+  for (const g of gruppi) {
+    const x = g.asse === 'x', c = g.pos + g.sp / 2
+    const tratto = (m, a, b, y0, y1, sp = g.sp, fuori = 0, o) => (x ? pezzo(g, m, b - a, sp, (a + b) / 2, c + fuori, y0, y1, o) : pezzo(g, m, sp, b - a, c + fuori, (a + b) / 2, y0, y1, o))
+    const muro = (a, b, y0, y1) => tratto('intonaco', a, b, y0, y1, g.sp, 0, { sopra: 'taglio' })
+    const dentro = g.verso ? -(x ? g.verso[1] : g.verso[0]) : 0
+    const zoccolo = (a, b) => { for (const lato of dentro ? [dentro] : [-1, 1]) tratto('zoccolo', a, b, 0, 0.075, 0.012, lato * (g.sp / 2 + 0.006)) }
+    let q = g.da
+    for (const [a, b, y0, y1] of [...g.aperture, [g.a, g.a, 0, H]]) {
+      muro(q, a, 0, H)
+      zoccolo(q, a)
+      if (b > a) {
+        muro(a, b, 0, y0); muro(a, b, y1, H)
+        if (y0 > 0.1) zoccolo(a, b)
+        // coprifili delle porte interne
+        if (!dentro && y0 === 0) {
+          const s = 0.065, sp = g.sp + 0.036, legno = 'legno:#7a4a28'
+          tratto(legno, a - s, a + 0.02, 0, y1 + s, sp); tratto(legno, b - 0.02, b + s, 0, y1 + s, sp); tratto(legno, a + 0.02, b - 0.02, y1 - 0.02, y1 + s, sp)
+        }
+      }
+      q = b
+    }
+    if (dentro) { // cornice in alto, solo verso l'interno
+      tratto('intonaco', g.da, g.a, H - 0.05, H - 0.004, 0.05, dentro * (g.sp / 2 + 0.025)); tratto('intonaco', g.da, g.a, H - 0.085, H - 0.05, 0.026, dentro * (g.sp / 2 + 0.013))
+    }
+  }
+
+  // finestre: telaio, ante, vetri, maniglia; con tapparella vera se il punto la comanda
+  const tapparelle = {}
+  for (const f of pianta.finestre) {
+    const g = gruppi[f.muro ?? gruppi.findIndex((m) => m.verso && m.asse === f.asse && f.pos > m.pos - 0.01 && f.pos < m.pos + m.sp + 0.01)]
+    if (!g) continue
+    const L = f.a - f.da, A = f.y1 - f.y0, mt = new THREE.Matrix4(), legno = `legno:${f.colore ?? '#f4f1ea'}`
+    // z locale positiva = fuori
+    const fuori = f.asse === 'x' ? (g.verso[1] > 0 ? 0 : Math.PI) : g.verso[0] > 0 ? Math.PI / 2 : -Math.PI / 2
+    mt.makeRotationY(fuori).setPosition(f.asse === 'x' ? (f.da + f.a) / 2 : f.pos, 0, f.asse === 'x' ? f.pos : (f.da + f.a) / 2)
+    const s = (m, x0, x1, y0, y1, p, z = 0) => pezzo(g, m, x1 - x0, p, (x0 + x1) / 2, z, f.y0 + y0, f.y0 + y1, { matrice: mt })
+    const t = 0.045, n = f.ante ?? 2, la = (L - 2 * t) / n, st = 0.062
+    s(legno, -L / 2, -L / 2 + t, 0, A, 0.1); s(legno, L / 2 - t, L / 2, 0, A, 0.1); s(legno, -L / 2 + t, L / 2 - t, A - t, A, 0.1); s(legno, -L / 2 + t, L / 2 - t, 0, 0.03, 0.1)
+    for (let i = 0; i < n; i++) {
+      const a = -L / 2 + t + la * i + 0.002, b = a + la - 0.004
+      s(legno, a, a + st, 0.035, A - t - 0.004, 0.056, -0.012); s(legno, b - st, b, 0.035, A - t - 0.004, 0.056, -0.012)
+      for (const [y0, y1] of [[0.035, 0.035 + st * 1.4], [A - t - 0.004 - st, A - t - 0.004], ...(f.traversa ? [[f.traversa - 0.035, f.traversa + 0.035]] : [])]) s(legno, a + st, b - st, y0, y1, 0.05, -0.012)
+      s('vetro', a + st, b - st, 0.035 + st, A - t - st, 0.006, -0.01)
+    }
+    const m = n === 1 ? L / 2 - t - st / 2 : 0
+    s('ottone', m - 0.014, m + 0.014, A * 0.47 - 0.06, A * 0.47 + 0.06, 0.008, -0.045); s('ottone', m - 0.008, m + 0.008, A * 0.47 - 0.09, A * 0.47 + 0.01, 0.014, -0.066)
+    if (f.tapparella) {
+      const N = Math.ceil(A / 0.052), geo = new THREE.BoxGeometry(L - 0.06, 0.047, 0.014)
+      const telo = new THREE.InstancedMesh(geo, materiale('laccato:#ddd6ca'), N)
+      telo.frustumCulled = false; telo.castShadow = telo.receiveShadow = true
+      telo.matrixAutoUpdate = false; telo.matrix.copy(mt).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.065))
+      scena.add(telo)
+      const q = new THREE.Matrix4()
+      tapparelle[f.tapparella] = {
+        v: 1, a: 1,
+        posa() { // il telo scorre intero: quello che supera l'architrave o il taglio del muro non si vede
+          for (let i = 0; i < N; i++) { const y = f.y0 + this.v * A + (i + 0.5) * (A / N), su = y < f.y1 - 0.02 && y < g.h; telo.setMatrixAt(i, q.makeScale(su ? 1 : 0, su ? 1 : 0, su ? 1 : 0).setPosition(0, y, 0)) }
+          telo.instanceMatrix.needsUpdate = true
+        },
+      }
+    }
+  }
+
+  // porte: anta con riquadri e maniglia, girata sul cardine
+  for (const p of pianta.porte ?? []) {
+    const g = gruppi[p.muro], mt = new THREE.Matrix4().makeRotationY(p.gira).setPosition(p.perno[0], 0, p.perno[1]), L = p.largo ?? 0.74, A = p.alto ?? 2.05, legno = `legno:${p.colore ?? '#7a4a28'}`
+    const s = (m, x0, x1, y0, y1, sp, z = 0) => pezzo(g, m, x1 - x0, sp, (x0 + x1) / 2, z, y0, y1, { matrice: mt })
+    s(legno, 0, L, 0.008, A, 0.036)
+    if (!p.liscia) for (const [y0, y1] of [[0.16, 0.86], [1.0, A - 0.14]]) for (const z of [-0.02, 0.02]) {
+      const a = 0.12, b = L - 0.12, k = 0.022
+      s(legno, a, b, y0, y0 + k, 0.012, z); s(legno, a, b, y1 - k, y1, 0.012, z); s(legno, a, a + k, y0 + k, y1 - k, 0.012, z); s(legno, b - k, b, y0 + k, y1 - k, 0.012, z)
+    }
+    for (const z of [-1, 1]) { s('ottone', L - 0.075, L - 0.04, 0.9, 1.1, 0.006, z * 0.021); s('ottone', L - 0.17, L - 0.05, 1.03, 1.048, 0.016, z * 0.055); s('ottone', L - 0.066, L - 0.05, 1.03, 1.048, 0.04, z * 0.038) }
+  }
+
+  for (const g of gruppi) {
+    const ombra = tagliabile(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), g.taglio), lontana = tagliabile(new THREE.MeshDistanceMaterial(), g.taglio)
+    for (const [k, lista] of Object.entries(g.pezzi)) {
+      const base = materiale(k), o = new THREE.Mesh(mergeGeometries(lista), tagliabile(base.clone(), g.taglio))
+      o.castShadow = !base.transparent; o.receiveShadow = true
+      o.frustumCulled = false
+      o.customDepthMaterial = ombra; o.customDistanceMaterial = lontana
+      scena.add(o)
+    }
+  }
+
+  // basamento e pavimenti
+  const pavimenti = []
+  for (const [stanza, l] of Object.entries(pianta.locali)) for (const [x0, z0, x1, z1] of l.pavimenti) {
+    const m = materiale(l.materiale === 'piastrelle' ? 'gres' : l.materiale), geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0.002, (z0 + z1) / 2)
+    const p = geo.attributes.position, uv = geo.attributes.uv, passo = m.userData.passo ?? 1
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / passo, p.getZ(i) / passo)
+    const o = new THREE.Mesh(geo, m)
+    o.receiveShadow = true; o.userData.stanza = stanza
+    scena.add(o); pavimenti.push(o)
+  }
+  return {
+    gruppi, pavimenti, tapparelle,
+    altezza(g) { g.taglio.value = g.h; g.legati.forEach((o) => { o.visible = g.h > H * 0.8 }) },
+  }
+}

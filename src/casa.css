@@ -95,7 +95,7 @@ html { color-scheme: light; }
 /* appartamento in 3D */
 .dc-carta3d { padding: 0; overflow: hidden; background: linear-gradient(180deg, #3a2e25, #231b15); }
 .dc-3d { position: relative; overflow: hidden; color: #fff; }
-.dc-3d canvas { display: block; width: 100%; height: clamp(360px, 62vh, 620px); touch-action: pan-y; cursor: grab; animation: fadeIn .8s ease backwards; }
+.dc-3d canvas { display: block; width: 100%; height: clamp(380px, 68vh, 720px); touch-action: pan-y; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; animation: fadeIn .8s ease backwards; }
 .dc-3d canvas:active { cursor: grabbing; }
 .dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .dc-segno button { position: absolute; left: -22px; top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #4a3d33; color: #fff; transition: transform .3s var(--spring), background-color .25s, color .25s; }
@@ -110,11 +110,29 @@ html { color-scheme: light; }
 .dc-vai button { flex: 1; min-width: 0; height: 44px; padding: 0 6px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff; font-size: 13.5px; font-weight: 600; }
 .dc-vai button[aria-pressed=true] { background: #fff; color: var(--ink); }
 @media (min-width: 900px) { .dc-vai { justify-content: center; } .dc-vai button { flex: 0 1 140px; } }
-@media (max-width: 560px) { .dc-3d canvas { height: clamp(320px, 46vh, 420px); } }
+@media (max-width: 560px) { .dc-3d canvas { height: clamp(340px, 56svh, 560px); } }
+@media (max-height: 480px) { .dc-3d canvas { height: clamp(260px, 82svh, 420px); } }
 .dc-3d { display: flex; flex-direction: column-reverse; }
 .dc-vai { padding: 12px 12px 0; background: none; }
 .dc-gira { top: auto; bottom: 12px; }
 .dc-tela { position: relative; overflow: hidden; }
+.dc-gira .dc-testo { width: auto; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+.dc-gira button { background: rgba(44, 34, 27, .62); }
+/* sul telefono i segni sono piu' piccoli, ma il dito li prende lo stesso */
+@media (max-width: 560px) {
+  .dc-segno button { left: -18px; top: -18px; width: 36px; height: 36px; }
+  .dc-segno button::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+  .dc-segno .dc-ico { width: 17px; height: 17px; }
+}
+/* schermo intero */
+.dc-3d.grande { position: fixed; inset: 0; z-index: 90; padding: calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: linear-gradient(180deg, #3a2e25, #1f1813); }
+.dc-3d.grande .dc-tela { flex: 1; min-height: 0; }
+.dc-3d.grande canvas { height: 100%; touch-action: none; }
+.dc-3d.grande .dc-gira { right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+.dc-carta3d:has(.grande) { overflow: visible; }
+body:has(.dc-3d.grande) :is(.topbar, .nav) { visibility: hidden; }
+body:has(.dc-3d.grande) .main { animation: none; }
+html:has(.dc-3d.grande)::before { display: none; }
 
 /* accesso */
 .dc-accesso { display: grid; place-items: center; }

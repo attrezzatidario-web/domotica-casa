@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { RotateCcw, RotateCw } from 'lucide-react'
+import { Maximize2, Minimize2, RotateCcw, RotateCw } from 'lucide-react'
 import { attivo, descrivi, inverti } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
 
@@ -7,6 +7,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   const { pianta } = casa
   const tela = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
   const [stato, setStato] = useState('carico')
+  const [grande, setGrande] = useState(false)
+  const [vicino, setVicino] = useState(false)
   const tocca = useRef()
   // nella vista intera i sensori compaiono solo se segnalano un'apertura
   const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'sensore' || attivo(x)))
@@ -23,6 +25,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
           if (segni.current[id]) segni.current[id].style.transform = ultimi.current[id]
         },
         tocca: (s) => tocca.current(s),
+        zoomato: setVicino,
       })
       setStato('pronto')
     }).catch(() => vivo && setStato('errore'))
@@ -31,9 +34,19 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   useEffect(() => { scena.current?.aggiorna(casa.dispositivi, visibili.map((x) => x.punto)) }, [casa.dispositivi, stato, fuoco])
   useEffect(() => { scena.current?.inquadra(fuoco) }, [fuoco, stato])
 
+  useEffect(() => {
+    scena.current?.libera(grande)
+    if (!grande) return
+    const tasto = (e) => e.key === 'Escape' && !document.querySelector('.dlg') && setGrande(false)
+    const prima = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', tasto)
+    return () => { document.body.style.overflow = prima; document.removeEventListener('keydown', tasto) }
+  }, [grande, stato])
+
   if (stato === 'errore') return <p className="dc-vuoto">Il 3D non parte su questo dispositivo. Usa la sezione Stanze: i comandi sono gli stessi.</p>
   return (
-    <div className="dc-3d">
+    <div className={`dc-3d ${grande ? 'grande' : ''} ${fuoco ? '' : 'intera'}`}>
       <div className="dc-tela">
       <canvas ref={tela} role="img" aria-label="Il tuo appartamento in 3D" />
       {stato === 'pronto' && visibili.map((x) => {
@@ -49,8 +62,10 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
       })}
       {stato === 'pronto' && (
         <div className="dc-gira">
+          {vicino && <button className="dc-testo" onClick={() => scena.current.inquadra(fuoco)}>Vista intera</button>}
           <button aria-label="Gira a sinistra" onClick={() => scena.current.ruota(-Math.PI / 4)}><RotateCw className="dc-ico" /></button>
           <button aria-label="Gira a destra" onClick={() => scena.current.ruota(Math.PI / 4)}><RotateCcw className="dc-ico" /></button>
+          <button aria-label={grande ? 'Riduci' : 'Schermo intero'} onClick={() => setGrande(!grande)}>{grande ? <Minimize2 className="dc-ico" /> : <Maximize2 className="dc-ico" />}</button>
         </div>
       )}
       </div>
