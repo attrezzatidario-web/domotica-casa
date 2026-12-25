@@ -12,6 +12,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
 
   useEffect(() => {
     let vivo = true
+    setStato('carico') // con una pianta nuova si riparte: comandi e luci vanno rimessi a posto
     import('./scena.js').then(({ creaScena }) => {
       if (!vivo) return
       scena.current = creaScena(tela.current, pianta, {
