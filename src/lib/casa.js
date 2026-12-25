@@ -7,19 +7,21 @@ export const TIPI = {
   tapparella: { nome: 'Tapparella', stato: { pos: 100 } },
   clima: { nome: 'Clima', stato: { on: false, target: 21, temp: null, modo: 'Caldo' } },
   elettrodomestico: { nome: 'Elettrodomestico', stato: { on: false, fase: 'Spento' } },
+  sensore: { nome: 'Sensore porta o finestra', stato: { aperto: null } }, // null = non si sa, mai dato per chiuso
 }
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : !!stato.on)
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : !!stato.on)
 
-// Gli elettrodomestici si guardano, non si accendono a distanza.
-export const comandabile = (x) => x.tipo !== 'elettrodomestico'
+// Elettrodomestici e sensori si guardano, non si comandano.
+export const comandabile = (x) => x.tipo !== 'elettrodomestico' && x.tipo !== 'sensore'
 
 export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 ? 0 : 100 } : { on: !x.stato.on })
 
 const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
 
-export function descrivi({ tipo, stato }) {
+export function descrivi({ tipo, stato, ewelink }) {
+  if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase
   if (!stato.on) return tipo === 'clima' ? 'Spento' : 'Spenta'
@@ -55,9 +57,12 @@ export function riepilogo({ dispositivi }) {
   const n = (tipo) => dispositivi.filter((x) => x.tipo === tipo && attivo(x)).length
   const luci = n('luce')
   const clima = n('clima')
+  const sensori = dispositivi.filter((x) => x.tipo === 'sensore'), aperte = n('sensore')
   return [
     luci === 0 ? 'Luci spente' : luci === 1 ? '1 luce accesa' : `${luci} luci accese`,
     dispositivi.some((x) => x.tipo === 'clima') && (clima === 0 ? 'clima spento' : clima === 1 ? '1 clima acceso' : `${clima} climi accesi`),
+    // "tutto chiuso" solo se lo dicono tutti i sensori
+    aperte ? (aperte === 1 ? '1 porta o finestra aperta' : `${aperte} porte o finestre aperte`) : sensori.length && sensori.every((x) => x.stato.aperto === false) && 'porte e finestre chiuse',
   ].filter(Boolean).join(', ')
 }
 

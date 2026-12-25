@@ -34,3 +34,9 @@ test('elenco dispositivi ed errori', async () => {
   await expect(finta({ error: 401, msg: 'no' }).e.dispositivi(k)).rejects.toThrow('401')
   await expect(finta({}).e.dispositivi({ ...k, regione: 'evil.com/' })).rejects.toThrow('sconosciuta')
 })
+
+test('i sensori porta dicono aperto o chiuso e non sono interruttori', async () => {
+  const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
+  const { e } = finta({ error: 0, data: { thingList: [s('a', { lock: 1, battery: 90 }), s('b', { lock: 0 }), s('c', { lock: 0, switch: 'on' })] } })
+  expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, aperto: true }], [{ canale: null, aperto: false }], [{ canale: null, on: true }]])
+})

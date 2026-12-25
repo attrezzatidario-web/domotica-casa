@@ -43,3 +43,13 @@ test('testi e comando rapido', () => {
 test('una stanza vuota non rompe nulla', () => {
   expect(statoStanza(casaEsempio(), 'nessuna')).toMatchObject({ accese: 0, chiarore: 0, apertura: null, temp: null })
 })
+
+test('un sensore che non risponde non passa mai per chiuso', () => {
+  const con = (...v) => ({ stanze: [], dispositivi: v.map((aperto, i) => d('s' + i, 'sensore', { aperto })) })
+  expect(descrivi(con(null).dispositivi[0])).toBe('Da collegare')
+  expect(descrivi({ ...con(null).dispositivi[0], ewelink: { id: 'x' } })).toBe('Non risponde')
+  expect(riepilogo(con(false, null))).toBe('Luci spente')
+  expect(riepilogo(con(false, false))).toBe('Luci spente, porte e finestre chiuse')
+  expect(riepilogo(con(true, null))).toBe('Luci spente, 1 porta o finestra aperta')
+  for (const s of SCENARI) expect(comandiScenario(con(true), s)).toEqual([])
+})

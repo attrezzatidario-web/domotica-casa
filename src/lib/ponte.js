@@ -33,9 +33,14 @@ export async function statiVeri(dispositivi) {
   const esiti = await Promise.allSettled(usati.map((s) => SERVIZI[s]({ azione: 'dispositivi' })))
   return esiti.flatMap((r, i) => r.status === 'rejected' ? [] : dispositivi.flatMap((x) => {
     const mio = x[usati[i]]
-    const k = mio && r.value.dispositivi.find((v) => v.id === mio.id)?.canali.find((c) => c.canale === mio.canale)
+    const v = mio && r.value.dispositivi.find((d) => d.id === mio.id)
+    const k = v?.canali.find((c) => c.canale === mio.canale)
     if (!k) return []
     const patch = {}
+    if (k.aperto !== undefined) {
+      const aperto = v.online === false ? null : k.aperto
+      return aperto === x.stato.aperto ? [] : [{ id: x.id, patch: { aperto } }]
+    }
     if (k.on !== x.stato.on) patch.on = k.on
     if (k.lum !== undefined && k.lum !== x.stato.lum) patch.lum = k.lum
     return Object.keys(patch).length ? [{ id: x.id, patch }] : []

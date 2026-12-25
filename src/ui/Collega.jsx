@@ -31,7 +31,7 @@ export default function Collega({ marca, casa, aggiungi }) {
       {voci && (voci.length ? (
         <div className="dc-voci">
           {voci.map((v) => (
-            <button key={v.id + v.canale} className="row" disabled={gia(v)} onClick={() => aggiungi({ nome: v.nome.slice(0, 30), tipo: v.tipo ?? 'luce', stanza: casa.stanze[0]?.id, app, pref: false, stato: { on: v.on, ...(v.lum && { lum: v.lum }) }, [marca]: { id: v.id, canale: v.canale } })}>
+            <button key={v.id + v.canale} className="row" disabled={gia(v)} onClick={() => aggiungi({ nome: v.nome.slice(0, 30), tipo: v.aperto !== undefined ? 'sensore' : v.tipo ?? 'luce', stanza: casa.stanze[0]?.id, app, pref: false, stato: v.aperto !== undefined ? { aperto: v.online ? v.aperto : null } : { on: v.on, ...(v.lum && { lum: v.lum }) }, [marca]: { id: v.id, canale: v.canale } })}>
               <i /><b>{v.nome}</b><span className={`chip ${v.online ? 'ok' : ''}`}>{gia(v) ? 'Aggiunto' : v.online ? 'Aggiungi' : 'Non in linea'}</span>
             </button>
           ))}

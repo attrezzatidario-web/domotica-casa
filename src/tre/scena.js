@@ -306,8 +306,8 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   return {
     inquadra,
     ruota: (d) => { meta.th += d; avvia() },
-    aggiorna(dispositivi) {
-      usati = new Set(dispositivi.map((d) => d.punto))
+    aggiorna(dispositivi, visibili = dispositivi.map((d) => d.punto)) {
+      usati = new Set(visibili)
       for (const [id, l] of Object.entries(lampade)) { const x = dispositivi.find((d) => d.punto === id); l.a = x?.stato.on ? 0.25 + (x.stato.lum / 100) * 0.75 : 0 }
       for (const [id, t] of Object.entries(tapparelle)) { const x = dispositivi.find((d) => d.punto === id); t.a = x ? x.stato.pos / 100 : 1 }
       for (const [id, t] of Object.entries(climi)) {

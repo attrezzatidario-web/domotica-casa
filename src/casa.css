@@ -101,6 +101,9 @@ html { color-scheme: light; }
 .dc-segno button { position: absolute; left: -22px; top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #4a3d33; color: #fff; transition: transform .3s var(--spring), background-color .25s, color .25s; }
 .dc-segno button:active { transform: scale(.9); }
 .dc-segno .su { background: var(--accent); }
+.dc-segno .dc-sens { background: #fff; color: var(--ink); }
+.dc-segno .dc-ignoto { border-style: dashed; background: rgba(60, 48, 38, .55); }
+.dc-segno .allerta { background: #c8452f; color: #fff; }
 .dc-gira { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
 .dc-gira button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; }
 .dc-vai { display: flex; gap: 6px; padding: 10px 12px 12px; background: #231b15; }

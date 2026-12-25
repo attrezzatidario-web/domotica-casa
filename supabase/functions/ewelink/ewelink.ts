@@ -48,7 +48,8 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
       const d = await chiama(k.regione, 'GET', '/v2/device/thing?num=0', undefined, 'Bearer ' + k.at)
       return (d.thingList ?? []).filter((t: any) => t.itemType === 1 || t.itemType === 2).map(({ itemData: x }: any) => ({
         id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, online: x.online,
-        canali: x.params?.switches?.map((s: any) => ({ canale: s.outlet, on: s.switch === 'on' })) ?? (x.params?.switch ? [{ canale: null, on: x.params.switch === 'on' }] : []),
+        // sensori porta/finestra: lock 1 = aperta, 0 = chiusa
+        canali: typeof x.params?.lock === 'number' && !x.params.switches && !x.params.switch ? [{ canale: null, aperto: x.params.lock === 1 }] : x.params?.switches?.map((s: any) => ({ canale: s.outlet, on: s.switch === 'on' })) ?? (x.params?.switch ? [{ canale: null, on: x.params.switch === 'on' }] : []),
       }))
     },
     comando: (k: Chiavi, id: string, canale: number | null, on: boolean) =>

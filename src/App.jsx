@@ -19,6 +19,7 @@ const INDICATORI = [
   ['luce', 'Luci accese', 'luci', 'Luci'],
   ['clima', 'Clima accesi', 'climi', 'Clima'],
   ['tapparella', 'Tapparelle aperte', 'tapparelle', 'Tapparelle'],
+  ['sensore', 'Porte e finestre aperte', 'sensori', 'Porte e finestre'],
   ['elettrodomestico', 'Elettrodomestici attivi', 'elettrodomestici', 'Elettrodomestici'],
 ]
 
@@ -136,7 +137,7 @@ function Dentro({ c }) {
           {fuoco || preferiti.length ? schede(fuoco ? casa.dispositivi.filter((d) => d.stanza === fuoco) : preferiti, !fuoco) : <p className="dc-vuoto">Scegli i preferiti da Gestisci.</p>}
         </Sez>
         <div className="kps">
-          {INDICATORI.filter(([t]) => casa.dispositivi.some((d) => d.tipo === t)).map(([t, nome]) => <Indicatore key={t} casa={casa} tipo={t} nome={nome} apri={() => vai('tipo', t)} />)}
+          {INDICATORI.filter(([t]) => casa.dispositivi.some((d) => d.tipo === t && d.stato.aperto !== null)).map(([t, nome]) => <Indicatore key={t} casa={casa} tipo={t} nome={nome} apri={() => vai('tipo', t)} />)}
         </div>
       </>
     )
@@ -147,7 +148,7 @@ function Dentro({ c }) {
       <>
         <section className="phead"><p className="eyebrow">Tutta la casa</p><Titolo>{nome}</Titolo></section>
         <nav className="crumbs" aria-label="Percorso"><button onClick={() => vai('casa')}>Casa</button><i>›</i><b>{nome}</b></nav>
-        <section className="card"><div className="card-h"><h3>{lista.filter(attivo).length} su {lista.length} {via.id === 'tapparella' ? 'aperte' : 'in uso'}</h3>{via.id === 'luce' && spegni(lista)}</div>{schede(lista, true)}</section>
+        <section className="card"><div className="card-h"><h3>{lista.filter(attivo).length} su {lista.length} {['tapparella', 'sensore'].includes(via.id) ? 'aperte' : 'in uso'}</h3>{via.id === 'luce' && spegni(lista)}</div>{schede(lista, true)}</section>
       </>
     )
   } else if (via.p === 'stanza' && stanza) {

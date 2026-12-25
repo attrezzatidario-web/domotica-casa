@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { gradi } from '../lib/casa.js'
+import { descrivi, gradi } from '../lib/casa.js'
 
 const Cursore = ({ etichetta, valore, min = 0, cambia }) => (
   <label className="dc-cur">
@@ -17,6 +17,13 @@ const Scelte = ({ voci, scelta, cambia }) => (
 export default function Regola({ x, comanda }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
+  if (tipo === 'sensore')
+    return (
+      <div className="dc-pila">
+        <span className={`chip ${stato.aperto === false ? 'ok' : ''}`} style={{ justifySelf: 'start' }}>{descrivi(x)}</span>
+        {!x.ewelink && <p className="dc-vuoto">Il sensore è al suo posto nella casa. Mostrerà aperta o chiusa quando colleghi Sonoff da Gestisci.</p>}
+      </div>
+    )
   const acceso = <Scelte voci={tipo === 'clima' ? [[false, 'Spento'], [true, 'Acceso']] : [[false, 'Spenta'], [true, 'Accesa']]} scelta={stato.on} cambia={(on) => manda({ on })} />
 
   if (tipo === 'luce')

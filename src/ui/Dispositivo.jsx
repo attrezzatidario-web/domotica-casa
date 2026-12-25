@@ -1,10 +1,11 @@
-import { Lightbulb, Plug, Blinds, Thermometer, WashingMachine } from 'lucide-react'
+import { DoorClosed, DoorOpen, Lightbulb, Plug, Blinds, Thermometer, WashingMachine } from 'lucide-react'
 import { attivo, comandabile, descrivi, inverti } from '../lib/casa.js'
 
-export const ICONE = { luce: Lightbulb, presa: Plug, tapparella: Blinds, clima: Thermometer, elettrodomestico: WashingMachine }
+export const ICONE = { luce: Lightbulb, presa: Plug, tapparella: Blinds, clima: Thermometer, elettrodomestico: WashingMachine, sensore: DoorClosed }
+export const icona = (x) => (x.tipo === 'sensore' && attivo(x) ? DoorOpen : ICONE[x.tipo])
 
 export default function Dispositivo({ x, n, stanza, comanda, apri }) {
-  const Icona = ICONE[x.tipo]
+  const Icona = icona(x)
   const su = attivo(x)
   return (
     <div className={`dc-dis ${su ? 'su' : ''}`} style={{ '--n': n }}>
