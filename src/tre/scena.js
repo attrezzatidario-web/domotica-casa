@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, stendi } from './materiali.js'
 import { MOBILI } from './mobili.js'
 import { creaResa } from './resa.js'
@@ -84,20 +84,40 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
 
   // clima, con il getto d'aria
   const climi = {}
+  const tela1 = document.createElement('canvas'); tela1.width = 64; tela1.height = 1 // il soffio nasce e svanisce
+  const t1 = tela1.getContext('2d'), g1 = t1.createLinearGradient(0, 0, 64, 0)
+  g1.addColorStop(0, '#fff0'); g1.addColorStop(0.15, '#ffff'); g1.addColorStop(1, '#fff0'); t1.fillStyle = g1; t1.fillRect(0, 0, 64, 1)
+  const sfuma = new THREE.CanvasTexture(tela1)
   for (const [id, p] of Object.entries(PUNTI)) if (p.clima) {
-    const [cx, cy, cz] = p.pos, l = p.largo ?? 0.8, corpo = new THREE.Group(), bianco = materiale('laccato:#fbfbf9')
-    corpo.position.set(cx, cy, cz)
-    corpo.add(maglia(new RoundedBoxGeometry(0.21, 0.28, l, 4, 0.05), bianco), maglia(new THREE.BoxGeometry(0.004, 0.003, l - 0.05), materiale('#a9a7a2/0.6'), 0.1045, 0.03), maglia(new THREE.BoxGeometry(0.09, 0.012, l - 0.12), materiale('#3c3b39/0.7'), 0.045, -0.1355))
-    const aletta = maglia(new RoundedBoxGeometry(0.075, 0.008, l - 0.11, 1, 0.003), bianco, 0.082, -0.128); aletta.rotation.z = 0.5; corpo.add(aletta)
+    // split a parete: profilo vero di fianco, pannello liscio staccato in alto, bocca d'aria con aletta che si apre
+    const [cx, cy, cz] = p.pos, l = p.largo ?? 0.8, corpo = new THREE.Group(), bianco = materiale('laccato:#fbfbf9'), buio = materiale('#6f7173/0.7')
+    const lungo = (punti, da, a, m, b = 0.003) => { // profilo [profondita', altezza] tirato lungo il muro
+      const f = new THREE.Shape(); punti.forEach(([x, y, qx, qy], n) => (n === 0 ? f.moveTo(x, y) : qx == null ? f.lineTo(x, y) : f.quadraticCurveTo(qx, qy, x, y)))
+      const g = new THREE.ExtrudeGeometry(f, { depth: a - da - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 10 })
+      corpo.add(maglia(toCreasedNormals(g, 0.6), m, 0, 0, da + b))
+    }
+    const fianco = [[0.002, -0.14], [0.002, 0.14], [0.15, 0.14], [0.188, 0.112, 0.183, 0.14], [0.188, -0.06], [0.118, -0.14, 0.18, -0.115]]
+    const m2 = l / 2, bocca = m2 - 0.075
+    lungo(fianco, -m2, -bocca, bianco, 0.007); lungo(fianco, bocca, m2, bianco, 0.007)
+    lungo([[0.002, -0.14], [0.002, 0.14], [0.15, 0.14], [0.188, 0.112, 0.183, 0.14], [0.188, -0.062], [0.12, -0.07], [0.082, -0.1], [0.078, -0.14]], -bocca - 0.012, bocca + 0.012, bianco, 0.001)
+    lungo([[0.184, 0.112], [0.1955, 0.108], [0.1965, -0.05], [0.19, -0.066, 0.1955, -0.063], [0.184, -0.066]], -m2 + 0.001, m2 - 0.001, bianco, 0.003)
+    corpo.add(maglia(new THREE.BoxGeometry(0.003, 0.0025, 0.07), materiale('#9a9c9e/0.4'), 0.1885, -0.071, -m2 + 0.04)) // profilo cromato a destra
+    corpo.add(maglia(new THREE.BoxGeometry(0.004, 0.052, bocca * 2), buio, 0.084, -0.112))
+    for (let n = -3; n <= 3; n++) corpo.add(maglia(new THREE.BoxGeometry(0.03, 0.04, n ? 0.002 : 0.012), n ? materiale('#c9cbcc/0.6') : bianco, 0.1, -0.106, (n * bocca) / 3.6))
+    corpo.position.set(0, cy, cz)
     posa(corpo, p.muro)
-    const led = maglia(new THREE.BoxGeometry(0.004, 0.012, 0.05), new THREE.MeshBasicMaterial({ color: '#8a8279' }), cx + 0.106, cy - 0.04, cz + l * 0.36)
+    const aletta = new THREE.Group(), pala = maglia(new RoundedBoxGeometry(0.106, 0.006, bocca * 2 - 0.006, 2, 0.0028), bianco, 0.053, 0)
+    pala.castShadow = pala.receiveShadow = true
+    aletta.add(pala); aletta.position.set(0.084, cy - 0.138, cz); scena.add(aletta)
+    if (p.muro != null) gruppi[p.muro].legati.push(aletta)
+    const led = maglia(new THREE.BoxGeometry(0.0015, 0.004, 0.03), new THREE.MeshBasicMaterial({ color: '#e6e6e3' }), 0.197, cy - 0.038, cz - l * 0.4)
     scena.add(led)
     if (p.muro != null) gruppi[p.muro].legati.push(led)
-    const aria = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#ff9a55', transparent: true, opacity: 0.75, depthWrite: false })
-    for (const dz of [-0.32, 0, 0.32]) aria.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.16, -0.12], [0.5, -0.38], [0.8, -0.5], [1.15, -0.8]].map(([x, y]) => new THREE.Vector3(cx + x, cy + y, cz + dz * l))), 24, 0.014, 8), m))
+    const aria = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: '#ff9a55', transparent: true, opacity: 0.8, depthWrite: false, map: sfuma })
+    for (const dz of [-0.36, -0.18, 0, 0.18, 0.36]) aria.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.21, -0.145], [0.5, -0.3], [0.85, -0.47], [1.2, -0.78]].map(([x, y]) => new THREE.Vector3(x, cy + y, cz + dz * l))), 28, 0.0065, 6), m))
     aria.visible = false
     scena.add(aria)
-    climi[id] = { led, aria, m }
+    climi[id] = { led, aria, m, v: 0, a: 0, posa() { aletta.rotation.z = 0.79 - this.v * 0.97 } }
   }
 
   // lampade
@@ -184,7 +204,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     const f = pianta.finestre.find((q) => q.tapparella === id)
     if (f) return [id, finestra(f)]
     if (p.tv) return [id, intorno(p.pos, [0.62, 0.36, 0.05], p.muro)]
-    if (p.clima) return [id, intorno(p.pos, [0.12, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
+    if (p.clima) return [id, intorno([0.1, p.pos[1], p.pos[2]], [0.1, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
     const l = p.lampada ? { piantana: 0.08, faretto: 0.07, applique: 0.13, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
     return [id, intorno(p.pos, [l, l, l], p.muro ?? vicino(p.pos[0], p.pos[2]))]
   })
@@ -238,6 +258,8 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     }
     for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2 }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
+
+    for (const t of Object.values(climi)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.6) || muove; t.posa() }
 
     if (muove || !fatte) {
       const d = vista.d / vista.zoom, x = vista.x + vista.px, z = vista.z + vista.pz
@@ -342,9 +364,9 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
       for (const [id, t] of Object.entries(tapparelle)) { const x = dispositivi.find((d) => d.punto === id); t.a = x ? x.stato.pos / 100 : 1 }
       for (const [id, t] of Object.entries(climi)) {
         const k = dispositivi.find((d) => d.punto === id)?.stato, tinta = k?.modo === 'Freddo' ? '#6fc3ff' : k?.modo === 'Auto' ? '#6fe0c8' : '#ff9a55'
-        t.aria.visible = !!k?.on
+        t.aria.visible = !!k?.on; t.a = k?.on ? 1 : 0
         t.m.color.set(tinta)
-        t.led.material.color.set(k?.on ? tinta : '#8a8279')
+        t.led.material.color.set(k?.on ? tinta : '#e6e6e3')
       }
       avvia()
     },

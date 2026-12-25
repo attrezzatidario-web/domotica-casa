@@ -410,7 +410,7 @@ export const MOBILI = {
     morbida(g, 'schermo', largo - 0.018, alto - 0.026, 0.003, 0, 0.018, 0.0638, 0.001); morbida(g, 'cromo', 0.05, 0.004, 0.002, 0, 0.006, 0.064, 0.001)
     return g
   },
-  doghe({ largo = 1.92, alto = 2.6, colore = '#cfa977' }) {
+  doghe({ largo = 1.92, alto = 2.57, colore = '#cfa977' }) {
     const g = new THREE.Group(), n = Math.round(largo / 0.06), p = largo / n
     morbida(g, '#1a1817/0.95', largo, alto, 0.01, 0, 0, 0.005, 0)
     for (let i = 0; i < n; i++) morbida(g, 'legno:' + colore, p * 0.64, alto - 0.006, 0.024, -largo / 2 + p * (i + 0.5), 0.003, 0.022, 0.003)
