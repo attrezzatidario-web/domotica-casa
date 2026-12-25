@@ -315,4 +315,33 @@ export const MOBILI = {
     }
     return g
   },
+  // robot da cucina da banco: base bassa con schermo inclinato davanti, boccale con manico
+  robot({ largo = 0.253, fondo = 0.405, alto = 0.336 }) {
+    const g = new THREE.Group(), nero = tinta('#1c1d1f', 0.45), opaco = tinta('#2b2d30', 0.7), c = cromo(), m = fondo / 2, hb = 0.122
+    const f = new THREE.Shape([[-m, 0], [m - 0.012, 0], [m, 0.03], [m - 0.1, hb], [-m + 0.02, hb], [-m, hb - 0.03]].map(([z, y]) => new THREE.Vector2(z, y)))
+    const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: largo - 0.016, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3 }).translate(0, 0, -largo / 2 + 0.008).rotateY(-Math.PI / 2), nero)
+    g.add(corpo)
+    const immagine = tela(256, 160, (t) => {
+      t.fillStyle = '#f4f4f1'; t.fillRect(0, 0, 256, 160)
+      t.fillStyle = '#4b4f52'; t.fillRect(20, 16, 96, 9)
+      ;['#d99a3d', '#7d9a5b', '#c9653f', '#e0bf72'].forEach((k, i) => { t.fillStyle = k; t.fillRect(20 + i * 56, 44, 48, 56); t.fillStyle = '#b9bbb9'; t.fillRect(20 + i * 56, 108, 38, 6) })
+    })
+    const schermo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.115), new THREE.MeshBasicMaterial({ map: immagine }))
+    schermo.position.set(0, (0.03 + hb) / 2 + 0.006, m - 0.05 + 0.006)
+    schermo.rotation.x = -Math.atan2(0.1, hb - 0.03)
+    g.add(schermo)
+    // boccale svasato, con coste verticali
+    const parete = new THREE.CylinderGeometry(0.094, 0.074, 0.17, 96, 1, true), q = parete.attributes.position
+    for (let i = 0; i < q.count; i++) { const k = 1 + 0.018 * Math.cos(Math.atan2(q.getZ(i), q.getX(i)) * 32); q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k) }
+    parete.computeVertexNormals()
+    const boccale = new THREE.Mesh(parete, opaco), zb = -0.07
+    boccale.position.set(0, hb + 0.085, zb)
+    g.add(boccale)
+    const coperchio = giro([[0.09, -0.014], [0.099, -0.012], [0.099, 0.006], [0.092, 0.016], [0.045, 0.02], [0.043, 0.042], [0, 0.042]], nero)
+    coperchio.position.set(0, alto - 0.042, zb)
+    g.add(coperchio)
+    g.add(asta([0, hb + 0.02, zb + 0.088], [0, hb + 0.165, zb + 0.125], (l) => new RoundedBoxGeometry(0.026, l, 0.016, 3, 0.006), c))
+    g.add(asta([0, hb + 0.165, zb + 0.125], [0, hb + 0.172, zb + 0.09], (l) => new RoundedBoxGeometry(0.034, l + 0.02, 0.022, 3, 0.008), nero), asta([0, hb + 0.02, zb + 0.09], [0, hb + 0.02, zb + 0.07], (l) => new RoundedBoxGeometry(0.03, l + 0.01, 0.018, 3, 0.006), nero))
+    return g
+  },
 }
