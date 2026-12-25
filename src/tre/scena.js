@@ -14,6 +14,12 @@ const alDito = matchMedia('(pointer: coarse)').matches
 const FORME = { scatola: THREE.BoxGeometry, tonda: RoundedBoxGeometry, cilindro: THREE.CylinderGeometry, sfera: THREE.SphereGeometry, ico: THREE.IcosahedronGeometry }
 const stringi = (v, a, b) => Math.min(b, Math.max(a, v))
 
+const lastraTonda = (l, h, p, r) => { // rettangolo con gli angoli tondi, spesso p
+  const f = new THREE.Shape(), x = l / 2, y = h / 2, b = p * 0.25
+  f.moveTo(-x + r, -y); f.lineTo(x - r, -y); f.quadraticCurveTo(x, -y, x, -y + r); f.lineTo(x, y - r); f.quadraticCurveTo(x, y, x - r, y); f.lineTo(-x + r, y); f.quadraticCurveTo(-x, y, -x, y - r); f.lineTo(-x, -y + r); f.quadraticCurveTo(-x, -y, -x + r, -y)
+  return new THREE.ExtrudeGeometry(f, { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, b - p / 2)
+}
+
 export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} }) {
   const { W, D, H, locali: LOCALI, punti: PUNTI } = pianta
   const renderer = new THREE.WebGLRenderer({ canvas: tela, alpha: true, powerPreference: 'high-performance' })
@@ -98,12 +104,15 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   const lampade = {}
   for (const [id, p] of Object.entries(PUNTI)) if (p.lampada) {
     const [x, y, z] = p.pos, m = new THREE.MeshStandardMaterial({ color: '#f7f2e9', emissive: '#ffc274', emissiveIntensity: 0, roughness: 0.35 })
-    if (p.forma === 'piantana') m.emissive.set('#ffe9cc').multiplyScalar(2) // vetro opalino: acceso e' il punto piu' chiaro
-    const palla = maglia(p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? 0.13, 36, 24), m, x, y, z)
+    const lastra = p.forma === 'applique'
+    if (p.forma === 'piantana' || lastra) m.emissive.set('#ffe9cc').multiplyScalar(2) // vetro opalino: acceso e' il punto piu' chiaro
+    const palla = maglia(lastra ? lastraTonda(0.112, 0.29, 0.008, 0.008) : p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? 0.13, 36, 24), m, x, y, z)
+    if (lastra) palla.rotation.y = p.gira ?? 0
     scena.add(palla)
     if (!p.forma) posa(maglia(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 8), materiale('ferro'), x, y + 0.33, z))
     const luce = new THREE.PointLight('#ffcd96', 0, p.raggio, 1.6)
     luce.position.set(x, y - (p.forma === 'faretto' ? 0.06 : 0), z)
+    if (lastra) luce.position.add(new THREE.Vector3(Math.sin(p.gira ?? 0), 0, Math.cos(p.gira ?? 0)).multiplyScalar(0.07))
     scena.add(luce)
     lampade[id] = { m, luce, forza: p.forza ?? 15, v: 0, a: 0 }
   }
@@ -175,7 +184,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     const f = pianta.finestre.find((q) => q.tapparella === id)
     if (f) return [id, finestra(f)]
     if (p.clima) return [id, intorno(p.pos, [0.12, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
-    const l = p.lampada ? { piantana: 0.08, faretto: 0.07, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
+    const l = p.lampada ? { piantana: 0.08, faretto: 0.07, applique: 0.13, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
     return [id, intorno(p.pos, [l, l, l], p.muro ?? vicino(p.pos[0], p.pos[2]))]
   })
   const belli = [...pianta.finestre.map(finestra), ...(pianta.mobili ?? []).flatMap((m) => {

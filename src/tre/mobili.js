@@ -168,13 +168,13 @@ export const MOBILI = {
   },
   // testiera a riquadri imbottiti verso -z, piedi verso +z
   letto({ largo = 1.8, lungo = 2.12, colore = '#dccdb8', lenzuola = '#f3f1ed', rulli = '#c9beb1' }) {
-    const g = new THREE.Group(), stoffa = materiale('tessuto:' + colore), bianco = tinta(lenzuola, 0.95), rullo = materiale('tessuto:' + rulli)
+    const g = new THREE.Group(), stoffa = materiale('velluto:' + colore), bianco = tinta(lenzuola, 0.95), rullo = materiale('tessuto:' + rulli)
     morbida(g, stoffa, largo, 0.32, lungo, 0, 0.04, lungo / 2, 0.04)
     morbida(g, bianco, largo - 0.06, 0.24, lungo - 0.14, 0, 0.32, lungo / 2 + 0.03, 0.07)
     const lt = largo + 0.06, ht = 1.22
     morbida(g, stoffa, lt, ht, 0.06, 0, 0, 0, 0.015)
-    for (const x of [-1, 1]) morbida(g, stoffa, 0.045, ht, 0.12, x * (lt / 2 - 0.022), 0, 0.02, 0.012)
-    morbida(g, stoffa, lt, 0.045, 0.12, 0, ht - 0.045, 0.02, 0.012)
+    for (const x of [-1, 1]) morbida(g, stoffa, 0.05, ht, 0.12, x * (lt / 2 - 0.025), 0, 0.02, 0.022)
+    morbida(g, stoffa, lt, 0.05, 0.12, 0, ht - 0.05, 0.02, 0.022)
     const lp = (lt - 0.09) / 3, hp = 0.29
     for (let r = 0; r < 4; r++) for (let c = -1; c < 2; c++) morbida(g, stoffa, lp - 0.005, hp - 0.005, 0.075, c * lp, ht - 0.045 - hp * (r + 1), 0.035, 0.03)
     for (const x of [-1, 1]) {
@@ -231,12 +231,12 @@ export const MOBILI = {
     return g
   },
   // lampada da parete: disco opalino con il fermo in ottone
-  applique({ raggio = 0.11, ottone = '#b08a4e' }) {
-    const g = new THREE.Group()
-    const disco = new THREE.Mesh(new THREE.SphereGeometry(raggio, 28, 20), tinta('#fbf7ee', 0.4))
-    disco.scale.z = 0.45
-    g.add(disco)
-    morbida(g, materiale('ottone'), raggio * 2.1, 0.018, 0.09, 0, -0.009, 0.01, 0.004)
+  // applique: attacco a muro e fascia in ottone; la lastra satinata, che si accende, la disegna la scena
+  applique({ largo = 0.112 }) {
+    const g = new THREE.Group(), o = materiale('ottone')
+    morbida(g, o, 0.075, 0.075, 0.012, 0, -0.0375, 0.006, 0.003)
+    morbida(g, o, 0.05, 0.036, 0.03, 0, -0.018, 0.026, 0.003)
+    morbida(g, o, largo + 0.003, 0.044, 0.0125, 0, -0.032, 0.045, 0.0015)
     return g
   },
   // rivestimento di una parete; fori = [da, a, y0, y1] rispetto al centro
