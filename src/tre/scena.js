@@ -240,7 +240,9 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     camera.updateMatrixWorld()
     const segni = Object.entries(PUNTI).filter(([id]) => usati.has(id)).map(([id, p]) => {
       v3.set(...p.pos).project(camera)
-      return { id, x: ((v3.x + 1) / 2) * larg, y: ((1 - v3.y) / 2) * alt }
+      // il comando sta sopra il paralume, non davanti
+      const su = p.forma === 'lampadina' ? 24 + (0.24 * alt) / (2 * Math.tan((camera.fov * Math.PI) / 360) * dist) : 0
+      return { id, x: ((v3.x + 1) / 2) * larg, y: ((1 - v3.y) / 2) * alt - su }
     })
     // due comandi troppo vicini si scostano, cosi' il dito non sbaglia
     for (let giro = 0; giro < 4; giro++) segni.forEach((a, i) => segni.slice(i + 1).forEach((b) => {
