@@ -38,16 +38,17 @@ export default function Regola({ x, comanda }) {
     )
 
   if (tipo === 'clima') {
+    const mezzo = x.hon ? 1 : 0.5 // hOn accetta solo gradi interi
     const passo = (n) => manda({ target: Math.min(30, Math.max(16, stato.target + n)), on: true })
     return (
       <div className="dc-pila">
         <div className="dc-gradi">
-          <button disabled={stato.target <= 16} aria-label="Abbassa di mezzo grado" onClick={() => passo(-0.5)}><Minus /></button>
+          <button disabled={stato.target <= 16} aria-label="Abbassa la temperatura" onClick={() => passo(-mezzo)}><Minus /></button>
           <div aria-live="polite"><b>{gradi(stato.target)}</b>{stato.temp != null && <small>Ora in stanza {gradi(stato.temp)}</small>}</div>
-          <button disabled={stato.target >= 30} aria-label="Alza di mezzo grado" onClick={() => passo(0.5)}><Plus /></button>
+          <button disabled={stato.target >= 30} aria-label="Alza la temperatura" onClick={() => passo(mezzo)}><Plus /></button>
         </div>
         {acceso}
-        <Scelte voci={['Caldo', 'Freddo', 'Auto'].map((m) => [m, m])} scelta={stato.modo} cambia={(modo) => manda({ modo })} />
+        <Scelte voci={['Caldo', 'Freddo', 'Auto', ...(x.hon ? ['Secco', 'Aria'] : [])].map((m) => [m, m])} scelta={stato.modo} cambia={(modo) => manda(x.hon ? { modo, on: true } : { modo })} />
       </div>
     )
   }

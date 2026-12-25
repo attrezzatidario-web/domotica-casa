@@ -36,7 +36,7 @@ export default function Gestisci({ casa, modifica, esci }) {
             </div>
           </Sez>
         ))}
-        {['tuya', 'ewelink'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
+        {['tuya', 'ewelink', 'hon'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
       </div>
       <button className="btn dc-largo" onClick={esci}>Esci da questo dispositivo</button>
     </>

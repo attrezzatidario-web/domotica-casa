@@ -24,9 +24,10 @@ export function descrivi({ tipo, stato, ewelink }) {
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase
+  if (tipo === 'clima' && stato.fuori) return 'Non in linea'
   if (!stato.on) return tipo === 'clima' ? 'Spento' : 'Spenta'
   if (tipo === 'luce') return `${stato.lum}%`
-  if (tipo === 'clima') return `${stato.modo} ${gradi(stato.target)}`
+  if (tipo === 'clima') return stato.modo === 'Aria' ? 'Solo aria' : `${stato.modo} ${gradi(stato.target)}`
   return 'Accesa'
 }
 
