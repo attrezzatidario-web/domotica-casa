@@ -106,7 +106,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     const [x, y, z] = p.pos, m = new THREE.MeshStandardMaterial({ color: '#f7f2e9', emissive: '#ffc274', emissiveIntensity: 0, roughness: 0.35 })
     const lastra = p.forma === 'applique'
     if (p.forma === 'piantana' || lastra) m.emissive.set('#ffe9cc').multiplyScalar(2) // vetro opalino: acceso e' il punto piu' chiaro
-    const palla = maglia(lastra ? lastraTonda(0.112, 0.29, 0.008, 0.008) : p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? 0.13, 36, 24), m, x, y, z)
+    const palla = maglia(lastra ? lastraTonda(0.112, 0.29, 0.008, 0.008) : p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? (!p.forma || p.forma === 'plafoniera' ? 0.13 : 0.02), 36, 24), m, x, y, z)
     if (lastra) palla.rotation.y = p.gira ?? 0
     scena.add(palla)
     if (!p.forma) posa(maglia(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 8), materiale('ferro'), x, y + 0.33, z))
