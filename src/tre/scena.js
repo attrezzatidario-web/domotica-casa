@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { MOBILI } from './mobili.js'
 
 const BASSO = 0.92, INTERNO = 1.15
 const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -146,6 +147,17 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     if (muro != null) gruppi[muro].legati.push(o)
     o.scale.z = sz
     if (senzaOmbra) o.castShadow = false
+  }
+
+  // mobili modellati; quelli uguali condividono forma e materiali
+  const modelli = {}
+  for (const { tipo, pos: [x, z], gira = 0, ...aspetto } of pianta.mobili ?? []) {
+    if (!MOBILI[tipo]) continue
+    const o = (modelli[tipo + JSON.stringify(aspetto)] ??= MOBILI[tipo](aspetto)).clone()
+    o.position.set(x, 0, z)
+    o.rotation.y = gira
+    o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true })
+    scena.add(o)
   }
 
   // clima, con il getto d'aria
