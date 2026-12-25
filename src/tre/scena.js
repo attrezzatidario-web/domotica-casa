@@ -4,7 +4,6 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, stendi } from './materiali.js'
 import { MOBILI } from './mobili.js'
-import { creaResa } from './resa.js'
 import { disponi } from './segni.js'
 import { creaStruttura } from './struttura.js'
 
@@ -20,10 +19,9 @@ const lastraTonda = (l, h, p, r) => { // rettangolo con gli angoli tondi, spesso
   return new THREE.ExtrudeGeometry(f, { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, b - p / 2)
 }
 
-export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} }) {
+export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, apparsa = () => {}, persa = () => {} }) {
   const { W, D, H, locali: LOCALI, punti: PUNTI } = pianta
-  const renderer = new THREE.WebGLRenderer({ canvas: tela, alpha: true, powerPreference: 'high-performance' })
-  renderer.autoClear = false
+  const renderer = new THREE.WebGLRenderer({ canvas: tela, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor(0x000000, 0)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -36,39 +34,27 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   scena.environment = riflessi.texture; scena.environmentIntensity = 0.1
   stanzaLuce.dispose(); forno.dispose()
 
-  // luci
-  const ambiente = new THREE.HemisphereLight('#fff8ef', '#b39a84', 1.5), raggio = Math.hypot(W, D) / 2 + 0.6
-  const direzionale = (colore, lato) => {
-    const l = new THREE.DirectionalLight(colore, 1)
-    l.castShadow = true
-    l.shadow.mapSize.set(lato, lato)
-    Object.assign(l.shadow.camera, { left: -raggio, right: raggio, top: raggio, bottom: -raggio, near: 6, far: 26 })
-    l.shadow.autoUpdate = false
-    l.shadow.bias = -0.0006; l.shadow.normalBias = 0.018
-    l.target.position.set(W / 2, 0, D / 2)
-    scena.add(l, l.target)
-    return l
-  }
-  const sole = direzionale('#fff1dd', 2048), cielo = direzionale('#fff9f1', alDito ? 1024 : 1536)
-  const lampione = new THREE.PointLight('#ffb765', 0, 5, 1.6)
-  lampione.castShadow = true; lampione.shadow.mapSize.set(512, 512); lampione.shadow.autoUpdate = false; lampione.shadow.bias = -0.004; lampione.shadow.camera.near = 0.12
-  scena.add(ambiente, lampione)
+  // luce del giorno: niente ombre, cosi' girare la casa costa poco. Le ombre le fanno solo le lampade accese.
+  const ambiente = new THREE.HemisphereLight('#fff8ef', '#b39a84', 1.5), sole = new THREE.DirectionalLight('#fff1dd', 1.7), cielo = new THREE.DirectionalLight('#fff9f1', 0.8)
+  for (const l of [sole, cielo]) { l.target.position.set(W / 2, 0, D / 2); scena.add(l, l.target) }
+  cielo.position.set(W / 2, 16, D / 2)
+  scena.add(ambiente)
 
   const struttura = creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
   const { gruppi, pavimenti, tapparelle } = struttura
 
   // Gli arredi fermi si fondono per materiale: pochi oggetti da disegnare, telefono leggero.
   const cesti = new Map()
-  const posa = (radice, muro) => {
+  const posa = (radice, muro, ombra = true) => {
     radice.updateMatrixWorld(true)
     radice.traverse((o) => {
       if (!o.isMesh) return
-      const m = o.material, k = m.uuid + '|' + (muro ?? ''), intera = o.geometry.clone(), geo = intera.index ? intera.toNonIndexed() : intera
+      const m = o.material, k = m.uuid + '|' + (muro ?? '') + '|' + ombra, intera = o.geometry.clone(), geo = intera.index ? intera.toNonIndexed() : intera
       if (m.userData.passo) stendi(geo, m.userData.passo)
       for (const n of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(n)) geo.deleteAttribute(n)
       if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2))
       geo.applyMatrix4(o.matrixWorld)
-      if (!cesti.has(k)) cesti.set(k, { m, muro, lista: [] })
+      if (!cesti.has(k)) cesti.set(k, { m, muro, ombra, lista: [] })
       cesti.get(k).lista.push(geo)
     })
   }
@@ -79,7 +65,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     if (!MOBILI[tipo]) continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
-    posa(o, muro)
+    posa(o, muro, tipo !== 'lampadario') // il paralume a listelle righerebbe tutta la stanza
   }
 
   // clima, con il getto d'aria
@@ -107,7 +93,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     corpo.position.set(0, cy, cz)
     posa(corpo, p.muro)
     const aletta = new THREE.Group(), pala = maglia(new RoundedBoxGeometry(0.106, 0.006, bocca * 2 - 0.006, 2, 0.0028), bianco, 0.053, 0)
-    pala.castShadow = pala.receiveShadow = true
+    pala.receiveShadow = true
     aletta.add(pala); aletta.position.set(0.084, cy - 0.138, cz); scena.add(aletta)
     if (p.muro != null) gruppi[p.muro].legati.push(aletta)
     const led = maglia(new THREE.BoxGeometry(0.0015, 0.004, 0.03), new THREE.MeshBasicMaterial({ color: '#e6e6e3' }), 0.197, cy - 0.038, cz - l * 0.4)
@@ -133,12 +119,16 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     const luce = new THREE.PointLight('#ffcd96', 0, p.raggio, 1.6)
     luce.position.set(x, y - (p.forma === 'faretto' ? 0.06 : 0), z)
     if (lastra) luce.position.add(new THREE.Vector3(Math.sin(p.gira ?? 0), 0, Math.cos(p.gira ?? 0)).multiplyScalar(0.07))
+    if (Object.keys(lampade).length < 6) {
+      luce.castShadow = true; luce.shadow.autoUpdate = false
+      luce.shadow.mapSize.setScalar(alDito ? 384 : 512); luce.shadow.radius = 2.5; luce.shadow.bias = -0.004; luce.shadow.camera.near = 0.12
+    }
     scena.add(luce)
-    lampade[id] = { m, luce, forza: p.forza ?? 15, v: 0, a: 0 }
+    lampade[id] = { m, luce, forza: p.forza ?? 15, v: 0, a: 0, ombra: false }
   }
-  for (const { m, muro, lista } of cesti.values()) {
+  for (const { m, muro, ombra, lista } of cesti.values()) {
     const o = maglia(mergeGeometries(lista), m)
-    o.castShadow = !m.transparent; o.receiveShadow = true
+    o.castShadow = ombra && !m.transparent; o.receiveShadow = true
     scena.add(o)
     if (muro != null && gruppi[muro]) gruppi[muro].legati.push(o)
   }
@@ -146,8 +136,19 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   scena.traverse(({ material: m }) => { if (m?.isMeshStandardMaterial && (m.metalness > 0.5 || m.roughness < 0.2)) { m.envMap = riflessi.texture; m.envMapIntensity = m.metalness > 0.5 ? 1 : 0.55 } })
   gruppi.forEach(struttura.altezza)
 
-  const resa = creaResa(renderer, scena, camera, { sole, cielo, ambiente, lampione, lampade: Object.values(lampade) }, { W, D })
-  const POSE = alDito ? 40 : 56
+  scena.traverse(({ material: m }) => { if (m?.isMeshStandardMaterial) m.dithering = true })
+
+  // Casa e mobili stanno fermi e le ombre vedono i muri interi: ogni lampada le calcola una volta sola, quando si accende.
+  const provino = new THREE.WebGLRenderTarget(1, 1)
+  const ombre = () => {
+    const nuove = Object.values(lampade).filter((l) => l.a > 0 && !l.ombra && l.luce.castShadow)
+    if (!nuove.length) return
+    for (const l of nuove) l.ombra = l.luce.shadow.needsUpdate = true
+    const nascosti = gruppi.flatMap((g) => g.legati).filter((o) => !o.visible)
+    for (const o of nascosti) o.visible = true
+    renderer.setRenderTarget(provino); renderer.render(scena, camera); renderer.setRenderTarget(null)
+    for (const o of nascosti) o.visible = false
+  }
 
   // ---- inquadratura: la distanza si calcola perche' la stanza stia sempre tutta dentro lo schermo
   let larg = 1, alt = 1, dentro = null, libera = false, girata = false
@@ -193,7 +194,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
 
   // ---- disegno
   const v3 = new THREE.Vector3()
-  let usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatte = 0, inVista = true, lento = 0, resaMossa = 1
+  let usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatto = false, inVista = true, lento = 0, resaMossa = 1, densita = 1, scala = 1, pronta = false
   const verso = (o, k, a, passo) => { const d = a - o[k]; if (Math.abs(d) < 0.0015) { o[k] = a; return false } o[k] += d * passo; return true }
   // ingombro di ogni oggetto comandato (e di cio' che e' bello lasciare in vista), con il muro che lo regge
   const vicino = (x, z) => (pianta.mobili ?? []).find((m) => m.tipo === 'sensore' && Math.hypot(m.pos[0] - x, m.pos[1] - z) < 0.3)?.muro
@@ -246,7 +247,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   }
   function quadro(ora) {
     raf = 0
-    if (!vivo || !inVista || larg < 2) return
+    if (!vivo || !inVista || !pronta || larg < 2) return
     const dt = Math.min(0.05, prima ? (ora - prima) / 1000 : 0.016), passo = fermo || primo ? 1 : 1 - Math.exp(-7.5 * dt)
     let muove = primo
     for (const k of Object.keys(vista)) muove = verso(vista, k, meta[k], passo) || muove
@@ -256,46 +257,43 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
       const h = !lato || Math.sin(vista.th) * lato[0] + Math.cos(vista.th) * lato[1] > 0.12 ? g.minimo : H
       if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa() }
     }
-    for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2 }
+    for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * 0.8 }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
 
     for (const t of Object.values(climi)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.6) || muove; t.posa() }
 
-    if (muove || !fatte) {
+    if (muove || !fatto) {
       const d = vista.d / vista.zoom, x = vista.x + vista.px, z = vista.z + vista.pz
       camera.position.set(x + d * Math.sin(vista.ph) * Math.sin(vista.th), vista.y + d * Math.cos(vista.ph), z + d * Math.sin(vista.ph) * Math.cos(vista.th))
       camera.lookAt(x, vista.y, z)
       camera.updateMatrixWorld()
-      // se il telefono fatica, in movimento si disegna con meno punti
-      if (muove && prima && !primo) { lento = lento * 0.85 + (ora - prima) * 0.15; if (lento > 27 && resaMossa > 0.5) { resaMossa *= 0.8; lento = 18 } }
+      // se il telefono fatica, in movimento si disegna con meno punti; da ferma torna sempre nitida
+      if (muove && prima && !primo) { lento = lento * 0.85 + (ora - prima) * 0.15; if (lento > 24 && resaMossa > 0.6) { resaMossa *= 0.82; lento = 16 } }
       const s = muove && !primo ? resaMossa : 1
-      if (resa.scala !== s) resa.scala = s
-      resa.veloce(vista.th)
+      if (scala !== s) { scala = s; renderer.setPixelRatio(densita * s) }
+      sole.position.set(W / 2 + Math.sin(vista.th - 0.75) * 10, 12.5, D / 2 + Math.cos(vista.th - 0.75) * 10)
+      ombre()
+      renderer.render(scena, camera)
       segna(passo)
-      fatte = muove ? 0 : 1
+      fatto = !muove
+      tela.dataset.pose = fatto ? 'finita' : 'mossa'
+      if (primo) apparsa()
       primo = false
-      prima = ora
-      return riprendi()
-    }
-    if (resa.fine && fatte <= POSE) {
-      const t = performance.now()
-      do resa.affina(fatte++ - 1, POSE); while (fatte <= POSE && performance.now() - t < 5)
-      prima = 0
-      tela.dataset.pose = fatte > POSE ? 'finita' : fatte
-      riprendi()
+      prima = fatto ? 0 : ora
+      if (!fatto || scivola) riprendi()
+      return
     }
     if (scivola) { segna(passo); riprendi() }
   }
   const riprendi = () => { if (!raf && vivo && inVista) raf = requestAnimationFrame(quadro) }
-  const avvia = () => { fatte = 0; if (!raf) prima = 0; riprendi() }
+  const avvia = () => { fatto = false; if (!raf) prima = 0; riprendi() }
 
   const misura = new ResizeObserver(() => {
     larg = tela.clientWidth; alt = tela.clientHeight
     if (!larg || !alt) return
-    const densita = Math.min(devicePixelRatio, 2.25, Math.sqrt(3.4e6 / (larg * alt)))
+    densita = Math.min(Math.max(devicePixelRatio, 1.5), 2.25, Math.sqrt(3.4e6 / (larg * alt))); scala = 1
     renderer.setPixelRatio(densita)
     renderer.setSize(larg, alt, false)
-    resa.misura(tela.width, tela.height)
     camera.aspect = larg / alt
     camera.updateProjectionMatrix()
     if (meta.zoom === 1 && !girata) inquadra(dentro); else rifai()
@@ -350,9 +348,18 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   }
   const dueDita = (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault() }
   const rotella = (e) => { if (!libera && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = tela.getBoundingClientRect(); zooma(meta.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX - r.left - larg / 2, e.clientY - r.top - alt / 2) }
-  const persa = (e) => e.preventDefault()
-  const eventi = [['pointerdown', giu], ['pointermove', muovi], ['pointerup', su], ['pointercancel', su], ['touchstart', dueDita], ['touchmove', dueDita], ['wheel', rotella], ['webglcontextlost', persa], ['webglcontextrestored', () => avvia()]]
+  const eventi = [['pointerdown', giu], ['pointermove', muovi], ['pointerup', su], ['pointercancel', su], ['touchstart', dueDita], ['touchmove', dueDita], ['wheel', rotella], ['webglcontextlost', () => persa()]]
   for (const [n, f] of eventi) tela.addEventListener(n, f, { passive: false })
+
+  // il primo quadro si mostra solo quando i materiali sono pronti: niente bozze a schermo
+  let chiesta = false
+  const prepara = () => {
+    if (chiesta) return
+    chiesta = true
+    const via = () => { if (vivo && !pronta) { pronta = true; avvia() } }
+    renderer.compileAsync(scena, camera).then(via, via)
+    setTimeout(via, 4000)
+  }
 
   return {
     inquadra,
@@ -368,7 +375,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
         t.m.color.set(tinta)
         t.led.material.color.set(k?.on ? tinta : '#e6e6e3')
       }
-      avvia()
+      prepara(); avvia()
     },
     distruggi() {
       vivo = false
@@ -376,8 +383,9 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
       misura.disconnect(); occhio.disconnect()
       for (const [n, f] of eventi) tela.removeEventListener(n, f)
       scena.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) { m?.map?.dispose(); m?.bumpMap?.dispose(); m?.dispose?.() } })
-      resa.distruggi(); riflessi.dispose()
-      renderer.dispose()
+      for (const { luce } of Object.values(lampade)) luce.dispose()
+      provino.dispose(); riflessi.dispose()
+      renderer.dispose(); renderer.forceContextLoss() // il telefono concede poca memoria grafica: si restituisce subito
     },
   }
 }

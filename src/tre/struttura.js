@@ -82,7 +82,7 @@ export function creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
     if (f.tapparella) {
       const N = Math.ceil(A / 0.052), geo = new THREE.BoxGeometry(L - 0.06, 0.047, 0.014)
       const telo = new THREE.InstancedMesh(geo, materiale('laccato:#ddd6ca'), N)
-      telo.frustumCulled = false; telo.castShadow = telo.receiveShadow = true
+      telo.frustumCulled = false; telo.receiveShadow = true
       telo.matrixAutoUpdate = false; telo.matrix.copy(mt).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.065))
       scena.add(telo)
       const q = new THREE.Matrix4()
@@ -109,12 +109,13 @@ export function creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
   }
 
   for (const g of gruppi) {
-    const ombra = tagliabile(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), g.taglio), lontana = tagliabile(new THREE.MeshDistanceMaterial(), g.taglio)
+    // per le ombre delle lampade il muro e' intero anche quando a schermo e' tagliato
+    const lontana = tagliabile(new THREE.MeshDistanceMaterial(), { value: g.verso || g.mostra ? H : g.minimo })
     for (const [k, lista] of Object.entries(g.pezzi)) {
       const base = materiale(k), o = new THREE.Mesh(mergeGeometries(lista), tagliabile(base.clone(), g.taglio))
       o.castShadow = !base.transparent; o.receiveShadow = true
       o.frustumCulled = false
-      o.customDepthMaterial = ombra; o.customDistanceMaterial = lontana
+      o.customDistanceMaterial = lontana
       scena.add(o)
     }
   }

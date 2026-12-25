@@ -9,6 +9,9 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   const [stato, setStato] = useState('carico')
   const [grande, setGrande] = useState(false)
   const [vicino, setVicino] = useState(false)
+  const [visto, setVisto] = useState(false)
+  const [volta, setVolta] = useState(0) // se il telefono libera la memoria grafica, il 3D si rifa' da capo
+  const chiave = `${volta}${JSON.stringify(pianta)}`
   const tocca = useRef()
   const metti = (id) => {
     const e = segni.current[id], u = ultimi.current[id]
@@ -20,8 +23,9 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   tocca.current = (s) => casa.stanze.some((x) => x.id === s) && setFuoco(s)
 
   useEffect(() => {
-    let vivo = true
-    setStato('carico') // con una pianta nuova si riparte: comandi e luci vanno rimessi a posto
+    let vivo = true, attesa = null
+    const rifai = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', rifai); attesa = setTimeout(() => vivo && setVolta((v) => v + 1), 300) } }
+    setVisto(false); setStato('carico') // con una pianta nuova si riparte: comandi e luci vanno rimessi a posto
     import('./scena.js').then(({ creaScena }) => {
       if (!vivo) return
       scena.current = creaScena(tela.current, pianta, {
@@ -31,11 +35,13 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
         },
         tocca: (s) => tocca.current(s),
         zoomato: setVicino,
+        apparsa: () => vivo && setVisto(true),
+        persa: () => { if (!vivo) return; setVisto(false); document.addEventListener('visibilitychange', rifai); rifai() },
       })
       setStato('pronto')
     }).catch(() => vivo && setStato('errore'))
-    return () => { vivo = false; scena.current?.distruggi(); scena.current = null }
-  }, [JSON.stringify(pianta)])
+    return () => { vivo = false; clearTimeout(attesa); document.removeEventListener('visibilitychange', rifai); scena.current?.distruggi(); scena.current = null }
+  }, [chiave])
   useEffect(() => { scena.current?.aggiorna(casa.dispositivi, visibili.map((x) => x.punto)) }, [casa.dispositivi, stato, fuoco])
   useEffect(() => { scena.current?.inquadra(fuoco) }, [fuoco, stato])
 
@@ -53,8 +59,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   return (
     <div className={`dc-3d ${grande ? 'grande' : ''} ${fuoco ? '' : 'intera'}`}>
       <div className="dc-tela">
-      <canvas ref={tela} role="img" aria-label="Il tuo appartamento in 3D" />
-      {stato === 'pronto' && visibili.map((x) => {
+      <canvas key={chiave} ref={tela} className={visto ? 'pronta' : ''} role="img" aria-label="Il tuo appartamento in 3D" />
+      {visto && visibili.map((x) => {
         const Icona = icona(x)
         const luce = x.tipo === 'luce'
         return (
@@ -66,7 +72,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
           </div>
         )
       })}
-      {stato === 'pronto' && (
+      {visto && (
         <div className="dc-gira">
           {vicino && <button className="dc-testo" onClick={() => scena.current.inquadra(fuoco)}>Vista intera</button>}
           <button aria-label="Gira a sinistra" onClick={() => scena.current.ruota(-Math.PI / 4)}><RotateCw className="dc-ico" /></button>

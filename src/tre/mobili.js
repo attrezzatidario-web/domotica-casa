@@ -443,7 +443,7 @@ export const MOBILI = {
     const g = new THREE.Group(), f = fondo / 2, m = 'opaco:' + colore, all = materiale('#b9babb/0.32'), buio = materiale('#4c4844/0.9')
     const a = -largo / 2, x1 = a + 0.45, x2 = x1 + 0.6, x3 = largo / 2, z0 = 0.12, y1 = 0.84, yp = 0.88, xf = (x1 + x2) / 2, xs = (x2 + x3) / 2, w = -fondo / 2 + 0.018
     morbida(g, 'opaco:' + colore, largo, z0 - 0.004, 0.016, 0, 0, f - 0.066, 0.001) // zoccolo rientrato
-    morbida(g, buio, x2 - a, y1 - z0, fondo - 0.045, (a + x2) / 2, z0, -0.0225, 0); morbida(g, buio, x3 - x2, 0.5, fondo - 0.045, xs, z0, -0.0225, 0) // sotto la vasca resta spazio
+    morbida(g, buio, x2 - a - 0.01, y1 - z0 - 0.002, fondo - 0.045, (a + x2) / 2 + 0.005, z0 + 0.001, -0.0215, 0); morbida(g, buio, x3 - x2 - 0.01, 0.5, fondo - 0.045, xs - 0.005, z0 + 0.001, -0.0215, 0) // sotto la vasca resta spazio
     for (const x of [a + 0.009, x3 - 0.009]) morbida(g, m, 0.018, y1 - z0, fondo - 0.024, x, z0, -0.012, 0.001)
     // anta con presa a gola: bordo alto smussato e canalina in alluminio dietro
     const anta = (da, al, b, h) => {

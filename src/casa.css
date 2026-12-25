@@ -99,7 +99,8 @@ a.btn { text-decoration: none; }
 /* appartamento in 3D */
 .dc-carta3d { padding: 0; overflow: hidden; background: linear-gradient(180deg, #3a2e25, #231b15); }
 .dc-3d { position: relative; overflow: hidden; color: #fff; }
-.dc-3d canvas { display: block; width: 100%; height: clamp(380px, 68vh, 720px); touch-action: pan-y; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; animation: fadeIn .8s ease backwards; }
+.dc-3d canvas { display: block; width: 100%; height: clamp(380px, 68vh, 720px); touch-action: pan-y; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .45s ease; }
+.dc-3d canvas.pronta { opacity: 1; }
 .dc-3d canvas:active { cursor: grabbing; }
 .dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .dc-segno button { position: absolute; left: -20px; top: -20px; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #fff; border-radius: 50%; background: #4a3d33; color: #fff; transition: transform .3s var(--spring), background-color .25s, color .25s; }
