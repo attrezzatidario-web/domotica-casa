@@ -343,12 +343,19 @@ export const MOBILI = {
     return g
   },
   // gambo e bracci della lampada a due sfere; bracci = [altezza, dx, dz] fino al centro di ogni sfera
-  piantana({ alto = 1.6, bracci = [] }) {
-    const g = new THREE.Group(), o = materiale('ottone')
-    g.add(giro([[0.13, 0], [0.13, 0.014], [0.12, 0.022], [0.014, 0.026], [0.011, 0.05]], o), asta([0, 0.02, 0], [0, alto, 0], tubetto(0.0095), o))
+  // asta sottile su base tonda; ogni globo (raggio 6,75 cm, lo disegna la scena) poggia in una coppetta di ottone
+  piantana({ alto = 1.62, bracci = [], globo = 0.0675 }) {
+    const g = new THREE.Group(), o = materiale('ottone'), r = globo + 0.0022
+    g.add(giro([[0, 0], [0.122, 0], [0.125, 0.003], [0.125, 0.013], [0.122, 0.016], [0.016, 0.0175], [0.0125, 0.021], [0.0125, 0.04], [0.0085, 0.043]], o, 1, 64))
+    g.add(asta([0, 0.02, 0], [0, alto - 0.002, 0], tubetto(0.0085), o), asta([0, alto - 0.002, 0], [0, alto, 0], tubetto(0.007, 0.0085), o))
     for (const [y, x, z] of bracci) {
       const n = Math.hypot(x, z), ux = x / n, uz = z / n
-      g.add(asta([0, y, 0], [ux * (n - 0.1), y, uz * (n - 0.1)], tubetto(0.007), o), asta([ux * (n - 0.112), y, uz * (n - 0.112)], [ux * (n - 0.082), y, uz * (n - 0.082)], tubetto(0.05, 0.03), o))
+      const arco = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 0.86; return [Math.sin(a) * r, n - Math.cos(a) * r] })
+      const orlo = arco.at(-1), coppa = giro([[0, arco[0][1] - 0.003], ...arco.slice(1).map(([p, q]) => [p + 0.0018, q - 0.0022]), [orlo[0] + 0.002, orlo[1] + 0.0012], orlo, ...arco.slice(0, -1).reverse()], o, 1, 48)
+      coppa.position.y = y
+      coppa.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(ux, 0, uz))
+      g.add(coppa, asta([0, y, 0], [ux * (n - r + 0.001), y, uz * (n - r + 0.001)], tubetto(0.0075), o))
+      g.add(asta([0, y - 0.013, 0], [0, y + 0.013, 0], tubetto(0.0105), o))
     }
     return g
   },

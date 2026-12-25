@@ -98,7 +98,8 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   const lampade = {}
   for (const [id, p] of Object.entries(PUNTI)) if (p.lampada) {
     const [x, y, z] = p.pos, m = new THREE.MeshStandardMaterial({ color: '#f7f2e9', emissive: '#ffc274', emissiveIntensity: 0, roughness: 0.35 })
-    const palla = maglia(p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.1, lampadina: 0.045 }[p.forma] ?? 0.13, 36, 24), m, x, y, z)
+    if (p.forma === 'piantana') m.emissive.set('#ffe9cc').multiplyScalar(2) // vetro opalino: acceso e' il punto piu' chiaro
+    const palla = maglia(p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? 0.13, 36, 24), m, x, y, z)
     scena.add(palla)
     if (!p.forma) posa(maglia(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 8), materiale('ferro'), x, y + 0.33, z))
     const luce = new THREE.PointLight('#ffcd96', 0, p.raggio, 1.6)
@@ -174,7 +175,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
     const f = pianta.finestre.find((q) => q.tapparella === id)
     if (f) return [id, finestra(f)]
     if (p.clima) return [id, intorno(p.pos, [0.12, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
-    const l = p.lampada ? { piantana: 0.13, faretto: 0.07, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
+    const l = p.lampada ? { piantana: 0.08, faretto: 0.07, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
     return [id, intorno(p.pos, [l, l, l], p.muro ?? vicino(p.pos[0], p.pos[2]))]
   })
   const belli = [...pianta.finestre.map(finestra), ...(pianta.mobili ?? []).flatMap((m) => {
