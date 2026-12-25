@@ -22,7 +22,7 @@ Apri il sito pubblicato. Su iPhone: Safari, Condividi, Aggiungi alla schermata H
 - `src/lib/casa.js`: regole di dispositivi e scenari
 - `src/lib/ponte.js`: manda i comandi ai dispositivi collegati
 - `src/tre`: appartamento in 3D (la pianta arriva dal database)
-- `supabase/functions/ewelink`: ponte verso i Sonoff; le chiavi stanno nei segreti di Supabase
+- `supabase/functions/tuya` e `supabase/functions/ewelink`: ponti verso SmartLife e Sonoff; le chiavi stanno nei segreti di Supabase
 - `src/ui`: componenti dell'interfaccia
 - `src/kit`: kit grafico (stile, movimento, font); le aggiunte per la domotica sono in `src/casa.css`
 

@@ -15,7 +15,7 @@ export function useCasa() {
   const [accesso, setAccesso] = useState('attesa')
   const [casa, setCasa] = useState(null)
   const [avviso, setAvviso] = useState(null)
-  const ultima = useRef(null), salvata = useRef(''), orologio = useRef(), attesa = useRef()
+  const ultima = useRef(null), salvata = useRef(''), orologio = useRef(), attesa = useRef(), comandato = useRef(0)
   ultima.current = casa
 
   const mostra = useCallback((a) => {
@@ -63,7 +63,9 @@ export function useCasa() {
     }).subscribe()
     const controlla = async () => {
       if (document.hidden || !ultima.current) return
-      try { const c = await statiVeri(ultima.current.dispositivi); if (c.length) setCasa((x) => applica(x, c)) } catch { /* si riprova al giro dopo */ }
+      const inizio = Date.now()
+      if (inizio - comandato.current < 5000) return
+      try { const c = await statiVeri(ultima.current.dispositivi); if (c.length && comandato.current < inizio) setCasa((x) => applica(x, c)) } catch { /* si riprova al giro dopo */ }
     }
     controlla()
     const giro = setInterval(controlla, 60000)
@@ -73,10 +75,11 @@ export function useCasa() {
 
   const invia = useCallback(async (comandi) => {
     const prima = ultima.current.dispositivi
+    comandato.current = Date.now()
     setCasa((c) => applica(c, comandi))
     const { falliti, errore } = await manda(comandi, prima)
     if (falliti.length) {
-      setCasa((c) => applica(c, falliti.map((id) => ({ id, patch: { on: prima.find((x) => x.id === id).stato.on } }))))
+      setCasa((c) => applica(c, falliti.map((id) => ({ id, patch: prima.find((x) => x.id === id).stato }))))
       mostra({ testo: `Comando non riuscito. ${errore}` })
     }
   }, [mostra])

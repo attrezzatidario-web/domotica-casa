@@ -3,7 +3,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { APP, TIPI } from '../lib/casa.js'
 import { ICONE } from './Dispositivo.jsx'
 import { Sez, Titolo } from './Base.jsx'
-import Ewelink from './Ewelink.jsx'
+import Collega from './Collega.jsx'
 
 export default function Gestisci({ casa, modifica, esci }) {
   return (
@@ -36,7 +36,7 @@ export default function Gestisci({ casa, modifica, esci }) {
             </div>
           </Sez>
         ))}
-        <Ewelink casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />
+        {['tuya', 'ewelink'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
       </div>
       <button className="btn dc-largo" onClick={esci}>Esci da questo dispositivo</button>
     </>

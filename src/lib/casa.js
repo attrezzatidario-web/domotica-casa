@@ -1,5 +1,5 @@
 // Regole della casa: funzioni pure, senza interfaccia.
-export const APP = ['iotty', 'SmartLife', 'MOES', 'eWeLink', 'Daikin', 'hOn', 'SmartThings', 'Trust WiFi', 'Alexa']
+export const APP = ['Da collegare', 'SmartLife', 'eWeLink', 'MOES', 'Trust WiFi', 'hOn', 'SmartThings', 'Alexa']
 
 export const TIPI = {
   luce: { nome: 'Luce', stato: { on: false, lum: 100 } },
@@ -57,8 +57,8 @@ export function riepilogo({ dispositivi }) {
   const clima = n('clima')
   return [
     luci === 0 ? 'Luci spente' : luci === 1 ? '1 luce accesa' : `${luci} luci accese`,
-    clima === 0 ? 'clima spento' : clima === 1 ? '1 clima acceso' : `${clima} climi accesi`,
-  ].join(', ')
+    dispositivi.some((x) => x.tipo === 'clima') && (clima === 0 ? 'clima spento' : clima === 1 ? '1 clima acceso' : `${clima} climi accesi`),
+  ].filter(Boolean).join(', ')
 }
 
 export function statoStanza(casa, id) {
