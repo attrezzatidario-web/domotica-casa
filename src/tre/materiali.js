@@ -75,6 +75,7 @@ const RICETTE = {
   cotto: () => ({ ...posa('cotto', ['#d0b698', '#cab090', '#d6bea2', '#c6ab8b', '#d2b99c'], '#9c8872', ['238,216,190', '172,132,98', '206,168,132'], 5), bumpScale: 1.2, roughness: 0.42, passo: 1.32 }),
   gres: () => ({ ...posa('gres', ['#d8d2ca', '#d2cbc2', '#dcd6cf'], '#aca49a', ['240,236,230', '176,164,150'], 9), bumpScale: 1, roughness: 0.32, passo: 1.6 }),
   legno: (c = '#c08d55') => ({ color: c, map: venatura(), roughness: 0.5, passo: 0.9 }),
+  opaco: (c = '#e9e0cf') => ({ color: c, roughness: 0.62 }),
   laccato: (c = '#cdc5ba') => ({ color: c, roughness: 0.38 }),
   tessuto: (c = '#e0d5c6') => ({ color: c, roughness: 1, bumpMap: ordito(), bumpScale: 0.7, passo: 0.1 }),
   pelo: (c = '#ddd3c4') => ({ color: c, map: pelo(), bumpMap: pelo(true), bumpScale: 3, roughness: 1, passo: 0.6 }),

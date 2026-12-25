@@ -1,7 +1,7 @@
 // Mobili modellati: ognuno restituisce un gruppo appoggiato a terra, rivolto verso +z.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, trama, una } from './materiali.js'
 
 const tinta = (colore, ruvido = 0.75) => materiale(`${colore}/${ruvido}`)
@@ -48,6 +48,7 @@ function imbottito(l, h, p, r, faccia, { bottoni = [], fondo = 0.012, piega = 0.
   }
   return g
 }
+const AVORIO = '#f4efe6' // avorio opaco delle ante
 // cuscino quadrato: gonfio al centro, sottile ai bordi, lati un poco rientranti
 function cuscino(l, p) {
   const n = 22, g = new THREE.PlaneGeometry(2, 2, n, n), P = g.attributes.position, tutti = []
@@ -328,32 +329,39 @@ export const MOBILI = {
     return g
   },
   // robot da cucina da banco: base bassa con schermo inclinato davanti, boccale con manico
-  robot({ largo = 0.253, fondo = 0.405, alto = 0.336 }) {
-    const g = new THREE.Group(), nero = tinta('#1c1d1f', 0.45), opaco = tinta('#2b2d30', 0.7), c = cromo(), m = fondo / 2, hb = 0.122
-    const f = new THREE.Shape([[-m, 0], [m - 0.012, 0], [m, 0.03], [m - 0.1, hb], [-m + 0.02, hb], [-m, hb - 0.03]].map(([z, y]) => new THREE.Vector2(z, y)))
-    const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: largo - 0.016, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3 }).translate(0, 0, -largo / 2 + 0.008).rotateY(-Math.PI / 2), nero)
+  robot({ largo = 0.253, fondo = 0.405, alto = 0.336 }) { // robot da cucina: base bassa con grande schermo, boccale isolato
+    const g = new THREE.Group(), nero = materiale('#17181a/0.34'), satin = materiale('#222427/0.62'), acciaio = materiale('#c2c4c4/0.2'), m = fondo / 2, hb = 0.122, zb = -0.062
+    // base: fianco morbido, fronte inclinato, bordo arrotondato
+    const f = new THREE.Shape()
+    f.moveTo(-m + 0.012, 0.006); f.lineTo(m - 0.014, 0.006); f.quadraticCurveTo(m, 0.006, m - 0.003, 0.022); f.lineTo(m - 0.112, hb - 0.008); f.quadraticCurveTo(m - 0.119, hb, m - 0.132, hb); f.lineTo(-m + 0.034, hb); f.quadraticCurveTo(-m + 0.008, hb, -m + 0.004, hb - 0.03); f.lineTo(-m, 0.02); f.quadraticCurveTo(-m, 0.006, -m + 0.012, 0.006)
+    const b = 0.012, corpo = new THREE.Mesh(toCreasedNormals(new THREE.ExtrudeGeometry(f, { depth: largo - 2 * b, bevelThickness: b, bevelSize: b * 0.8, bevelOffset: -b * 0.8, bevelSegments: 5, curveSegments: 10 }), 0.5).translate(0, 0, b - largo / 2).rotateY(-Math.PI / 2), nero)
     g.add(corpo)
-    const immagine = () => trama(256, 160, (t) => {
-      t.fillStyle = '#f4f4f1'; t.fillRect(0, 0, 256, 160)
-      t.fillStyle = '#4b4f52'; t.fillRect(20, 16, 96, 9)
-      ;['#d99a3d', '#7d9a5b', '#c9653f', '#e0bf72'].forEach((k, i) => { t.fillStyle = k; t.fillRect(20 + i * 56, 44, 48, 56); t.fillStyle = '#b9bbb9'; t.fillRect(20 + i * 56, 108, 38, 6) })
-    })
-    const schermo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.115), una('p:ricette', () => new THREE.MeshBasicMaterial({ map: immagine() })))
-    schermo.position.set(0, (0.03 + hb) / 2 + 0.006, m - 0.05 + 0.006)
-    schermo.rotation.x = -Math.atan2(0.1, hb - 0.03)
-    g.add(schermo)
-    // boccale svasato, con coste verticali
-    const parete = new THREE.CylinderGeometry(0.094, 0.074, 0.17, 96, 1, true), q = parete.attributes.position
-    for (let i = 0; i < q.count; i++) { const k = 1 + 0.018 * Math.cos(Math.atan2(q.getZ(i), q.getX(i)) * 32); q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k) }
-    parete.computeVertexNormals()
-    const boccale = new THREE.Mesh(parete, opaco), zb = -0.07
-    boccale.position.set(0, hb + 0.085, zb)
-    g.add(boccale)
-    const coperchio = giro([[0.09, -0.014], [0.099, -0.012], [0.099, 0.006], [0.092, 0.016], [0.045, 0.02], [0.043, 0.042], [0, 0.042]], nero)
-    coperchio.position.set(0, alto - 0.042, zb)
-    g.add(coperchio)
-    g.add(asta([0, hb + 0.02, zb + 0.088], [0, hb + 0.165, zb + 0.125], (l) => new RoundedBoxGeometry(0.026, l, 0.016, 3, 0.006), c))
-    g.add(asta([0, hb + 0.165, zb + 0.125], [0, hb + 0.172, zb + 0.09], (l) => new RoundedBoxGeometry(0.034, l + 0.02, 0.022, 3, 0.008), nero), asta([0, hb + 0.02, zb + 0.09], [0, hb + 0.02, zb + 0.07], (l) => new RoundedBoxGeometry(0.03, l + 0.01, 0.018, 3, 0.006), nero))
+    for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(asta([x * 0.095, 0, z * 0.155], [x * 0.095, 0.008, z * 0.155], tubetto(0.014), satin))
+    // schermo da 10 pollici, vetro a filo
+    const incl = Math.atan2(hb - 0.03, 0.109), fronte = new THREE.Group()
+    fronte.position.set(0, 0.0715, m - 0.0555); fronte.rotation.x = -(Math.PI / 2 - incl)
+    const vetro = new THREE.Mesh(new RoundedBoxGeometry(0.232, 0.142, 0.004, 3, 0.0019), materiale('#0c0d0e/0.45')); vetro.position.z = 0.0005
+    const schermo = new THREE.Mesh(new THREE.PlaneGeometry(0.212, 0.126), una('p:schermo', () => new THREE.MeshBasicMaterial({ map: trama(640, 380, (t) => {
+      t.fillStyle = '#101214'; t.fillRect(0, 0, 640, 380); t.textAlign = 'center'; t.textBaseline = 'middle'
+      for (const [x, v, n, c, q] of [[120, '12:00', 'tempo', '#7fd6c2', 0.7], [320, '95°', 'calore', '#f0a35c', 0.55], [520, '3', 'velocità', '#8fb8f0', 0.35]]) {
+        t.lineWidth = 9; t.strokeStyle = '#2a2e32'; t.beginPath(); t.arc(x, 165, 78, 0, 7); t.stroke()
+        t.strokeStyle = c; t.lineCap = 'round'; t.beginPath(); t.arc(x, 165, 78, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); t.stroke()
+        t.fillStyle = '#fff'; t.font = '600 42px Inter, sans-serif'; t.fillText(v, x, 165); t.fillStyle = '#9aa0a5'; t.font = '500 22px Inter, sans-serif'; t.fillText(n, x, 278)
+      }
+      t.fillStyle = '#2f7f70'; t.beginPath(); t.roundRect(230, 315, 180, 44, 22); t.fill(); t.fillStyle = '#fff'; t.font = '600 22px Inter, sans-serif'; t.fillText('Avvia', 320, 338)
+    }) })))
+    schermo.position.z = 0.0028; fronte.add(vetro, schermo); g.add(fronte)
+    // boccale: camicia isolante svasata a pieghe, bordo in acciaio, manico chiuso
+    const p = new THREE.CylinderGeometry(0.0985, 0.079, 0.165, 180, 8, true), q = p.attributes.position
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), y = (q.getY(i) + 0.0825) / 0.165, k = 1 + 0.017 * Math.min(1, 6 * y * (1 - y) + 0.15) * Math.cos(Math.atan2(z, x) * 36); q.setXYZ(i, x * k, q.getY(i), z * k) }
+    p.computeVertexNormals()
+    const boccale = new THREE.Mesh(p, satin); boccale.position.set(0, hb + 0.09, zb); g.add(boccale)
+    const sede = giro([[0.108, 0], [0.108, 0.003], [0.1, 0.0075], [0.084, 0.009], [0.08, 0.004]], satin, 1, 64); sede.position.set(0, hb - 0.0015, zb); g.add(sede)
+    const orlo = giro([[0.0975, 0], [0.1015, 0.001], [0.1025, 0.006], [0.1, 0.0095], [0.096, 0.0095]], acciaio, 1, 72); orlo.position.set(0, hb + 0.1715, zb); g.add(orlo)
+    const coperchio = giro([[0.0985, 0], [0.099, 0.006], [0.094, 0.0125], [0.07, 0.0165], [0.04, 0.0175], [0.0385, 0.013], [0, 0.013]], nero, 1, 72); coperchio.position.set(0, hb + 0.181, zb); g.add(coperchio)
+    const tappo = giro([[0.0375, 0], [0.0375, 0.012], [0.034, 0.0165], [0.02, 0.018], [0, 0.018]], materiale('#3b3f43/0.16'), 1, 48); tappo.position.set(0, alto - 0.018, zb); g.add(tappo)
+    const manico = new THREE.CatmullRomCurve3([[0, hb + 0.158, -0.092], [0, hb + 0.166, -0.128], [0, hb + 0.15, -0.146], [0, hb + 0.09, -0.142], [0, hb + 0.034, -0.126], [0, hb + 0.022, -0.082]].map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'centripetal')
+    const mg = new THREE.TubeGeometry(manico, 48, 0.0105, 14).scale(1.35, 1, 1), mano = new THREE.Mesh(mg, nero); mano.position.z = zb; mano.rotation.y = -Math.PI / 2; g.add(mano)
     return g
   },
   // divano letto: braccioli bassi e sottili, schienale in due pezzi inclinato, bottoni affondati, piedi a forcina
@@ -427,53 +435,101 @@ export const MOBILI = {
     const g = new THREE.Group(), f = fondo / 2, taglio = alto * 0.355
     morbida(g, '#8e8e8a/0.5', largo, alto, fondo - 0.06, 0, 0, -0.03, 0.008)
     morbida(g, 'inox', largo - 0.004, taglio - 0.04, 0.058, 0, 0.03, f - 0.03, 0.01); morbida(g, 'inox', largo - 0.004, alto - taglio - 0.02, 0.058, 0, taglio + 0.012, f - 0.03, 0.01)
-    morbida(g, 'ferro', 0.13, 0.014, 0.01, 0, taglio - 0.022, f - 0.003, 0.003)
+    morbida(g, '#1b1c1d/0.55', largo - 0.004, 0.026, 0.05, 0, taglio - 0.012, f - 0.029, 0.002) // fascia scura fra le due porte
     return g
   },
-  // basi, piano, forno, induzione e lavello; da sinistra: mobile, forno, lavello
-  cucina({ largo = 1.98, fondo = 0.6, colore = '#d3cbc0', piano = '#c29560' }) {
-    const g = new THREE.Group(), f = fondo / 2, m = 'laccato:' + colore, y0 = 0.1, y1 = 0.87, a = -largo / 2, x1 = a + 0.57, x2 = x1 + 0.6, x3 = largo / 2
-    morbida(g, 'laccato:#a39a8d', largo, y0, fondo - 0.1, 0, 0, -0.03, 0.002); morbida(g, '#8f877c/0.8', largo, y1 - y0, fondo - 0.05, 0, y0, -0.025, 0.002)
-    const anta = (da, al, b, h) => { morbida(g, m, al - da - 0.005, h, 0.021, (da + al) / 2, b, f - 0.011, 0.003); morbida(g, 'inox', al - da - 0.005, 0.012, 0.022, (da + al) / 2, b + h + 0.003, f - 0.018, 0.002) }
-    anta(a, x1, y0 + 0.004, 0.53); anta(a, x1, 0.655, 0.18)
-    anta(x2, (x2 + x3) / 2, y0 + 0.004, 0.731); anta((x2 + x3) / 2, x3, y0 + 0.004, 0.731)
-    const xf = (x1 + x2) / 2 // forno
-    morbida(g, 'inox', 0.592, 0.115, 0.024, xf, 0.745, f - 0.011, 0.003); morbida(g, 'vetronero', 0.592, 0.53, 0.026, xf, 0.205, f - 0.011, 0.004); morbida(g, m, 0.592, 0.094, 0.021, xf, 0.104, f - 0.011, 0.003)
-    morbida(g, '#26282a/0.3', 0.42, 0.29, 0.002, xf, 0.29, f + 0.003, 0.001)
-    g.add(asta([xf - 0.24, 0.695, f + 0.045], [xf + 0.24, 0.695, f + 0.045], tubetto(0.009), materiale('inox')))
-    for (const k of [-0.22, 0.22]) g.add(asta([xf + k, 0.695, f], [xf + k, 0.695, f + 0.045], tubetto(0.006), materiale('inox')))
-    for (const k of [-0.16, 0.16]) g.add(asta([xf + k, 0.803, f], [xf + k, 0.803, f + 0.026], tubetto(0.019), materiale('ferro')))
-    morbida(g, 'legno:' + piano, largo + 0.012, 0.038, fondo + 0.025, 0, y1, 0.0125, 0.004)
-    const yp = y1 + 0.038
-    morbida(g, 'vetronero', 0.58, 0.006, 0.5, xf, yp, 0.01, 0.002)
-    for (const [dx, dz, r] of [[-0.15, -0.11, 0.075], [0.15, -0.11, 0.095], [-0.15, 0.12, 0.095], [0.15, 0.12, 0.075]]) { const q = new THREE.Mesh(new THREE.RingGeometry(r - 0.003, r, 48).rotateX(-Math.PI / 2), tinta('#6d7072', 0.4)); q.position.set(xf + dx, yp + 0.0068, dz + 0.01); g.add(q) }
-    const xs = (x2 + x3) / 2 // lavello con gocciolatoio
-    morbida(g, 'inox', 0.77, 0.007, 0.48, xs, yp, 0, 0.002)
-    morbida(g, '#7f807e/0.35', 0.36, 0.002, 0.37, xs + 0.17, yp + 0.0062, 0.02, 0.001); morbida(g, '#5f605f/0.4', 0.3, 0.002, 0.31, xs + 0.17, yp + 0.0072, 0.02, 0.001)
-    g.add(asta([xs + 0.17, yp + 0.008, 0.02], [xs + 0.17, yp + 0.012, 0.02], tubetto(0.03), cromo()))
-    for (let i = 0; i < 9; i++) morbida(g, '#8f908e/0.35', 0.28, 0.003, 0.007, xs - 0.2, yp + 0.006, -0.14 + i * 0.038, 0)
-    const c = cromo(), xr = xs - 0.02, zr = -0.185
-    g.add(asta([xr, yp, zr], [xr, yp + 0.05, zr], tubetto(0.022), c), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[xr, yp + 0.04, zr], [xr, yp + 0.3, zr], [xr + 0.02, yp + 0.37, zr + 0.04], [xr + 0.06, yp + 0.38, zr + 0.11], [xr + 0.09, yp + 0.32, zr + 0.16], [xr + 0.095, yp + 0.25, zr + 0.17]].map((p) => new THREE.Vector3(...p))), 40, 0.0115, 12), c), asta([xr, yp + 0.05, zr], [xr - 0.06, yp + 0.075, zr + 0.01], tubetto(0.006), c))
+  // cucina lineare da 195: base 45 con cassetto, forno 60, lavello 90 a due ante; zoccolo 12, basi 72, piano 4
+  cucina({ largo = 1.95, fondo = 0.6, colore = AVORIO, piano = '#d3b690' }) {
+    const g = new THREE.Group(), f = fondo / 2, m = 'opaco:' + colore, all = materiale('#b9babb/0.32'), buio = materiale('#4c4844/0.9')
+    const a = -largo / 2, x1 = a + 0.45, x2 = x1 + 0.6, x3 = largo / 2, z0 = 0.12, y1 = 0.84, yp = 0.88, xf = (x1 + x2) / 2, xs = (x2 + x3) / 2, w = -fondo / 2 + 0.018
+    morbida(g, 'opaco:' + colore, largo, z0 - 0.004, 0.016, 0, 0, f - 0.066, 0.001) // zoccolo rientrato
+    morbida(g, buio, x2 - a, y1 - z0, fondo - 0.045, (a + x2) / 2, z0, -0.0225, 0); morbida(g, buio, x3 - x2, 0.5, fondo - 0.045, xs, z0, -0.0225, 0) // sotto la vasca resta spazio
+    for (const x of [a + 0.009, x3 - 0.009]) morbida(g, m, 0.018, y1 - z0, fondo - 0.024, x, z0, -0.012, 0.001)
+    // anta con presa a gola: bordo alto smussato e canalina in alluminio dietro
+    const anta = (da, al, b, h) => {
+      const l = al - da - 0.004, cx = (da + al) / 2, q = new THREE.Shape([[0, 0], [0.021, 0], [0.021, h - 0.02], [0.008, h], [0, h]].map(([z, y]) => new THREE.Vector2(z, y)))
+      const o = new THREE.Mesh(new THREE.ExtrudeGeometry(q, { depth: l - 0.002, bevelThickness: 0.001, bevelSize: 0.001, bevelOffset: -0.001, bevelSegments: 1 }).translate(0, 0, 0.001 - l / 2).rotateY(-Math.PI / 2), materiale(m))
+      o.position.set(cx, b, f - 0.022); g.add(o)
+      morbida(g, all, l + 0.004, 0.024, 0.004, cx, b + h, f - 0.026, 0)
+      morbida(g, all, l + 0.004, 0.003, 0.014, cx, b + h + 0.021, f - 0.017, 0)
+    }
+    anta(a + 0.001, x1, z0 + 0.002, 0.512); anta(a + 0.001, x1, 0.66, 0.155)
+    anta(x2, xs, z0 + 0.002, 0.693); anta(xs, x3 - 0.001, z0 + 0.002, 0.693)
+    // forno da incasso
+    morbida(g, m, 0.596, 0.112, 0.021, xf, z0 + 0.002, f - 0.011, 0.002)
+    morbida(g, 'inox', 0.594, 0.112, 0.024, xf, 0.722, f - 0.01, 0.003); morbida(g, 'vetronero', 0.594, 0.478, 0.028, xf, 0.238, f - 0.009, 0.004)
+    morbida(g, '#1c1e20/0.12', 0.44, 0.27, 0.0015, xf, 0.31, f + 0.0055, 0.0005)
+    for (const y of [0.37, 0.45, 0.52]) morbida(g, '#55585a/0.5', 0.41, 0.0018, 0.0006, xf, y, f + 0.0066, 0) // griglie dietro il vetro
+    g.add(asta([xf - 0.255, 0.675, f + 0.048], [xf + 0.255, 0.675, f + 0.048], tubetto(0.0085), materiale('inox')))
+    for (const k of [-0.225, 0.225]) g.add(asta([xf + k, 0.675, f + 0.003], [xf + k, 0.675, f + 0.048], tubetto(0.0055), materiale('inox')))
+    for (const k of [-0.15, 0.15]) {
+      g.add(asta([xf + k, 0.778, f], [xf + k, 0.778, f + 0.006], tubetto(0.0245), materiale('inox')), asta([xf + k, 0.778, f + 0.006], [xf + k, 0.778, f + 0.026], tubetto(0.0175, 0.019), materiale('ferro')))
+      morbida(g, '#e8e8e6/0.5', 0.002, 0.013, 0.001, xf + k, 0.78, f + 0.0265, 0)
+    }
+    // piano in rovere da 4 cm, aperto dove c'e' la vasca
+    const legno = 'legno:' + piano, vx = xs + 0.19, vl = 0.35, vp = 0.39, vz = 0.02, h = yp - y1, zf = f + 0.012, zb = -f, A = a - 0.004, B = x3 + 0.004
+    morbida(g, legno, vx - vl / 2 - A, h, zf - zb, (A + vx - vl / 2) / 2, y1, (zf + zb) / 2, 0.002); morbida(g, legno, B - vx - vl / 2, h, zf - zb, (B + vx + vl / 2) / 2, y1, (zf + zb) / 2, 0.002)
+    morbida(g, legno, vl, h, zf - vz - vp / 2, vx, y1, (zf + vz + vp / 2) / 2, 0.002); morbida(g, legno, vl, h, vz - vp / 2 - zb, vx, y1, (zb + vz - vp / 2) / 2, 0.002)
+    morbida(g, 'inox', largo, 0.022, 0.012, 0, yp, w - 0.012, 0.002) // alzatina
+    // induzione
+    morbida(g, '#0d0e0f/0.28', 0.58, 0.006, 0.5, xf, yp, 0.012, 0.002)
+    const anello = (x, z, r, s = 0.0022, op = 0.55) => { const q = new THREE.Mesh(new THREE.RingGeometry(r - s, r, 56).rotateX(-Math.PI / 2), tinta('#8b8f92', op)); q.position.set(x, yp + 0.0068, z); g.add(q) }
+    for (const [dx, dz, r] of [[-0.148, -0.105, 0.072], [0.148, -0.105, 0.092], [-0.148, 0.115, 0.092], [0.148, 0.115, 0.072]]) { anello(xf + dx, dz + 0.012, r); anello(xf + dx, dz + 0.012, 0.012, 0.0016) }
+    for (let n = -3; n <= 3; n++) anello(xf + n * 0.03, 0.24, 0.0055, 0.0014)
+    // lavello inox: bordo, vasca vera con piletta, gocciolatoio rigato a sinistra
+    const X0 = xs - 0.4, X1 = xs + 0.405, Z0 = -0.225, Z1 = 0.245, satinato = materiale('#9fa2a3/0.42')
+    const lastra = new THREE.Shape(), foro = new THREE.Path(), tondo = (p, x0, y0, x1, y2, r) => { p.moveTo(x0 + r, y0); p.lineTo(x1 - r, y0); p.quadraticCurveTo(x1, y0, x1, y0 + r); p.lineTo(x1, y2 - r); p.quadraticCurveTo(x1, y2, x1 - r, y2); p.lineTo(x0 + r, y2); p.quadraticCurveTo(x0, y2, x0, y2 - r); p.lineTo(x0, y0 + r); p.quadraticCurveTo(x0, y0, x0 + r, y0) }
+    tondo(lastra, X0, -Z1, X1, -Z0, 0.012); tondo(foro, vx - vl / 2 + 0.006, -(vz + vp / 2 - 0.006), vx + vl / 2 - 0.006, -(vz - vp / 2 + 0.006), 0.045); lastra.holes.push(foro)
+    const bordo = new THREE.Mesh(new THREE.ExtrudeGeometry(lastra, { depth: 0.004, bevelThickness: 0.0015, bevelSize: 0.0015, bevelOffset: -0.0015, bevelSegments: 2, curveSegments: 8 }).rotateX(-Math.PI / 2), satinato)
+    bordo.position.y = yp + 0.001; g.add(bordo)
+    const pareti = new THREE.Mesh(new THREE.ExtrudeGeometry((() => { const e = new THREE.Shape(); tondo(e, vx - vl / 2 + 0.0055, -(vz + vp / 2 - 0.0055), vx + vl / 2 - 0.0055, -(vz - vp / 2 + 0.0055), 0.045); const v = new THREE.Path(); tondo(v, vx - vl / 2 + 0.007, -(vz + vp / 2 - 0.007), vx + vl / 2 - 0.007, -(vz - vp / 2 + 0.007), 0.044); e.holes.push(v); return e })(), { depth: 0.165, bevelEnabled: false, curveSegments: 10 }).rotateX(-Math.PI / 2), materiale('#9b9d9d/0.34'))
+    pareti.position.y = yp - 0.163; g.add(pareti)
+    morbida(g, '#8e9090/0.36', vl - 0.01, 0.004, vp - 0.01, vx, yp - 0.166, vz, 0.001)
+    g.add(asta([vx, yp - 0.162, vz], [vx, yp - 0.158, vz], tubetto(0.04), cromo()), asta([vx, yp - 0.158, vz], [vx, yp - 0.157, vz], tubetto(0.024), materiale('ferro')))
+    for (let n = 0; n < 11; n++) morbida(g, '#b3b6b7/0.4', 0.3, 0.0035, 0.007, X0 + 0.19, yp + 0.0045, -0.155 + n * 0.033, 0.0015)
+    // miscelatore alto
+    const c = materiale('#a9abab/0.24'), xr = vx - vl / 2 - 0.012, zr = -0.165, curva = [[xr, yp + 0.05, zr], [xr, yp + 0.27, zr]]
+    for (let n = 1; n <= 8; n++) { const t = (n / 8) * Math.PI * 0.9; curva.push([xr + 0.055 * (1 - Math.cos(t)), yp + 0.27 + 0.085 * Math.sin(t), zr + 0.075 * (1 - Math.cos(t))]) }
+    const fine = curva.at(-1)
+    g.add(asta([xr, yp + 0.005, zr], [xr, yp + 0.012, zr], tubetto(0.026), c), asta([xr, yp + 0.012, zr], [xr, yp + 0.095, zr], tubetto(0.0185), c), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curva.map((p) => new THREE.Vector3(...p))), 56, 0.0115, 16), c), asta(fine, [fine[0] + 0.004, fine[1] - 0.085, fine[2] + 0.005], tubetto(0.0145, 0.0135), c), asta([xr, yp + 0.07, zr], [xr - 0.03, yp + 0.074, zr], tubetto(0.0125), c), asta([xr - 0.03, yp + 0.074, zr], [xr - 0.045, yp + 0.135, zr + 0.005], tubetto(0.0045), c))
     return g
   },
-  // pensili, cappa e piastrelle, da agganciare al muro (stesse misure delle basi)
-  pensili({ largo = 1.98, colore = '#d3cbc0', schienale = 2.65 }) {
-    const g = new THREE.Group(), m = 'laccato:' + colore, a = -largo / 2, x1 = a + 0.57, x2 = x1 + 0.6, x3 = largo / 2, p = 0.34
+  // pensili da 72 (45 e 90 a due ante), cappa da 60 e piastrelle, da agganciare al muro
+  pensili({ largo = 1.95, colore = AVORIO, schienale = 2.65 }) {
+    const g = new THREE.Group(), m = 'opaco:' + colore, a = -largo / 2, x1 = a + 0.45, x2 = x1 + 0.6, x3 = largo / 2, p = 0.33, y0 = 1.44, h = 0.72
     const parete = una('p:schienale', () => new THREE.MeshStandardMaterial({ roughness: 0.25, map: trama(512, 512, (t) => {
       t.fillStyle = '#d9d2c8'; t.fillRect(0, 0, 512, 512)
-      for (let i = 0; i < 4; i++) { const x = (i % 2) * 256 + 2, y = (i >> 1) * 256 + 2, s = t.createLinearGradient(x, y, x + 252, y + 252); s.addColorStop(0, '#f3efe9'); s.addColorStop(0.5, '#ebe5dd'); s.addColorStop(1, '#f1ede6'); t.fillStyle = s; t.fillRect(x, y, 252, 252) }
-      t.strokeStyle = 'rgba(176,160,142,.28)'; t.lineWidth = 3
+      for (let i = 0; i < 4; i++) { const x = (i % 2) * 256 + 2, y = (i >> 1) * 256 + 2, s = t.createLinearGradient(x, y, x + 252, y + 252); s.addColorStop(0, '#f3f1ed'); s.addColorStop(0.5, '#ebe8e3'); s.addColorStop(1, '#f1efeb'); t.fillStyle = s; t.fillRect(x, y, 252, 252) }
+      t.strokeStyle = 'rgba(170,164,158,.17)'; t.lineWidth = 3
       for (let i = 0; i < 9; i++) { t.beginPath(); t.moveTo(i * 70 - 60, 512); t.bezierCurveTo(i * 60, 350, i * 80 - 40, 170, i * 66, 0); t.stroke() }
     }) }))
     const geo = new THREE.PlaneGeometry(schienale, 2), uv = geo.attributes.uv
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * schienale / 0.4, uv.getY(i) * 5)
     const s = new THREE.Mesh(geo, parete); s.position.set((largo - schienale) / 2, 1.3, 0.003); g.add(s)
-    const box = (da, al, y, h, n) => { morbida(g, '#9b9287/0.8', al - da - 0.002, h, p - 0.022, (da + al) / 2, y, p / 2 - 0.011, 0.002); const l = (al - da) / n; for (let i = 0; i < n; i++) morbida(g, m, l - 0.004, h - 0.004, 0.02, da + l * (i + 0.5), y + 0.002, p - 0.01, 0.003) }
-    box(a, x1, 1.42, 0.78, 1); box(x2, x3, 1.42, 0.78, 2)
-    const xc = (x1 + x2) / 2
-    const cappa = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0.48, 0], [0.48, 0.035], [0.22, 0.11], [0, 0.11]].map(([z, y]) => new THREE.Vector2(z, y))), { depth: 0.594, bevelEnabled: false }).translate(0, 0, -0.297).rotateY(-Math.PI / 2), materiale('inox'))
-    cappa.position.set(xc, 1.5, 0.005); g.add(cappa)
-    morbida(g, '#4f6468/0.15', 0.24, 0.86, 0.22, xc, 1.61, 0.115, 0.004); morbida(g, 'ferro', 0.12, 0.016, 0.003, xc, 1.51, 0.486, 0.001)
+    const bx = (largo - schienale) / 2 - schienale / 2 // piastrelle decorate, allineate alla griglia da 20
+    const decoro = una('p:decoro', () => new THREE.MeshStandardMaterial({ roughness: 0.25, map: trama(128, 128, (t) => {
+      t.fillStyle = '#ece9e4'; t.fillRect(0, 0, 128, 128); t.translate(64, 64); t.rotate(Math.PI / 4)
+      t.strokeStyle = '#a79c90'; t.lineWidth = 3; t.strokeRect(-30, -30, 60, 60); t.fillStyle = '#c4bab0'; t.fillRect(-22, -22, 44, 44); t.strokeStyle = '#8d8175'; t.lineWidth = 2
+      for (let i = 0; i < 4; i++) { t.rotate(Math.PI / 2); t.beginPath(); t.ellipse(10, 0, 9, 4, 0, 0, 7); t.stroke() }
+    }) }))
+    for (const [n, r] of [[4, 5], [7, 4], [10, 5], [12, 4]]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.192, 0.192), decoro); d.position.set(bx + n * 0.2 + 0.1, 0.3 + r * 0.2 - 0.1, 0.0045); g.add(d) }
+    const box = (da, al, n) => {
+      morbida(g, m, al - da - 0.001, h, p - 0.024, (da + al) / 2, y0, (p - 0.024) / 2, 0.001)
+      const l = (al - da) / n
+      for (let i = 0; i < n; i++) { // anta che scende di poco sotto il mobile: e' la presa
+        const x = da + l * (i + 0.5)
+        morbida(g, m, l - 0.004, h + 0.008, 0.021, x, y0 - 0.012, p - 0.0105, 0.002); morbida(g, '#f3eee4/0.5', l - 0.006, 0.006, 0.012, x, y0 - 0.0175, p - 0.0135, 0.001)
+      }
+    }
+    box(a, x1, 1); box(x2, x3, 2)
+    // cappa: visiera inclinata con bordo, comandi, filtri e camino riflettente
+    const xc = (x1 + x2) / 2, yc = 1.55
+    const cappa = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([[0, 0], [0.47, 0], [0.475, 0.004], [0.475, 0.038], [0.468, 0.044], [0.22, 0.1], [0, 0.1]].map(([z, y]) => new THREE.Vector2(z, y))), { depth: 0.588, bevelThickness: 0.002, bevelSize: 0.002, bevelOffset: -0.002, bevelSegments: 2 }).translate(0, 0, -0.294).rotateY(-Math.PI / 2), materiale('#a4a7a8/0.4'))
+    cappa.position.set(xc, yc, 0.005); g.add(cappa)
+    morbida(g, 'ferro', 0.13, 0.014, 0.002, xc, yc + 0.013, 0.481, 0.001)
+    for (let i = 0; i < 5; i++) g.add(asta([xc - 0.05 + i * 0.025, yc + 0.02, 0.481], [xc - 0.05 + i * 0.025, yc + 0.02, 0.4845], tubetto(0.004), materiale('inox')))
+    for (const k of [-0.145, 0.145]) morbida(g, '#8b8d8e/0.5', 0.27, 0.003, 0.33, xc + k, yc - 0.002, 0.23, 0.001)
+    morbida(g, '#3c494e/0.14', 0.25, 0.56, 0.22, xc, yc + 0.1, 0.115, 0.003); morbida(g, '#2c363a/0.3', 0.252, 0.002, 0.222, xc, yc + 0.38, 0.115, 0)
     return g
   },
   // orologio: cassa marrone sottile e profonda 4 cm, quadrante bianco incassato, numeri fini
