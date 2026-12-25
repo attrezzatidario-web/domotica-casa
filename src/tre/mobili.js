@@ -476,18 +476,21 @@ export const MOBILI = {
     morbida(g, '#4f6468/0.15', 0.24, 0.86, 0.22, xc, 1.61, 0.115, 0.004); morbida(g, 'ferro', 0.12, 0.016, 0.003, xc, 1.51, 0.486, 0.001)
     return g
   },
-  orologio({ raggio = 0.15 }) {
-    const g = new THREE.Group()
-    const viso = propria('orologio', () => ({ roughness: 0.6, map: trama(256, 256, (t) => {
-      t.fillStyle = '#fbf9f4'; t.fillRect(0, 0, 256, 256); t.fillStyle = '#4a4540'; t.font = '500 24px Inter, sans-serif'; t.textAlign = 'center'; t.textBaseline = 'middle'
-      for (let i = 1; i <= 12; i++) t.fillText(i, 128 + 96 * Math.sin(i * 0.5236), 129 - 96 * Math.cos(i * 0.5236))
-      t.strokeStyle = '#3a3531'; t.lineCap = 'round'
-      for (const [a, l, w] of [[0.9, 46, 7], [5.2, 70, 5]]) { t.lineWidth = w; t.beginPath(); t.moveTo(128, 128); t.lineTo(128 + l * Math.sin(a), 128 - l * Math.cos(a)); t.stroke() }
+  // orologio: cassa marrone sottile e profonda 4 cm, quadrante bianco incassato, numeri fini
+  orologio({ raggio = 0.15, fondo = 0.04 }) {
+    const g = new THREE.Group(), cassa = materiale('#2f2019/0.42'), nero = materiale('#17171a/0.45'), q = fondo - 0.013, dentro = raggio - 0.0075
+    const viso = propria('orologio', () => ({ roughness: 0.5, map: trama(512, 512, (t) => {
+      t.fillStyle = '#fbfaf7'; t.fillRect(0, 0, 512, 512); t.fillStyle = '#26262a'; t.font = '400 47px "Avenir Next", "Century Gothic", Inter, sans-serif'; t.textAlign = 'center'; t.textBaseline = 'middle'
+      for (let i = 1; i <= 12; i++) t.fillText(i, 256 + 205 * Math.sin(i * 0.5236), 259 - 205 * Math.cos(i * 0.5236))
     }) }))
-    const d = new THREE.Mesh(new THREE.CircleGeometry(raggio - 0.008, 48), viso); d.position.z = 0.018
-    const c = new THREE.Mesh(new THREE.TorusGeometry(raggio - 0.006, 0.0085, 10, 56), materiale('legno:#6d432a')); c.position.z = 0.018
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(raggio - 0.004, raggio - 0.004, 0.017, 48).rotateX(Math.PI / 2), materiale('legno:#6d432a')); r.position.z = 0.0085
-    g.add(d, c, r)
+    const d = new THREE.Mesh(new THREE.CircleGeometry(dentro + 0.001, 64), viso); d.position.z = q; g.add(d)
+    const c = giro([[raggio - 0.004, 0], [raggio - 0.001, 0.002], [raggio, 0.006], [raggio, fondo - 0.004], [raggio - 0.0012, fondo - 0.001], [raggio - 0.0035, fondo], [dentro + 0.0015, fondo - 0.0008], [dentro, fondo - 0.003], [dentro, q - 0.001]], cassa, 1, 72)
+    c.rotation.x = Math.PI / 2; g.add(c)
+    for (const [ore, lungo, coda, w, z] of [[10.17 / 12, 0.066, 0.012, 0.0046, 0.003], [10 / 60, 0.103, 0.016, 0.0034, 0.0045], [36 / 60, 0.092, 0.024, 0.0011, 0.006]]) {
+      const a = ore * Math.PI * 2, l = lungo + coda, m = new THREE.Mesh(new THREE.BoxGeometry(w, l, 0.0008), nero), k = (lungo - coda) / 2
+      m.position.set(Math.sin(a) * k, Math.cos(a) * k, q + z); m.rotation.z = -a; g.add(m)
+    }
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.007, 20).rotateX(Math.PI / 2), nero); p.position.z = q + 0.0035; g.add(p)
     return g
   },
   placca({ colore = '#fafaf8', led = '#4d5bff' }) {
