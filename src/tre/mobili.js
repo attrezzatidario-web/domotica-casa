@@ -1,5 +1,6 @@
 // Mobili modellati: ognuno restituisce un gruppo appoggiato a terra, rivolto verso +z.
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 const tela = (l, h, disegna) => {
   const c = document.createElement('canvas')
@@ -69,6 +70,30 @@ const venature = () => tela(1024, 1024, (g) => {
   }
 })
 
+// scatola smussata appoggiata a quota y, centrata in x e z
+const morbida = (g, m, l, h, p, x, y, z, r = 0.03) => {
+  const o = new THREE.Mesh(new RoundedBoxGeometry(l, h, p, 4, Math.min(r, l / 2.1, h / 2.1, p / 2.1)), m)
+  o.position.set(x, y + h / 2, z)
+  g.add(o)
+  return o
+}
+const tinta = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness })
+
+// piumino: una superficie con pieghe leggere che scende sui tre lati liberi
+function piumino(l, p, cade) {
+  const geo = new THREE.PlaneGeometry(1, 1, 56, 56).rotateX(-Math.PI / 2), q = geo.attributes.position
+  const L = l + 2 * cade, P = p + cade
+  for (let i = 0; i < q.count; i++) {
+    const a = q.getX(i) * L, b = (q.getZ(i) + 0.5) * P
+    const fx = Math.max(0, Math.abs(a) - l / 2), fz = Math.max(0, b - p), giu = Math.min(cade, Math.hypot(fx, fz))
+    const pieghe = 0.012 * Math.sin(a * 5 + b * 7) + 0.009 * Math.sin(b * 11 - a * 4) + 0.006 * Math.sin(a * 17 + b * 3)
+    const svaso = 0.05 * Math.sin((Math.min(1, giu / 0.1) * Math.PI) / 2) + 0.012 * Math.sin((a + b) * 14) * Math.min(1, giu / 0.1)
+    q.setXYZ(i, Math.sign(a) * (Math.min(Math.abs(a), l / 2) + (fx ? svaso : 0)), pieghe * (giu ? 0.3 : 1) - giu, Math.min(b, p) + (fz ? svaso : 0))
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
 export const MOBILI = {
   sedia({ colore = '#75848e', legno = '#b98352' }) {
     const g = new THREE.Group()
@@ -94,6 +119,65 @@ export const MOBILI = {
       const a = Math.PI / 4 + (i * Math.PI) / 2, c = Math.cos(a), s = Math.sin(a), k = 0.04
       g.add(asta([c * raggio * 0.8 - s * k, 0.02, s * raggio * 0.8 + c * k], [-c * raggio * 0.4 - s * k, alto - sp - 0.01, -s * raggio * 0.4 + c * k], (l) => new THREE.BoxGeometry(0.045, l, 0.07).rotateY(0), nero))
     }
+    return g
+  },
+  // testiera a riquadri imbottiti verso -z, piedi verso +z
+  letto({ largo = 1.8, lungo = 2.12, colore = '#dccdb8', lenzuola = '#f3f1ed', rulli = '#c9beb1' }) {
+    const g = new THREE.Group(), stoffa = tinta(colore), bianco = tinta(lenzuola), rullo = tinta(rulli)
+    morbida(g, stoffa, largo, 0.32, lungo, 0, 0.04, lungo / 2, 0.04)
+    morbida(g, bianco, largo - 0.06, 0.24, lungo - 0.14, 0, 0.32, lungo / 2 + 0.03, 0.07)
+    const lt = largo + 0.06, ht = 1.22
+    morbida(g, stoffa, lt, ht, 0.06, 0, 0, 0, 0.015)
+    for (const x of [-1, 1]) morbida(g, stoffa, 0.045, ht, 0.12, x * (lt / 2 - 0.022), 0, 0.02, 0.012)
+    morbida(g, stoffa, lt, 0.045, 0.12, 0, ht - 0.045, 0.02, 0.012)
+    const lp = (lt - 0.09) / 3, hp = 0.29
+    for (let r = 0; r < 4; r++) for (let c = -1; c < 2; c++) morbida(g, stoffa, lp - 0.005, hp - 0.005, 0.075, c * lp, ht - 0.045 - hp * (r + 1), 0.035, 0.03)
+    for (const x of [-1, 1]) {
+      const c = morbida(g, bianco, largo / 2 - 0.1, 0.15, 0.46, x * largo * 0.245, 0.56, 0.36, 0.07)
+      c.rotation.x = 0.16
+      const o = asta([x * largo * 0.245 - 0.26, 0.72, 0.55], [x * largo * 0.245 + 0.26, 0.72, 0.55], (l) => new THREE.CapsuleGeometry(0.075, l - 0.1, 8, 20), rullo)
+      g.add(o)
+    }
+    const m = bianco.clone(); m.side = THREE.DoubleSide
+    const d = new THREE.Mesh(piumino(largo + 0.02, lungo - 0.66, 0.36), m)
+    d.position.set(0, 0.6, 0.68)
+    g.add(d)
+    return g
+  },
+  // ante battenti; maniglie = numero della fessura (da sinistra) su cui sta ogni maniglia
+  armadio({ largo = 2.4, alto = 2.3, fondo = 0.6, ante = 5, maniglie = [1, 3, 4], colore = '#e3ded2' }) {
+    const g = new THREE.Group(), m = tinta(colore, 0.6), ombra = tinta('#5b554c'), acciaio = new THREE.MeshStandardMaterial({ color: '#c9cac8', roughness: 0.3, metalness: 0.5 })
+    morbida(g, m, largo, alto, fondo - 0.03, 0, 0, -0.015, 0.006)
+    const la = (largo - 0.04) / ante
+    morbida(g, ombra, largo - 0.03, alto - 0.05, 0.012, 0, 0.03, fondo / 2 - 0.028, 0.002)
+    for (let i = 0; i < ante; i++) morbida(g, m, la - 0.008, alto - 0.07, 0.022, -largo / 2 + 0.02 + la * (i + 0.5), 0.05, fondo / 2 - 0.012, 0.004)
+    for (const i of maniglie) morbida(g, acciaio, 0.018, 1.15, 0.03, -largo / 2 + 0.02 + la * i + 0.02, 0.2, fondo / 2 + 0.012, 0.005)
+    return g
+  },
+  // paralume tondo di listelli ritorti, con il filo che sale al soffitto
+  lampadario({ raggio = 0.25, alto = 0.36, filo = 0.4, colore = '#f4f1ea' }) {
+    const g = new THREE.Group(), N = 34, K = 16, pos = [], idx = []
+    for (let i = 0; i < N; i++) for (let k = 0; k <= K; k++) {
+      const t = k / K, r = raggio * (0.42 + 0.58 * Math.sin(Math.PI * t) ** 0.45), a = (i / N) * Math.PI * 2 + 0.75 * (t - 0.5), mezzo = 0.0135 / r
+      for (const s of [-1, 1]) pos.push(Math.cos(a + s * mezzo) * r, (t - 0.5) * alto, Math.sin(a + s * mezzo) * r)
+      if (k < K) { const b = (i * (K + 1) + k) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2) }
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setIndex(idx)
+    geo.computeVertexNormals()
+    const m = tinta(colore, 0.7); m.side = THREE.DoubleSide
+    g.add(new THREE.Mesh(geo, m))
+    g.add(asta([0, alto * 0.3, 0], [0, alto / 2 + filo, 0], (l) => new THREE.CylinderGeometry(0.006, 0.006, l, 8), m))
+    return g
+  },
+  // lampada da parete: disco opalino con il fermo in ottone
+  applique({ raggio = 0.11, ottone = '#b08a4e' }) {
+    const g = new THREE.Group()
+    const disco = new THREE.Mesh(new THREE.SphereGeometry(raggio, 28, 20), tinta('#fbf7ee', 0.4))
+    disco.scale.z = 0.45
+    g.add(disco)
+    morbida(g, new THREE.MeshStandardMaterial({ color: ottone, roughness: 0.4, metalness: 0.4 }), raggio * 2.1, 0.018, 0.09, 0, -0.009, 0.01, 0.004)
     return g
   },
 }

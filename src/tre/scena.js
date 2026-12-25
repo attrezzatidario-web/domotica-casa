@@ -129,7 +129,9 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     scena.add(g)
     const asta = (w, hh, x, y) => metti(new THREE.BoxGeometry(w, hh, 0.08), materiale(f.colore ?? 'infisso'), x, y, 0, g)
     asta(l, b, 0, b / 2); asta(l, b, 0, h - b / 2); asta(b, h, -l / 2 + b / 2, h / 2); asta(b, h, l / 2 - b / 2, h / 2)
-    if (f.ante !== 1) asta(b, h, 0, h / 2)
+    const ante = f.ante ?? 2
+    for (let i = 1; i < ante; i++) asta(ante > 2 ? 0.1 : b, h, -l / 2 + (l * i) / ante, h / 2)
+    if (f.traversa) asta(l, 0.08, 0, f.traversa)
     const vetro = metti(new THREE.PlaneGeometry(l - b, h - b), M.vetro, 0, h / 2, 0, g)
     vetro.material.side = THREE.DoubleSide
     vetro.castShadow = vetro.receiveShadow = false
@@ -151,11 +153,12 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
 
   // mobili modellati; quelli uguali condividono forma e materiali
   const modelli = {}
-  for (const { tipo, pos: [x, z], gira = 0, ...aspetto } of pianta.mobili ?? []) {
+  for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
     if (!MOBILI[tipo]) continue
     const o = (modelli[tipo + JSON.stringify(aspetto)] ??= MOBILI[tipo](aspetto)).clone()
-    o.position.set(x, 0, z)
+    o.position.set(x, y, z)
     o.rotation.y = gira
+    if (muro != null) gruppi[muro].legati.push(o)
     o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true })
     scena.add(o)
   }
@@ -198,6 +201,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   const inquadra = (stanza) => {
     const l = LOCALI[stanza]
     Object.assign(meta, l ? { x: l.centro[0], z: l.centro[1], r: l.raggio } : { x: W / 2, z: D / 2, r: raggioCasa })
+    meta.ph = l?.ph ?? 0.72
     avvia()
   }
   const v3 = new THREE.Vector3()
