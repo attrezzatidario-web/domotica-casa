@@ -39,6 +39,10 @@ html { color-scheme: light; }
 .dc-apri b { font-size: 14.5px; font-weight: 600; } .dc-apri small { font-size: 13px; color: var(--muted); }
 .dc-tondo { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: #f0ece6; color: var(--ink-2); transition: background-color .25s, color .25s; }
 .su .dc-tondo { background: var(--accent); color: #fff; }
+.dc-fuori { flex: none; display: grid; place-items: center; height: 56px; padding: 0 12px; text-decoration: none; }
+.dc-fuori span { padding: 7px 14px; border-radius: 999px; background: #efeae4; color: #2a211b; font-size: 13px; font-weight: 700; }
+.dc-fuori:active span { background: #e2dbd2; }
+a.btn { text-decoration: none; }
 .dc-int { flex: none; display: grid; place-items: center; width: 68px; height: 56px; border: 0; background: none; }
 .dc-int i { position: relative; width: 44px; height: 26px; border-radius: 999px; background: #d6cfc6; transition: background-color .25s; }
 .dc-int i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(40, 30, 20, .3); transition: transform .35s var(--spring); }

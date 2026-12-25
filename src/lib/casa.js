@@ -7,21 +7,26 @@ export const TIPI = {
   tapparella: { nome: 'Tapparella', stato: { pos: 100 } },
   clima: { nome: 'Clima', stato: { on: false, target: 21, temp: null, modo: 'Caldo' } },
   elettrodomestico: { nome: 'Elettrodomestico', stato: { on: false, fase: 'Spento' } },
+  tv: { nome: 'TV', stato: {} }, // si comanda dalla sua app: qui non si finge di sapere se e' accesa
   sensore: { nome: 'Sensore porta o finestra', stato: { aperto: null } }, // null = non si sa, mai dato per chiuso
 }
 
 export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : !!stato.on)
 
-// Elettrodomestici e sensori si guardano, non si comandano.
-export const comandabile = (x) => x.tipo !== 'elettrodomestico' && x.tipo !== 'sensore'
+// Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
+export const comandabile = (x) => !['elettrodomestico', 'sensore', 'tv'].includes(x.tipo)
+
+// Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
+export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
 
 export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 ? 0 : 100 } : { on: !x.stato.on })
 
 const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
 
-export function descrivi({ tipo, stato, ewelink }) {
+export function descrivi({ tipo, stato, ewelink, app }) {
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
+  if (tipo === 'tv') return app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase
   if (tipo === 'clima' && stato.fuori) return 'Non in linea'

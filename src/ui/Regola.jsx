@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react'
 import { descrivi, gradi } from '../lib/casa.js'
+import { Fuori } from './Dispositivo.jsx'
 
 const Cursore = ({ etichetta, valore, min = 0, cambia }) => (
   <label className="dc-cur">
@@ -22,6 +23,13 @@ export default function Regola({ x, comanda }) {
       <div className="dc-pila">
         <span className={`chip ${stato.aperto === false ? 'ok' : ''}`} style={{ justifySelf: 'start' }}>{descrivi(x)}</span>
         {!x.ewelink && <p className="dc-vuoto">Il sensore è al suo posto nella casa. Mostrerà aperta o chiusa quando colleghi Sonoff da Gestisci.</p>}
+      </div>
+    )
+  if (tipo === 'tv')
+    return (
+      <div className="dc-pila">
+        <Fuori x={x} className="btn primary dc-largo">Apri {x.app}</Fuori>
+        <p className="dc-vuoto">{x.app === 'SmartThings' ? 'Accensione, volume e canali si comandano da lì.' : 'Scegli SmartThings come app da Gestisci.'}</p>
       </div>
     )
   const acceso = <Scelte voci={tipo === 'clima' ? [[false, 'Spento'], [true, 'Acceso']] : [[false, 'Spenta'], [true, 'Accesa']]} scelta={stato.on} cambia={(on) => manda({ on })} />

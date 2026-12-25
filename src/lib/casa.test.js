@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
+import { fuori, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
 
 const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
 const casaEsempio = () => ({
@@ -52,4 +52,14 @@ test('un sensore che non risponde non passa mai per chiuso', () => {
   expect(riepilogo(con(false, false))).toBe('Luci spente, porte e finestre chiuse')
   expect(riepilogo(con(true, null))).toBe('Luci spente, 1 porta o finestra aperta')
   for (const s of SCENARI) expect(comandiScenario(con(true), s)).toEqual([])
+})
+
+test('la TV apre la sua app, non finge uno stato e gli scenari la lasciano stare', () => {
+  const tv = { ...d('tv', 'tv', {}), app: 'SmartThings' }, casa = { ...casaEsempio(), dispositivi: [tv] }
+  expect(fuori(tv, true)).toBe('smartthings://')
+  expect(fuori(tv, false)).toMatch(/^https:/)
+  expect(fuori({ ...tv, app: 'Alexa' }, true)).toBe(null)
+  expect(comandabile(tv)).toBe(false)
+  expect(descrivi(tv)).toBe('Da SmartThings')
+  for (const s of SCENARI) expect(comandiScenario(casa, s)).toEqual([])
 })

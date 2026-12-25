@@ -183,6 +183,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   const ingombri = Object.entries(PUNTI).map(([id, p]) => {
     const f = pianta.finestre.find((q) => q.tapparella === id)
     if (f) return [id, finestra(f)]
+    if (p.tv) return [id, intorno(p.pos, [0.62, 0.36, 0.05], p.muro)]
     if (p.clima) return [id, intorno(p.pos, [0.12, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
     const l = p.lampada ? { piantana: 0.08, faretto: 0.07, applique: 0.13, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
     return [id, intorno(p.pos, [l, l, l], p.muro ?? vicino(p.pos[0], p.pos[2]))]

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { APP, TIPI } from '../lib/casa.js'
-import { ICONE } from './Dispositivo.jsx'
+import { icona } from './Dispositivo.jsx'
 import { Sez, Titolo } from './Base.jsx'
 import Collega from './Collega.jsx'
 
@@ -23,7 +23,7 @@ export default function Gestisci({ casa, modifica, esci }) {
             </div>
             <div className="dc-voci">
               {casa.dispositivi.filter((x) => x.stanza === s.id).map((x, n) => {
-                const Icona = ICONE[x.tipo]
+                const Icona = icona(x)
                 return (
                   <button key={x.id} className="row" style={{ '--n': n }} onClick={() => modifica({ dispositivo: x })}>
                     <Icona className="dc-ico" aria-hidden /><b>{x.nome}</b><span className="chip">{x.app}</span>
