@@ -19,6 +19,9 @@ function trama(tipo) {
     const toni = ['#cfae8c', '#c9a582', '#d5b696', '#c5a07c', '#d1b08f']
     g.fillStyle = '#a58a70'; g.fillRect(0, 0, 512, 512)
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { g.fillStyle = toni[(r * 3 + k * 2) % 5]; g.fillRect(k * 128 + 2, r * 128 + 2, 124, 124) }
+  } else if (tipo === 'gres') {
+    g.fillStyle = '#aaa39a'; g.fillRect(0, 0, 512, 512)
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { g.fillStyle = ['#d3ccc4', '#cdc6bd', '#d8d2ca'][(r + 2 * k) % 3]; g.fillRect(k * 128 + 1, r * 128 + 1, 126, 126) }
   } else {
     g.fillStyle = '#b9bfbf'; g.fillRect(0, 0, 512, 512)
     for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { g.fillStyle = (r + k) % 2 ? '#dfe3e2' : '#d8dddc'; g.fillRect(k * 128 + 2, r * 128 + 2, 124, 124) }
@@ -80,7 +83,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
   for (const [x0, z0, x1, z1] of pianta.basi ?? [[0, 0, W, D]])
     metti(new RoundedBoxGeometry(x1 - x0 + 0.9, 0.22, z1 - z0 + 0.9, 4, 0.1), M.lino, (x0 + x1) / 2, -0.13, (z0 + z1) / 2)
   const pavimenti = []
-  const trame = { legno: trama('legno'), piastrelle: trama('piastrelle'), cotto: trama('cotto') }
+  const trame = { legno: trama('legno'), piastrelle: trama('piastrelle'), cotto: trama('cotto'), gres: trama('gres') }
   for (const [stanza, l] of Object.entries(LOCALI)) for (const [x0, z0, x1, z1] of l.pavimenti) {
     const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2)
     const uv = geo.attributes.uv, p = geo.attributes.position, passo = { legno: 1.6, cotto: 1.32 }[l.materiale] ?? 1.2
@@ -107,7 +110,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     let q = m.da
     for (const [a, b, y0, y1] of m.aperture) { pezzo(q, a, 0, H); pezzo(a, b, 0, y0); pezzo(a, b, y1, H); q = b }
     pezzo(q, m.a, 0, H)
-    return { verso: m.verso, pezzi, legati: [], h: m.verso ? H : m.h ?? INTERNO }
+    return { verso: m.verso, mostra: m.mostra, basso: m.h ?? INTERNO, pezzi, legati: [], h: m.verso ? H : m.h ?? INTERNO }
   })
   const altezza = (g) => {
     g.pezzi.forEach(({ o, y0, y1 }) => {
@@ -159,7 +162,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     o.position.set(x, y, z)
     o.rotation.y = gira
     if (muro != null) gruppi[muro].legati.push(o)
-    o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true })
+    o.traverse((m) => { if (m.isMesh) { m.receiveShadow = true; m.castShadow = !m.material.transparent } })
     scena.add(o)
   }
 
@@ -194,14 +197,20 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     lampade[id] = { m, luce, forza: p.forza ?? 15, v: 0, a: 0 }
   }
 
+  gruppi.forEach(altezza) // ora che i muri sanno cosa hanno appeso
+
   // inquadratura
   const raggioCasa = Math.hypot(W, D) * 0.533
   const vista = { x: W / 2, z: D / 2, r: raggioCasa, th: 0.62, ph: 0.72 }
   const meta = { ...vista }
+  let dentro = null
   const inquadra = (stanza) => {
+    dentro = stanza
     const l = LOCALI[stanza]
     Object.assign(meta, l ? { x: l.centro[0], z: l.centro[1], r: l.raggio } : { x: W / 2, z: D / 2, r: raggioCasa })
     meta.ph = l?.ph ?? 0.72
+    const th = l?.th ?? 0.62
+    meta.th = th + Math.round((meta.th - th) / (2 * Math.PI)) * 2 * Math.PI // per la via piu' corta
     avvia()
   }
   const v3 = new THREE.Vector3()
@@ -217,9 +226,12 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     const passo = fermo || primo ? 1 : 1 - Math.exp(-7 * dt)
     let muove = false, ombre = primo
     for (const k of ['x', 'z', 'r', 'th', 'ph']) muove = verso(vista, k, meta[k], passo) || muove
-    for (const g of gruppi) if (g.verso) {
-      const vicino = Math.sin(vista.th) * g.verso[0] + Math.cos(vista.th) * g.verso[1] > 0.12
-      if (g.h !== (vicino ? BASSO : H)) { muove = verso(g, 'h', vicino ? BASSO : H, passo) || muove; altezza(g); ombre = true }
+    for (const g of gruppi) {
+      // un muro interno resta basso, ma si alza quando si guarda la stanza di cui e' lo sfondo
+      const lato = g.verso ?? (g.mostra?.stanza === dentro ? g.mostra.verso : null), basso = g.verso ? BASSO : g.basso
+      const vicino = !lato || Math.sin(vista.th) * lato[0] + Math.cos(vista.th) * lato[1] > 0.12
+      const h = vicino ? basso : H
+      if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; altezza(g); ombre = true }
     }
     for (const l of Object.values(lampade)) if (l.v !== l.a) {
       muove = verso(l, 'v', l.a, passo) || muove
@@ -241,7 +253,7 @@ export function creaScena(tela, pianta, { proietta, tocca }) {
     const segni = Object.entries(PUNTI).filter(([id]) => usati.has(id)).map(([id, p]) => {
       v3.set(...p.pos).project(camera)
       // il comando sta sopra il paralume, non davanti
-      const su = p.forma === 'lampadina' ? 24 + (0.24 * alt) / (2 * Math.tan((camera.fov * Math.PI) / 360) * dist) : 0
+      const su = ['lampadina', 'plafoniera'].includes(p.forma) ? 24 + (0.24 * alt) / (2 * Math.tan((camera.fov * Math.PI) / 360) * dist) : 0
       return { id, x: ((v3.x + 1) / 2) * larg, y: ((1 - v3.y) / 2) * alt - su }
     })
     // due comandi troppo vicini si scostano, cosi' il dito non sbaglia

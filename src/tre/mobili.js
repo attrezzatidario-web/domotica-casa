@@ -94,6 +94,39 @@ function piumino(l, p, cade) {
   return geo
 }
 
+// piastrelle da parete con una greca sottile e una fascia decorata in alto; modulo largo 0,8 m
+const ALTO_PIASTRELLE = 1.86
+const piastrelle = () => {
+  const t = tela(512, 1190, (g) => {
+    const y = (m) => 1190 - m * 640
+    g.fillStyle = '#d3ccc3'; g.fillRect(0, 0, 512, 1190)
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${i % 2 ? '150,136,122' : '240,236,230'},.16)`; g.fillRect((i * 173) % 512, (i * 307) % 1190, 60 + (i * 31) % 90, 2) }
+    g.fillStyle = '#f0ece6'
+    for (let m = 0.25; m < 1.6; m += 0.25) g.fillRect(0, y(m), 512, 3)
+    for (const x of [0, 256]) g.fillRect(x, 0, 3, 1190)
+    const riga = (m, h, c) => { g.fillStyle = c; g.fillRect(0, y(m), 512, h) }
+    riga(1.06, 46, '#8a4a44'); riga(1.052, 4, '#2c3344'); riga(0.998, 4, '#2c3344')
+    g.strokeStyle = '#e9ded2'; g.lineWidth = 4
+    for (let x = 0; x < 512; x += 32) { g.beginPath(); g.moveTo(x + 2, y(1.01)); g.lineTo(x + 2, y(1.042)); g.lineTo(x + 24, y(1.042)); g.lineTo(x + 24, y(1.02)); g.lineTo(x + 12, y(1.02)); g.stroke() }
+    riga(ALTO_PIASTRELLE, 170, '#eae2d6')
+    for (const m of [1.855, 1.615]) { riga(m, 8, '#b26a56'); riga(m - 0.018, 4, '#2c3344') }
+    g.lineWidth = 5; g.strokeStyle = '#b4705c'
+    for (let x = -128; x < 640; x += 128) { g.beginPath(); g.ellipse(x, y(1.728), 92, 50, 0, 0, 7); g.stroke() }
+    g.fillStyle = '#2c3344'
+    for (let x = 64; x < 512; x += 128) for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + 11 * Math.cos(k * 1.571), y(1.728) + 11 * Math.sin(k * 1.571), 9, 5, k * 1.571, 0, 7); g.fill() }
+  })
+  t.wrapS = THREE.RepeatWrapping
+  return t
+}
+const giro = (punti, m, z = 1) => {
+  const o = new THREE.Mesh(new THREE.LatheGeometry(punti.map(([r, y]) => new THREE.Vector2(r, y)), 40), m)
+  o.scale.z = z
+  return o
+}
+const ceramica = () => tinta('#f7f6f3', 0.25)
+const cromo = () => new THREE.MeshStandardMaterial({ color: '#b9bbbb', roughness: 0.25, metalness: 0.6 })
+const tubetto = (r) => (l) => new THREE.CylinderGeometry(r, r, l, 14)
+
 export const MOBILI = {
   sedia({ colore = '#75848e', legno = '#b98352' }) {
     const g = new THREE.Group()
@@ -192,6 +225,94 @@ export const MOBILI = {
     disco.scale.z = 0.45
     g.add(disco)
     morbida(g, new THREE.MeshStandardMaterial({ color: ottone, roughness: 0.4, metalness: 0.4 }), raggio * 2.1, 0.018, 0.09, 0, -0.009, 0.01, 0.004)
+    return g
+  },
+  // rivestimento di una parete; fori = [da, a, y0, y1] rispetto al centro
+  rivestimento({ lungo = 2, fori = [] }) {
+    const g = new THREE.Group(), f = new THREE.Shape(), m = lungo / 2, h = ALTO_PIASTRELLE
+    f.moveTo(-m, 0); f.lineTo(m, 0); f.lineTo(m, h); f.lineTo(-m, h); f.closePath()
+    for (const [a, b, y0, y1] of fori) { const q = new THREE.Path(); q.moveTo(a, Math.max(0.002, y0)); q.lineTo(a, Math.min(y1, h - 0.002)); q.lineTo(b, Math.min(y1, h - 0.002)); q.lineTo(b, Math.max(0.002, y0)); q.closePath(); f.holes.push(q) }
+    const geo = new THREE.ShapeGeometry(f), uv = geo.attributes.uv, p = geo.attributes.position
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 0.8, p.getY(i) / h)
+    g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: piastrelle(), roughness: 0.5 })))
+    return g
+  },
+  wc() {
+    const g = new THREE.Group(), m = ceramica(), crema = tinta('#f1ecdf', 0.35)
+    const vaso = giro([[0.105, 0], [0.11, 0.06], [0.095, 0.2], [0.15, 0.32], [0.185, 0.39], [0.18, 0.405], [0.145, 0.4], [0.11, 0.3], [0, 0.24]], m, 1.32)
+    const asse = giro([[0.12, 0.41], [0.195, 0.41], [0.2, 0.42], [0.195, 0.432], [0.12, 0.432], [0.12, 0.41]], crema, 1.32)
+    for (const o of [vaso, asse]) { o.position.z = 0.4; g.add(o) }
+    morbida(g, m, 0.2, 0.36, 0.14, 0, 0.04, 0.1, 0.04)
+    const coperchio = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.018, 40).rotateX(Math.PI / 2), crema)
+    coperchio.scale.y = 1.25; coperchio.position.set(0, 0.66, 0.1); coperchio.rotation.x = -0.12
+    g.add(coperchio)
+    return g
+  },
+  bidet() {
+    const g = new THREE.Group(), m = ceramica(), c = cromo()
+    const vaso = giro([[0.11, 0], [0.115, 0.06], [0.1, 0.2], [0.15, 0.31], [0.185, 0.385], [0.18, 0.4], [0.155, 0.395], [0.13, 0.33], [0, 0.29]], m, 1.4)
+    vaso.position.z = 0.36; g.add(vaso)
+    morbida(g, m, 0.22, 0.36, 0.16, 0, 0.04, 0.11, 0.04)
+    g.add(asta([0, 0.4, 0.13], [0, 0.48, 0.14], tubetto(0.016), c), asta([0, 0.47, 0.14], [0, 0.455, 0.24], tubetto(0.011), c))
+    return g
+  },
+  lavabo({ largo = 0.62, fondo = 0.46, legno = '#8a6240' }) {
+    const g = new THREE.Group(), m = ceramica(), w = tinta(legno, 0.6), c = cromo()
+    morbida(g, w, largo - 0.03, 0.46, fondo - 0.02, 0, 0.36, fondo / 2 - 0.01, 0.006)
+    morbida(g, tinta('#5e4029'), largo - 0.05, 0.006, fondo - 0.018, 0, 0.58, fondo / 2 - 0.008, 0.002)
+    morbida(g, m, largo, 0.035, fondo, 0, 0.82, fondo / 2, 0.012)
+    morbida(g, tinta('#dedfdd', 0.25), largo * 0.68, 0.004, fondo * 0.56, 0, 0.8535, fondo * 0.58, 0.002)
+    g.add(asta([0, 0.853, fondo * 0.58], [0, 0.861, fondo * 0.58], tubetto(0.026), c))
+    g.add(asta([0, 0.85, 0.07], [0, 0.98, 0.07], tubetto(0.02), c), asta([0, 0.945, 0.07], [0, 0.935, 0.19], tubetto(0.013), c))
+    return g
+  },
+  specchio({ largo = 0.8, alto = 0.85, luce = 1 }) {
+    const g = new THREE.Group(), c = cromo()
+    morbida(g, tinta('#6e6c69', 0.5), largo, alto, 0.02, 0, 0, 0.012, 0.004)
+    morbida(g, new THREE.MeshStandardMaterial({ color: '#c3d0d3', roughness: 0.12, metalness: 0.35 }), largo - 0.02, alto - 0.02, 0.004, 0, 0.01, 0.024, 0.001)
+    if (luce) { morbida(g, c, 0.32, 0.018, 0.035, 0, alto + 0.05, 0.11, 0.004); morbida(g, c, 0.05, 0.03, 0.1, 0, alto + 0.042, 0.05, 0.004) }
+    return g
+  },
+  // cassetta alta con il tubo che scende al muro
+  cassetta() {
+    const g = new THREE.Group(), m = ceramica(), c = cromo()
+    morbida(g, m, 0.36, 0.36, 0.17, 0, 0, 0.09, 0.06)
+    g.add(asta([0, 0, 0.09], [0, -0.12, 0.09], tubetto(0.02), c), asta([0, -0.12, 0.09], [0, -0.17, 0], tubetto(0.02), c))
+    return g
+  },
+  lavatrice({ largo = 0.6, alto = 0.85, fondo = 0.52 }) {
+    const g = new THREE.Group(), m = tinta('#f4f4f3', 0.35), grigio = tinta('#cfd1d2', 0.4), f = fondo / 2
+    morbida(g, m, largo, alto, fondo, 0, 0, 0, 0.02)
+    morbida(g, grigio, largo - 0.03, 0.11, 0.012, 0, alto - 0.14, f, 0.005)
+    const oblo = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.028, 14, 44), m); oblo.position.set(0, 0.42, f + 0.008)
+    const vetro = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 16), tinta('#2a2e33', 0.15)); vetro.scale.z = 0.22; vetro.position.set(0, 0.42, f)
+    g.add(oblo, vetro)
+    for (const [x, r] of [[0.05, 0.028], [0.15, 0.016], [0.21, 0.016]]) g.add(asta([x, alto - 0.085, f], [x, alto - 0.085, f + 0.03], tubetto(r), m))
+    return g
+  },
+  // box doccia ad angolo: muri dietro (-z) e a destra (+x)
+  doccia({ largo = 0.72, fondo = 0.66, alto = 1.88 }) {
+    const g = new THREE.Group(), m = ceramica(), telaio = tinta('#efebdd', 0.5), c = cromo(), x = largo / 2, z = fondo / 2, b = 0.12
+    const vetro = new THREE.MeshStandardMaterial({ color: '#dfe6e2', transparent: true, opacity: 0.42, roughness: 0.6, depthWrite: false, side: THREE.DoubleSide })
+    morbida(g, m, largo, b, fondo, 0, 0, 0, 0.02)
+    morbida(g, tinta('#e3e4e2', 0.3), largo - 0.12, 0.004, fondo - 0.12, 0, b - 0.001, 0, 0.002)
+    for (const [px, pz] of [[-x, -z], [-x, z], [x, z]]) morbida(g, telaio, 0.03, alto - b, 0.03, px + (px < 0 ? 0.015 : -0.015), b, pz + (pz < 0 ? 0.015 : -0.015), 0.004)
+    for (const y of [b, alto - 0.045]) { morbida(g, telaio, largo, 0.045, 0.03, 0, y, z - 0.015, 0.004); morbida(g, telaio, 0.03, 0.045, fondo, -x + 0.015, y, 0, 0.004) }
+    const lastra = (l, px, pz, giro) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(l, alto - b - 0.06), vetro); o.position.set(px, (alto + b) / 2, pz); o.rotation.y = giro; g.add(o) }
+    lastra(fondo - 0.04, -x + 0.015, 0, Math.PI / 2); lastra(largo * 0.55, -x + largo * 0.29, z - 0.015, 0)
+    morbida(g, telaio, 0.022, alto - b - 0.06, 0.022, -x + largo * 0.57, b + 0.03, z - 0.015, 0.003)
+    g.add(asta([x - 0.05, 1.0, -z + 0.2], [x - 0.05, 2.0, -z + 0.2], tubetto(0.01), c), asta([x - 0.05, 2.0, -z + 0.2], [x - 0.2, 1.97, -z + 0.2], tubetto(0.01), c), asta([x - 0.2, 1.975, -z + 0.2], [x - 0.2, 1.955, -z + 0.2], tubetto(0.07), c))
+    return g
+  },
+  // tre ripiani in legno su telaio nero
+  mensola({ largo = 0.85, alto = 0.95, fondo = 0.2, legno = '#c39a66' }) {
+    const g = new THREE.Group(), nero = tinta('#1d1c1b', 0.5), w = tinta(legno, 0.65)
+    for (const y of [0.03, 0.34, 0.64]) morbida(g, w, largo, 0.025, fondo - 0.02, 0, y, fondo / 2 - 0.01, 0.004)
+    for (const x of [-1, 1]) {
+      const px = x * (largo / 2 - 0.1)
+      morbida(g, nero, 0.03, alto, 0.025, px, 0, fondo, 0.004)
+      for (const y of [0.005, 0.315, 0.615, alto - 0.025]) morbida(g, nero, 0.03, 0.025, fondo, px, y, fondo / 2, 0.004)
+    }
     return g
   },
 }
