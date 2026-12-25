@@ -98,7 +98,12 @@ html { color-scheme: light; }
 .dc-3d canvas { display: block; width: 100%; height: clamp(380px, 68vh, 720px); touch-action: pan-y; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; animation: fadeIn .8s ease backwards; }
 .dc-3d canvas:active { cursor: grabbing; }
 .dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.dc-segno button { position: absolute; left: -22px; top: -22px; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #4a3d33; color: #fff; transition: transform .3s var(--spring), background-color .25s, color .25s; }
+.dc-segno button { position: absolute; left: -20px; top: -20px; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #fff; border-radius: 50%; background: #4a3d33; color: #fff; transition: transform .3s var(--spring), background-color .25s, color .25s; }
+.dc-segno button::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.dc-segno .dc-ico { width: 18px; height: 18px; }
+/* il filo parte dal bordo del comando e finisce con un puntino accanto all'oggetto */
+.dc-filo { position: absolute; left: 0; top: -.75px; height: 1.5px; width: var(--lungo, 0); background: rgba(255, 255, 255, .85); transform-origin: 0 50%; transform: rotate(var(--verso, 0rad)) translateX(20px); pointer-events: none; }
+.dc-filo::after { content: ''; position: absolute; right: -2.5px; top: -1.75px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
 .dc-segno button:active { transform: scale(.9); }
 .dc-segno .su { background: var(--accent); }
 .dc-segno .dc-sens { background: #fff; color: var(--ink); }
@@ -120,9 +125,9 @@ html { color-scheme: light; }
 .dc-gira button { background: rgba(44, 34, 27, .62); }
 /* sul telefono i segni sono piu' piccoli, ma il dito li prende lo stesso */
 @media (max-width: 560px) {
-  .dc-segno button { left: -18px; top: -18px; width: 36px; height: 36px; }
-  .dc-segno button::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
-  .dc-segno .dc-ico { width: 17px; height: 17px; }
+  .dc-segno button { left: -17px; top: -17px; width: 34px; height: 34px; }
+  .dc-segno .dc-ico { width: 16px; height: 16px; }
+  .dc-filo { transform: rotate(var(--verso, 0rad)) translateX(17px); }
 }
 /* schermo intero */
 .dc-3d.grande { position: fixed; inset: 0; z-index: 90; padding: calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: linear-gradient(180deg, #3a2e25, #1f1813); }

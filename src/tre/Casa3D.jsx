@@ -10,6 +10,11 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   const [grande, setGrande] = useState(false)
   const [vicino, setVicino] = useState(false)
   const tocca = useRef()
+  const metti = (id) => {
+    const e = segni.current[id], u = ultimi.current[id]
+    if (!e || !u) return
+    e.style.transform = u[0]; e.style.setProperty('--verso', u[1]); e.style.setProperty('--lungo', u[2])
+  }
   // nella vista intera i sensori compaiono solo se segnalano un'apertura
   const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'sensore' || attivo(x)))
   tocca.current = (s) => casa.stanze.some((x) => x.id === s) && setFuoco(s)
@@ -20,9 +25,9 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
     import('./scena.js').then(({ creaScena }) => {
       if (!vivo) return
       scena.current = creaScena(tela.current, pianta, {
-        proietta: (id, x, y) => {
-          ultimi.current[id] = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-          if (segni.current[id]) segni.current[id].style.transform = ultimi.current[id]
+        proietta: (id, x, y, verso, lungo) => {
+          ultimi.current[id] = [`translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, `${verso.toFixed(3)}rad`, `${lungo.toFixed(1)}px`]
+          metti(id)
         },
         tocca: (s) => tocca.current(s),
         zoomato: setVicino,
@@ -53,7 +58,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
         const Icona = icona(x)
         const luce = x.tipo === 'luce'
         return (
-          <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; if (e) e.style.transform = ultimi.current[x.punto] ?? '' }}>
+          <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
+            <i className="dc-filo" aria-hidden />
             <button className={x.tipo === 'sensore' ? (x.stato.aperto === null ? 'dc-ignoto' : attivo(x) ? 'dc-sens allerta' : 'dc-sens') : attivo(x) ? 'su' : ''} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
               <Icona className="dc-ico" aria-hidden />
             </button>

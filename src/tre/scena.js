@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { materiale, stendi } from './materiali.js'
 import { MOBILI } from './mobili.js'
 import { creaResa } from './resa.js'
+import { disponi } from './segni.js'
 import { creaStruttura } from './struttura.js'
 
 const BASSO = 0.92, INTERNO = 1.15, GIRO = Math.PI * 2, PH = 0.74
@@ -164,20 +165,53 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
   const v3 = new THREE.Vector3()
   let usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatte = 0, inVista = true, lento = 0, resaMossa = 1
   const verso = (o, k, a, passo) => { const d = a - o[k]; if (Math.abs(d) < 0.0015) { o[k] = a; return false } o[k] += d * passo; return true }
-  const segna = () => {
-    const segni = Object.entries(PUNTI).filter(([id]) => usati.has(id)).map(([id, p]) => {
-      v3.set(...p.pos).project(camera)
-      // il comando sta sopra il paralume, non davanti
-      const su = ['lampadina', 'plafoniera'].includes(p.forma) ? 22 + (0.24 * alt * vista.zoom) / (2 * tan * vista.d) : 0
-      return { id, x: ((v3.x + 1) / 2) * larg, y: ((1 - v3.y) / 2) * alt - su }
-    })
-    // due comandi troppo vicini si scostano, cosi' il dito non sbaglia
-    const minimo = larg < 560 ? 42 : 50
-    for (let giro = 0; giro < 6; giro++) segni.forEach((a, i) => segni.slice(i + 1).forEach((b) => {
-      const dx = b.x - a.x || 0.1, dy = b.y - a.y, d = Math.hypot(dx, dy), s = (minimo - d) / 2 / d
-      if (s > 0) { a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s }
-    }))
-    for (const s of segni) proietta(s.id, vista.zoom > 1.02 ? s.x : stringi(s.x, 22, larg - 22), vista.zoom > 1.02 ? s.y : stringi(s.y, 22, alt - 22))
+  // ingombro di ogni oggetto comandato (e di cio' che e' bello lasciare in vista), con il muro che lo regge
+  const vicino = (x, z) => (pianta.mobili ?? []).find((m) => m.tipo === 'sensore' && Math.hypot(m.pos[0] - x, m.pos[1] - z) < 0.3)?.muro
+  const muroDi = (f) => gruppi.findIndex((m) => m.verso && m.asse === f.asse && f.pos > m.pos - 0.01 && f.pos < m.pos + m.sp + 0.01)
+  const finestra = (f) => { const [a, b] = f.asse === 'x' ? [[f.da, f.pos], [f.a, f.pos]] : [[f.pos, f.da], [f.pos, f.a]]; return { min: [a[0], f.y0, a[1]], max: [b[0], f.y1, b[1]], muro: f.muro ?? muroDi(f) } }
+  const intorno = ([x, y, z], [a, b, c], muro) => ({ min: [x - a, y - b, z - c], max: [x + a, y + b, z + c], muro })
+  const ingombri = Object.entries(PUNTI).map(([id, p]) => {
+    const f = pianta.finestre.find((q) => q.tapparella === id)
+    if (f) return [id, finestra(f)]
+    if (p.clima) return [id, intorno(p.pos, [0.12, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
+    const l = p.lampada ? { piantana: 0.13, faretto: 0.07, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
+    return [id, intorno(p.pos, [l, l, l], p.muro ?? vicino(p.pos[0], p.pos[2]))]
+  })
+  const belli = [...pianta.finestre.map(finestra), ...(pianta.mobili ?? []).flatMap((m) => {
+    if (m.tipo === 'tv') return [intorno([m.pos[0], m.y, m.pos[1]], [0.6, 0.35, 0.04], m.muro)]
+    if (m.tipo === 'orologio') return [intorno([m.pos[0], m.y, m.pos[1]], [0.04, 0.16, 0.16], m.muro)]
+    if (['wc', 'bidet', 'lavabo', 'specchio', 'cassetta', 'lavatrice', 'sedia', 'robot'].includes(m.tipo)) return [intorno([m.pos[0], (m.y ?? 0) + 0.3, m.pos[1]], [0.24, 0.3, 0.24], m.muro)]
+    return []
+  })]
+  const riquadro = ({ min, max, muro }) => { // sullo schermo, tenendo conto del muro tagliato
+    const cima = gruppi[muro]?.h ?? H, r = [1e9, 1e9, -1e9, -1e9]
+    for (let i = 0; i < 8; i++) {
+      v3.set((i & 1 ? max : min)[0], Math.min(cima, (i & 2 ? max : min)[1]), (i & 4 ? max : min)[2]).project(camera)
+      const x = ((v3.x + 1) / 2) * larg, y = ((1 - v3.y) / 2) * alt
+      r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y)
+    }
+    return r
+  }
+  let posti = new Map(), scivola = false
+  const segna = (passo) => {
+    const raggio = innerWidth <= 560 ? 17 : 20, tutti = ingombri.map(([id, q]) => ({ id, r: riquadro(q) })), oggetti = tutti.filter((o) => usati.has(o.id))
+    const pulsanti = [larg - (vista.zoom > 1.02 ? 290 : 170), alt - 62, larg, alt]
+    const nuovi = disponi(oggetti, { larg, alt, raggio, vietati: [...oggetti.map((o) => o.r), pulsanti], deboli: [...tutti.filter((o) => !usati.has(o.id)).map((o) => o.r), ...belli.map(riquadro)], prima: posti })
+    scivola = false
+    for (const { id, r } of oggetti) {
+      const n = nuovi.get(id), v = posti.get(id), dx = n.x - n.cx, dy = n.y - n.cy
+      n.dx = v ? v.dx + (dx - v.dx) * passo : dx; n.dy = v ? v.dy + (dy - v.dy) * passo : dy
+      if (Math.hypot(n.dx - dx, n.dy - dy) < 0.4) { n.dx = dx; n.dy = dy } else scivola = true
+      const x = n.cx + n.dx, y = n.cy + n.dy, m = 4
+      // il filo arriva al bordo dell'oggetto; sui piu' piccoli appena accanto
+      let tx = stringi(x, r[0] - m, r[2] + m) - x, ty = stringi(y, r[1] - m, r[3] + m) - y
+      if (PUNTI[id].lampada) { // le lampade sono tonde: il filo punta al centro
+        const d = Math.hypot(n.dx, n.dy) || 1, k = Math.max(0, d - Math.min(r[2] - r[0], r[3] - r[1]) * 0.42 - m) / d
+        tx = -n.dx * k; ty = -n.dy * k
+      }
+      proietta(id, x, y, Math.atan2(ty, tx), Math.max(0, Math.hypot(tx, ty) - raggio))
+    }
+    posti = nuovi
   }
   function quadro(ora) {
     raf = 0
@@ -204,7 +238,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
       const s = muove && !primo ? resaMossa : 1
       if (resa.scala !== s) resa.scala = s
       resa.veloce(vista.th)
-      segna()
+      segna(passo)
       fatte = muove ? 0 : 1
       primo = false
       prima = ora
@@ -217,6 +251,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {} })
       tela.dataset.pose = fatte > POSE ? 'finita' : fatte
       riprendi()
     }
+    if (scivola) { segna(passo); riprendi() }
   }
   const riprendi = () => { if (!raf && vivo && inVista) raf = requestAnimationFrame(quadro) }
   const avvia = () => { fatte = 0; if (!raf) prima = 0; riprendi() }
