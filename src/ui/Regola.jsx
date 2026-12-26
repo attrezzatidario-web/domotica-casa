@@ -25,6 +25,33 @@ function Leva({ etichetta, valore, min = 0, cambia, tapparella }) {
   )
 }
 
+// Quadrante del clima: la temperatura si sceglie girando il dito lungo l'arco (o con + e -).
+function Quadrante({ stato, passo, cambia }) {
+  const [mio, setMio] = useState(null)
+  const v = mio ?? stato.target
+  const leggi = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const a = (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI
+    const t = ((a - 135 + 720) % 360) / 270
+    return Math.round((16 + 14 * (t > 1 ? (t > 7 / 6 ? 0 : 1) : t)) / passo) * passo
+  }
+  return (
+    <div className={`quadrante ${stato.on ? stato.modo === 'Freddo' ? 'freddo' : 'caldo' : ''} ${mio != null ? 'muove' : ''}`} role="slider" tabIndex={0} aria-label="Temperatura" aria-valuemin={16} aria-valuemax={30} aria-valuenow={v}
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setMio(leggi(e)) }}
+      onPointerMove={(e) => mio != null && setMio(leggi(e))}
+      onPointerUp={(e) => { if (mio != null) cambia(leggi(e)); setMio(null) }}
+      onPointerCancel={() => setMio(null)}
+      onKeyDown={(e) => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); cambia(Math.min(30, Math.max(16, stato.target + d * passo))) } }}>
+      <svg viewBox="0 0 200 200" aria-hidden>
+        <circle cx="100" cy="100" r="88" pathLength="100" />
+        <circle className="arco" cx="100" cy="100" r="88" pathLength="100" style={{ strokeDashoffset: 100 - ((v - 16) / 14) * 75 }} />
+        <g style={{ transform: `rotate(${((v - 16) / 14) * 270}deg)` }}><circle className="pomello" cx="188" cy="100" r="7" /></g>
+      </svg>
+      <div aria-live="polite"><b>{gradi(v)}</b>{stato.temp != null && <small>Ora {gradi(stato.temp)}</small>}</div>
+    </div>
+  )
+}
+
 export default function Regola({ x, comanda, ferma }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
@@ -59,13 +86,9 @@ export default function Regola({ x, comanda, ferma }) {
   if (tipo === 'clima') {
     const mezzo = x.hon ? 1 : 0.5 // hOn accetta solo gradi interi
     const passo = (n) => manda({ target: Math.min(30, Math.max(16, stato.target + n)), on: true })
-    const giro = (stato.target - 16) / 14
     return (
       <div className="pila">
-        <div className={`quadrante ${stato.on ? stato.modo === 'Freddo' ? 'freddo' : 'caldo' : ''}`}>
-          <svg viewBox="0 0 200 200" aria-hidden><circle cx="100" cy="100" r="88" pathLength="100" /><circle className="pieno" cx="100" cy="100" r="88" pathLength="100" style={{ strokeDashoffset: 100 - giro * 75 }} /></svg>
-          <div aria-live="polite"><b>{gradi(stato.target)}</b>{stato.temp != null && <small>Ora {gradi(stato.temp)}</small>}</div>
-        </div>
+        <Quadrante stato={stato} passo={mezzo} cambia={(target) => manda({ target, on: true })} />
         <div className="piumeno">
           <button className="tondo" disabled={stato.target <= 16} aria-label="Abbassa la temperatura" onClick={() => passo(-mezzo)}><Minus className="ico" /></button>
           <button className="tondo" disabled={stato.target >= 30} aria-label="Alza la temperatura" onClick={() => passo(mezzo)}><Plus className="ico" /></button>

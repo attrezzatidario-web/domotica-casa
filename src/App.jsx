@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { DoorOpen, LogOut, Moon, Settings, Sun } from 'lucide-react'
-import { attivo, inBreve, SCENARI, statoStanza, gradi } from './lib/casa.js'
+import { Check, DoorOpen, LogOut, Moon, Settings, Sun } from 'lucide-react'
+import { attivo, SCENARI } from './lib/casa.js'
 import { useCasa } from './lib/useCasa.js'
 import { Finestra } from './ui/Base.jsx'
 import Dispositivo from './ui/Dispositivo.jsx'
+import { Pillole, pillole } from './ui/Stato.jsx'
 import Regola from './ui/Regola.jsx'
 import Pannello from './ui/Pannello.jsx'
 import Gestisci, { FormDispositivo, FormStanza } from './ui/Gestisci.jsx'
@@ -36,13 +37,18 @@ function Dentro({ c }) {
   const [gestisci, setGestisci] = useState(false)
   const [fuoco, setFuoco] = useState(null)
   const [su, setSu] = useState(false)
+  const [gruppo, setGruppo] = useState(null)
+  const [fatto, setFatto] = useState(null)
+  const spunta = useRef()
+  const lancia = (s) => { c.scenario(s); setFatto(s.id); clearTimeout(spunta.current); spunta.current = setTimeout(() => setFatto(null), 1600) }
   const lista = useRef()
   useEffect(() => { lista.current?.scrollTo({ top: 0 }) }, [fuoco])
 
   const x = casa.dispositivi.find((d) => d.id === aperto)
   const stanza = casa.stanze.find((s) => s.id === fuoco)
   const nomeStanza = (id) => casa.stanze.find((s) => s.id === id)?.nome
-  const temp = stanza && statoStanza(casa, stanza.id).temp
+  const stato = pillole(stanza ? casa.dispositivi.filter((d) => d.stanza === fuoco) : casa.dispositivi)
+  const scelto = stato.find((v) => v.tipo === gruppo)
 
   const sezioni = (stanza ? [stanza] : casa.stanze)
     .map((s) => ({ s, suoi: casa.dispositivi.filter((d) => d.stanza === s.id) }))
@@ -52,11 +58,9 @@ function Dentro({ c }) {
     <>
       <div className={`app ${casa.pianta ? '' : 'senza3d'}`}>
         <header className="testata">
-          <div key={fuoco ?? ''}>
-            <h1>{stanza?.nome ?? 'Casa'}</h1>
-            <p>{stanza ? (temp != null ? `${gradi(temp)} in stanza` : inBreve({ dispositivi: casa.dispositivi.filter((d) => d.stanza === fuoco) })) : inBreve(casa)}</p>
-          </div>
+          <h1 key={fuoco ?? ''}>{stanza?.nome ?? 'Casa'}</h1>
           <button className="tondo vetro" aria-label="Impostazioni" onClick={() => setGestisci(true)}><Settings className="ico" aria-hidden /></button>
+          <Pillole key={`p${fuoco}`} lista={stato} apri={setGruppo} />
         </header>
 
         {casa.pianta && <main className="palco"><Casa3D casa={casa} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} /></main>}
@@ -64,10 +68,11 @@ function Dentro({ c }) {
         <Pannello su={su} setSu={setSu}
           testa={
             <div className="scenari" role="group" aria-label="Scenari">
-              {SCENARI.map((s) => { const Icona = SCENE[s.id]; return <button key={s.id} className={`scena ${s.id}`} onClick={() => c.scenario(s)}><span><Icona className="ico" aria-hidden /></span>{s.nome}</button> })}
+              {SCENARI.map((s) => { const Icona = SCENE[s.id]; const ok = fatto === s.id; return <button key={s.id} className={`scena ${s.id} ${ok ? 'fatto' : ''}`} onClick={() => lancia(s)}><span>{ok ? <Check className="ico" aria-hidden /> : <Icona className="ico" aria-hidden />}</span>{s.nome}</button> })}
             </div>
           }>
           <div className="lista" ref={lista}>
+            <div className="cambio" key={fuoco ?? ''}>
             {!casa.pianta && !stanza && casa.stanze.length === 0 && <p className="vuoto">Crea la prima stanza dalle impostazioni.</p>}
             {sezioni.map(({ s, suoi }) => {
               const accese = suoi.filter((d) => d.tipo === 'luce' && attivo(d))
@@ -84,6 +89,7 @@ function Dentro({ c }) {
               )
             })}
             {c.nota && <p className="vuoto nota">{c.nota}</p>}
+            </div>
           </div>
         </Pannello>
       </div>
@@ -95,6 +101,15 @@ function Dentro({ c }) {
           </div>
         )}
       </div>
+
+      {scelto && !x && (
+        <Finestra titolo={scelto.nome} sotto={stanza?.nome ?? 'Tutta la casa'} chiudi={() => setGruppo(null)}>
+          <div className="pila">
+            <div className="tessere">{scelto.voci.map((d) => <Dispositivo key={d.id} x={d} comanda={c.comanda} apri={setAperto} />)}</div>
+            {scelto.tipo === 'luce' && scelto.su && <button className="btn" onClick={() => c.invia(scelto.voci.filter(attivo).map((l) => ({ id: l.id, patch: { on: false } })))}>Spegni tutte</button>}
+          </div>
+        </Finestra>
+      )}
 
       {x && <Finestra titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} comanda={c.comanda} ferma={c.ferma} /></Finestra>}
 

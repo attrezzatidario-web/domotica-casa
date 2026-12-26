@@ -15,7 +15,8 @@ export function Fuori({ x, children, ...altro }) {
 export default function Dispositivo({ x, comanda, apri }) {
   const Icona = icona(x)
   const su = attivo(x)
-  const tondo = <span className="cerchio"><Icona className="ico" aria-hidden /></span>
+  const livello = su && (x.tipo === 'tapparella' ? x.stato.pos : x.tipo === 'luce' ? x.stato.lum : null)
+  const tondo = <span className={`cerchio ${livello != null && livello < 100 ? 'livello' : ''}`} style={{ '--l': `${livello}%` }}><Icona className="ico" aria-hidden /></span>
   return (
     <div className={`tessera t-${x.tipo} ${su ? 'su' : ''}`}>
       <button className="tessera-apri" aria-label={`${x.nome}: ${descrivi(x)}. Apri i comandi`} onClick={() => apri(x.id)} />

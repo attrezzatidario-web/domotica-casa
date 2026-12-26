@@ -147,8 +147,12 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .quadrante { position: relative; display: grid; place-items: center; width: min(220px, 60vw); aspect-ratio: 1; margin: 0 auto -44px; text-align: center; --arco: var(--riempi-2); }
 .quadrante.caldo { --arco: #ff8a00; } .quadrante.freddo { --arco: #0a84ff; }
 .quadrante svg { position: absolute; inset: 0; transform: rotate(135deg); }
-.quadrante circle { fill: none; stroke: var(--riempi); stroke-width: 16; stroke-linecap: round; stroke-dasharray: 75 100; }
-.quadrante circle.pieno { stroke: var(--arco); stroke-dasharray: 100 100; transition: stroke-dashoffset .5s var(--molla), stroke .3s; clip-path: none; }
+.quadrante { touch-action: none; cursor: grab; border-radius: 50%; }
+.quadrante circle { fill: none; stroke: var(--riempi); stroke-width: 18; stroke-linecap: round; stroke-dasharray: 75 100; }
+.quadrante circle.arco { stroke: var(--arco); stroke-dasharray: 100 100; transition: stroke-dashoffset .5s var(--molla), stroke .3s; }
+.quadrante g { transform-origin: 100px 100px; transition: transform .5s var(--molla); }
+.quadrante circle.pomello { fill: #fff; stroke: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .35)); }
+.quadrante.muove circle.arco, .quadrante.muove g { transition: none; }
 .quadrante b { display: block; font-size: 54px; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; } .quadrante small { color: var(--testo-2); font-size: 14px; }
 .piumeno { display: flex; justify-content: center; gap: 40px; } .piumeno .tondo { width: 56px; height: 56px; }
 
@@ -209,3 +213,34 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
   .tessera.su { background: #f2f2f7; color: #000; }
   .tessera.su small { color: rgba(60, 60, 67, .7); }
 }
+
+/* ---------- rifiniture ---------- */
+.app { --testa: 122px; }
+.testata { flex-wrap: wrap; align-content: center; row-gap: 8px; }
+.testata h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: entra .5s var(--esce); }
+.pillole { display: flex; gap: 8px; width: calc(100% + 40px); margin: 0 -20px; padding: 2px 20px 6px; overflow-x: auto; scrollbar-width: none; animation: entra .5s var(--esce); }
+.pillole::-webkit-scrollbar { display: none; }
+.pillola { display: flex; flex: none; align-items: center; gap: 8px; height: 46px; padding: 0 14px 0 6px; border-radius: 999px; text-align: left; transition: transform .35s var(--scatto); }
+.pillola:active { transform: scale(.94); }
+.pillola > span:first-child { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--riempi); color: var(--testo-2); transition: background-color .3s, color .3s; }
+.pillola.su > span:first-child { background: var(--tinta); color: var(--su-tinta, #fff); }
+.pillola .ico { width: 18px; height: 18px; }
+.pillola b, .pillola small { display: block; white-space: nowrap; line-height: 1.15; }
+.pillola b { font-size: 13px; font-weight: 600; } .pillola small { font-size: 12px; color: var(--testo-2); animation: entra .35s var(--esce); }
+
+.cerchio { position: relative; }
+.su .cerchio .ico, .dc-segno button.su .ico { animation: scocca .5s var(--scatto); }
+.cerchio.livello::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--tinta) var(--l), var(--riempi-2) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); }
+.dc-segno button.su { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tinta) 28%, transparent), 0 4px 14px rgba(0, 0, 0, .25); }
+.scena span { position: relative; }
+.scena.fatto span { background: #30b94f; color: #fff; }
+.scena.fatto span .ico { stroke-width: 3; animation: scocca .5s var(--scatto); }
+.scena.fatto span::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #30b94f; animation: onda .8s var(--esce) forwards; }
+.cambio { animation: entra .4s var(--esce); }
+.sez h2 { letter-spacing: -.015em; }
+@keyframes scocca { 0% { transform: scale(.5) rotate(-12deg); } }
+@keyframes onda { to { transform: scale(1.6); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .app { --testa: 62px; } .testata { flex-wrap: nowrap; } .testata h1 { flex: none; } .pillole { flex: 1; width: auto; margin: 0; min-width: 0; padding: 2px 0; order: 0; }
+}
+.pillola.vetro { box-shadow: inset 0 0 0 .5px var(--linea); }

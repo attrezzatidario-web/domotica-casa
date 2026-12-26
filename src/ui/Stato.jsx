@@ -1,0 +1,34 @@
+import { Blinds, DoorClosed, DoorOpen, Lightbulb, Thermometer } from 'lucide-react'
+import { attivo, gradi } from '../lib/casa.js'
+
+// Le pillole sotto il titolo: cosa succede adesso. Toccandone una si aprono quei dispositivi.
+export function pillole(dispositivi) {
+  const di = (tipo) => dispositivi.filter((x) => x.tipo === tipo)
+  const lista = []
+  const luci = di('luce')
+  if (luci.length) { const n = luci.filter(attivo).length; lista.push({ tipo: 'luce', nome: 'Luci', Icona: Lightbulb, su: n > 0, testo: n ? `${n} ${n === 1 ? 'accesa' : 'accese'}` : 'Spente', voci: luci }) }
+  const climi = di('clima')
+  if (climi.length) { const c = climi[0].stato; lista.push({ tipo: 'clima', nome: 'Clima', Icona: Thermometer, su: climi.some(attivo), testo: c.on ? `${c.modo} ${gradi(c.target)}` : c.temp != null ? gradi(c.temp) : 'Spento', voci: climi }) }
+  const porte = di('sensore')
+  if (porte.length) {
+    const aperte = porte.filter(attivo), ignote = porte.filter((x) => x.stato.aperto === null).length
+    // "tutto chiuso" solo se rispondono tutti
+    lista.push({ tipo: 'sensore', nome: 'Porte e finestre', Icona: aperte.length ? DoorOpen : DoorClosed, su: aperte.length > 0, testo: aperte.length ? `${aperte.length} ${aperte.length === 1 ? 'aperta' : 'aperte'}` : ignote ? `${ignote} senza risposta` : 'Tutto chiuso', voci: porte })
+  }
+  const tende = di('tapparella')
+  if (tende.length) { const p = Math.round(tende.reduce((s, x) => s + x.stato.pos, 0) / tende.length); lista.push({ tipo: 'tapparella', nome: 'Tapparelle', Icona: Blinds, su: p > 0, testo: p === 0 ? 'Chiuse' : p === 100 ? 'Aperte' : `${p}%`, voci: tende }) }
+  return lista
+}
+
+export function Pillole({ lista, apri }) {
+  return (
+    <div className="pillole">
+      {lista.map(({ tipo, nome, Icona, su, testo }) => (
+        <button key={tipo} className={`pillola vetro t-${tipo} ${su ? 'su' : ''}`} onClick={() => apri(tipo)} aria-label={`${nome}: ${testo}`}>
+          <span><Icona className="ico" aria-hidden /></span>
+          <span><b>{nome}</b><small key={testo}>{testo}</small></span>
+        </button>
+      ))}
+    </div>
+  )
+}
