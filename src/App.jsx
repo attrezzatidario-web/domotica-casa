@@ -54,8 +54,9 @@ function Dentro({ c }) {
   // il conto alla rovescia scorre; alla fine si chiede al server com'e' andata
   useEffect(() => {
     const a = motore?.allarme
-    if (!a || a.fase === 'spento') return
-    const t = setInterval(() => { batti((n) => n + 1); if (a.fase === 'ingresso' && Date.now() > a.scade + 1500) rileggi() }, 1000)
+    const conta = () => a?.fase === 'ingresso' || (a?.fase === 'inserito' && Date.now() < a.dal + 1000) // solo durante il conto
+    if (!conta()) return
+    const t = setInterval(() => { batti((n) => n + 1); if (!conta()) clearInterval(t); if (a.fase === 'ingresso' && Date.now() > a.scade + 1500) rileggi() }, 1000)
     return () => clearInterval(t)
   }, [motore, rileggi])
   const cambiaAllarme = async () => {

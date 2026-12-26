@@ -61,7 +61,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* icone sul 3D */
 .dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.dc-segno button { position: absolute; left: -20px; top: -20px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--vetro); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 0 0 .5px var(--linea), 0 4px 14px rgba(0, 0, 0, .25); transition: transform .35s var(--scatto), background-color .25s; animation: compare .45s var(--scatto); }
+.dc-segno button { position: absolute; left: -20px; top: -20px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--carta); box-shadow: inset 0 0 0 .5px var(--linea), 0 4px 14px rgba(0, 0, 0, .25); transition: transform .35s var(--scatto), background-color .25s; animation: compare .45s var(--scatto); }
 .dc-segno button::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 .dc-segno button:active { transform: scale(.86); }
 .dc-segno .ico { width: 20px; height: 20px; }

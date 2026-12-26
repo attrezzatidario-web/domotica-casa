@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { attivo, descrivi, inverti } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
@@ -11,7 +11,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   const [vicino, setVicino] = useState(false)
   const [visto, setVisto] = useState(false)
   const [volta, setVolta] = useState(0) // se il telefono libera la memoria grafica, il 3D si rifa' da capo
-  const chiave = `${volta}${JSON.stringify(pianta)}`
+  const impronta = useMemo(() => JSON.stringify(pianta), [pianta])
+  const chiave = `${volta}${impronta}`
   const tocca = useRef()
   const metti = (id) => {
     const e = segni.current[id], u = ultimi.current[id]

@@ -310,7 +310,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   const misura = new ResizeObserver(() => {
     larg = tela.clientWidth; alt = tela.clientHeight
     if (!larg || !alt) return
-    densita = Math.min(Math.max(devicePixelRatio, 1.5), 2.25, Math.sqrt(3.4e6 / (larg * alt))); scala = 1
+    densita = Math.min(Math.max(devicePixelRatio, 1.5), 2, Math.sqrt(2.8e6 / (larg * alt))); scala = 1
     renderer.setPixelRatio(densita)
     renderer.setSize(larg, alt, false)
     camera.aspect = larg / alt
