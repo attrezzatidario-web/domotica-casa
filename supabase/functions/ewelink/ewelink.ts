@@ -70,6 +70,8 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
     async dispositivi(k: Chiavi) {
       const d = await chiama(k.regione, 'GET', '/v2/device/thing?num=0', undefined, 'Bearer ' + k.at)
       const cose = (d.thingList ?? []).filter((t: any) => t.itemType === 1 || t.itemType === 2)
+      // per collegare sirena e movimento servono i nomi dei loro dati: solo numeri e si'/no, niente nomi o codici
+      for (const { itemData: x } of cose) if (/SNZB-0[39]/.test(x.productModel ?? '')) console.log('campi', x.productModel, x.extra?.uiid, JSON.stringify(Object.keys(x.params ?? {})), JSON.stringify(Object.fromEntries(Object.entries(x.params ?? {}).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean'))))
       return cose.map(({ itemData: x }: any) => ({
         id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, uiid: x.extra?.uiid, online: x.online,
         canali: canali(x.params ?? {}, x.extra?.uiid),
