@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
-import { descrivi, gradi } from '../lib/casa.js'
+import qrcode from 'qrcode-generator'
+import { descrivi, gradi, testoWifi } from '../lib/casa.js'
 import { Batteria, Fuori } from './Dispositivo.jsx'
 import { Segmenti } from './Base.jsx'
 
@@ -116,6 +117,46 @@ function Sirena({ x, manda, prova }) {
   )
 }
 
+// Il QR si disegna sempre nero su bianco, anche col tema scuro: cosi' lo leggono tutti.
+function Qr({ testo }) {
+  const q = qrcode(0, 'M')
+  q.addData(testo, 'Byte'); q.make()
+  const n = q.getModuleCount()
+  const d = numeri(n).flatMap((y) => numeri(n).map((x) => (q.isDark(y, x) ? `M${x + 2} ${y + 2}h1v1h-1z` : ''))).join('')
+  return <svg className="qr" viewBox={`0 0 ${n + 4} ${n + 4}`} role="img" aria-label="Codice QR del Wi-Fi"><rect width="100%" height="100%" fill="#fff" /><path d={d} fill="#000" /></svg>
+}
+qrcode.stringToBytes = (s) => [...new TextEncoder().encode(s)]
+
+function Modem({ x, manda }) {
+  const { rete, chiave, linea } = x.stato
+  const [scrive, setScrive] = useState(false)
+  const salva = (e) => {
+    e.preventDefault()
+    const f = new FormData(e.target)
+    manda({ rete: f.get('rete').trim(), chiave: f.get('chiave') })
+    setScrive(false)
+  }
+  return (
+    <div className="pila">
+      <p className={`grande ${linea === false ? 'allerta' : ''}`}>{descrivi(x)}</p>
+      {linea === false && <p className="vuoto centro">Nessun apparecchio di casa risponde: controlla modem e corrente.</p>}
+      {rete && !scrive ? <>
+        <Qr testo={testoWifi(rete, chiave)} />
+        <p className="vuoto centro">{rete}. Inquadra con la fotocamera per collegarti.</p>
+        <button className="btn" onClick={() => setScrive(true)}>Cambia rete o password</button>
+      </> : (
+        <form className="pila" onSubmit={salva}>
+          <label className="campo"><small>Nome della rete Wi-Fi</small><input name="rete" required maxLength={32} defaultValue={rete} autoCapitalize="off" autoCorrect="off" /></label>
+          <label className="campo"><small>Password del Wi-Fi</small><input name="chiave" type="password" maxLength={63} defaultValue={chiave} autoComplete="off" /></label>
+          <button className="btn pieno">Crea il QR</button>
+        </form>
+      )}
+      <a className="btn" href="http://192.168.1.1" target="_blank" rel="noreferrer">Apri la pagina del modem</a>
+      <p className="vuoto centro">La pagina del modem si apre solo quando sei sul Wi-Fi di casa.</p>
+    </div>
+  )
+}
+
 export default function Regola(p) {
   return <><Comandi {...p} />{p.x.stato.batteria != null && <p className="riga-batteria"><Batteria x={p.x} /></p>}</>
 }
@@ -130,6 +171,7 @@ function Comandi({ x, comanda, ferma, prova }) {
         {!x.ewelink && <p className="vuoto">Mostrerà aperta o chiusa quando colleghi Sonoff dalle impostazioni.</p>}
       </div>
     )
+  if (tipo === 'modem') return <Modem x={x} manda={manda} />
   if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>

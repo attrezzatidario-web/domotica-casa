@@ -1,10 +1,12 @@
-import { Blinds, DoorClosed, DoorOpen, Lightbulb, Thermometer } from 'lucide-react'
+import { Blinds, DoorClosed, DoorOpen, Lightbulb, Router, Thermometer } from 'lucide-react'
 import { attivo, gradi } from '../lib/casa.js'
 
 // Le pillole sotto il titolo: cosa succede adesso. Toccandone una si aprono quei dispositivi.
 export function pillole(dispositivi) {
   const di = (tipo) => dispositivi.filter((x) => x.tipo === tipo)
   const lista = []
+  const giu = di('modem').filter(attivo)
+  if (giu.length) lista.push({ tipo: 'modem', nome: 'Internet', Icona: Router, su: true, testo: 'Non risulta', voci: giu })
   const luci = di('luce')
   if (luci.length) { const n = luci.filter(attivo).length; lista.push({ tipo: 'luce', nome: 'Luci', Icona: Lightbulb, su: n > 0, testo: n ? `${n} ${n === 1 ? 'accesa' : 'accese'}` : 'Spente', voci: luci }) }
   const climi = di('clima')

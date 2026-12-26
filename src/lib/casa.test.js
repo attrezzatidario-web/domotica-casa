@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
+import { expect, test, it } from 'vitest'
+import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza, testoWifi, lineaDi } from './casa.js'
 
 const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
 const casaEsempio = () => ({
@@ -80,4 +80,14 @@ test('un sensore trovato propone il suo posto nel 3D, se e\' chiaro quale', () =
   expect(postiLiberi({ nome: 'Sensore ingresso', tipo: 'sensore' }, casa).scelto).toBe('sn1')
   expect(postiLiberi({ nome: 'SNZB-04PR2', tipo: 'sensore' }, casa)).toMatchObject({ scelto: '', liberi: [{ id: 'sn1' }, { id: 'sn2' }] })
   expect(postiLiberi({ nome: 'x', tipo: 'tapparella' }, casa).scelto).toBe('tp')
+})
+
+it('il QR del Wi-Fi protegge i caratteri speciali', () => {
+  expect(testoWifi('Casa;1', 'a:b')).toBe('WIFI:T:WPA;S:Casa\\;1;P:a\\:b;;')
+})
+
+it('internet manca solo se tacciono tutti', () => {
+  expect(lineaDi([{ online: false }, { online: false }, { online: false }])).toBe(false)
+  expect(lineaDi([{ online: false }, { online: true }])).toBe(true)
+  expect(lineaDi([{ online: false }])).toBe(null)
 })

@@ -1,7 +1,7 @@
-import { BatteryFull, BatteryLow, BatteryMedium, DoorClosed, DoorOpen, Lightbulb, PersonStanding, Plug, Siren, Blinds, Thermometer, Tv, WashingMachine } from 'lucide-react'
+import { BatteryFull, BatteryLow, BatteryMedium, DoorClosed, DoorOpen, Lightbulb, PersonStanding, Plug, Router, Siren, Blinds, Thermometer, Tv, WashingMachine } from 'lucide-react'
 import { attivo, comandabile, descrivi, fuori, inverti } from '../lib/casa.js'
 
-export const ICONE = { luce: Lightbulb, presa: Plug, tapparella: Blinds, clima: Thermometer, elettrodomestico: WashingMachine, sensore: DoorClosed, movimento: PersonStanding, sirena: Siren, tv: Tv }
+export const ICONE = { luce: Lightbulb, presa: Plug, tapparella: Blinds, clima: Thermometer, elettrodomestico: WashingMachine, sensore: DoorClosed, movimento: PersonStanding, sirena: Siren, tv: Tv, modem: Router }
 export const icona = (x) => (x.tipo === 'sensore' && attivo(x) ? DoorOpen : ICONE[x.tipo] ?? Plug)
 
 // iPhone, iPad (che si dichiara Mac ma ha il tocco) e Android

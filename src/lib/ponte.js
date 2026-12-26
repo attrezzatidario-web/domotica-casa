@@ -1,3 +1,4 @@
+import { lineaDi } from './casa.js'
 import { ewelink, hon, tuya } from './server.js'
 
 // Il ponte porta i comandi ai dispositivi veri. Chi non ha un collegamento resta simulato.
@@ -45,7 +46,9 @@ export const ferma = (x) => ewelink({ azione: 'comando', id: x.ewelink.id, canal
 export async function statiVeri(dispositivi) {
   const usati = Object.keys(SERVIZI).filter((s) => dispositivi.some((x) => x[s]))
   const esiti = await Promise.allSettled(usati.map((s) => SERVIZI[s]({ azione: 'dispositivi' })))
-  return esiti.flatMap((r, i) => r.status === 'rejected' ? [] : dispositivi.flatMap((x) => {
+  const linea = lineaDi(esiti.flatMap((r) => (r.status === 'fulfilled' ? r.value.dispositivi : [])))
+  const modem = linea === null ? [] : dispositivi.filter((x) => x.tipo === 'modem' && x.stato.linea !== linea).map((x) => ({ id: x.id, patch: { linea } }))
+  return modem.concat(esiti.flatMap((r, i) => r.status === 'rejected' ? [] : dispositivi.flatMap((x) => {
     const mio = x[usati[i]]
     const v = mio && r.value.dispositivi.find((d) => d.id === mio.id)
     const k = v?.canali.find((c) => c.canale === mio.canale)
@@ -54,7 +57,7 @@ export async function statiVeri(dispositivi) {
     // la batteria e' del dispositivo, non del canale; se non e' in linea resta l'ultima letta
     if (v.batteria !== undefined && v.batteria !== x.stato.batteria) patch.batteria = v.batteria
     return Object.keys(patch).length ? [{ id: x.id, patch }] : []
-  }))
+  })))
 }
 
 function cambiati(x, v, k) {

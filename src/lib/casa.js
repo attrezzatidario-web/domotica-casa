@@ -11,12 +11,13 @@ export const TIPI = {
   sensore: { nome: 'Sensore porta o finestra', stato: { aperto: null } }, // null = non si sa, mai dato per chiuso
   movimento: { nome: 'Sensore di movimento', stato: { movimento: null } },
   sirena: { nome: 'Sirena', stato: { fuori: false } },
+  modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
 }
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : !!stato.on)
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
-export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -30,6 +31,7 @@ export function descrivi({ tipo, stato, ewelink, app }) {
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
   if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : 'Pronta'
+  if (tipo === 'modem') return stato.linea === false ? 'Internet non risulta' : stato.linea ? 'Internet funziona' : 'Wi-Fi di casa'
   if (tipo === 'tv') return app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase
@@ -108,4 +110,14 @@ export function statoStanza(casa, id) {
     apertura: tapparelle.length ? tapparelle.reduce((s, x) => s + x.stato.pos, 0) / tapparelle.length : null,
     temp,
   }
+}
+
+// Codice QR del Wi-Fi: il telefono dell'ospite lo inquadra e si collega.
+const protetto = (t) => t.replace(/[\\;,:"]/g, '\\$&')
+export const testoWifi = (rete, chiave) => `WIFI:T:${chiave ? 'WPA' : 'nopass'};S:${protetto(rete)};${chiave ? `P:${protetto(chiave)};` : ''};`
+
+// La casa e' in rete se almeno un apparecchio risponde; se tacciono tutti (almeno 3) qualcosa non va.
+export const lineaDi = (apparecchi) => {
+  const noti = apparecchi.filter((a) => typeof a.online === 'boolean')
+  return noti.some((a) => a.online) ? true : noti.length >= 3 ? false : null
 }
