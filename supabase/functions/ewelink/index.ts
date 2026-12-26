@@ -5,7 +5,7 @@ const APP = 'https://attrezzatidario-web.github.io'
 const PAGINA = APP + '/domotica-casa/'
 const url = Deno.env.get('SUPABASE_URL')!
 const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-const appid = Deno.env.get('EWELINK_APPID') ?? '', segreto = Deno.env.get('EWELINK_SEGRETO') ?? ''
+const appid = (Deno.env.get('EWELINK_APPID') ?? '').trim(), segreto = (Deno.env.get('EWELINK_SEGRETO') ?? '').trim()
 const e = ewelink({ appid, segreto, ritorno: url + '/functions/v1/ewelink' })
 
 const testate = { 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' }
@@ -46,6 +46,8 @@ Deno.serve(async (req) => {
     const r = await req.json().catch(() => ({}))
     if (!appid || !segreto) return rispondi({ errore: 'Manca la chiave sviluppatore eWeLink' }, 503)
     if (r.azione === 'collega') {
+      // solo la forma delle chiavi, mai il contenuto
+      console.log('forma chiavi', JSON.stringify({ appid: appid.length, segreto: segreto.length, uguali: appid === segreto, pulito: /^[A-Za-z0-9]+$/.test(segreto), spazi: segreto !== Deno.env.get('EWELINK_SEGRETO') }))
       const stato = caso(32)
       await db.from('ewelink').update({ stato, stato_scade: new Date(Date.now() + 6e5).toISOString() }).eq('id', 1)
       return rispondi({ url: await e.paginaAccesso(stato) })
