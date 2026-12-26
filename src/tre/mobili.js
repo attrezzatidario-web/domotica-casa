@@ -567,6 +567,11 @@ export const MOBILI = {
     if (led) { const o = new THREE.Mesh(new THREE.RingGeometry(0.0055, 0.0085, 24), propria('led' + led, () => ({ color: led, emissive: led, emissiveIntensity: 1.6 }))); o.position.z = 0.0096; g.add(o) }
     return g
   },
+  movimento() { // sensore di movimento: scatoletta con la lente
+    const g = new THREE.Group()
+    morbida(g, 'laccato:#fbfbfa', 0.05, 0.07, 0.022, 0, -0.035, 0.011, 0.01); morbida(g, 'laccato:#dcdcda', 0.03, 0.03, 0.012, 0, -0.015, 0.024, 0.006)
+    return g
+  },
   sensore() {
     const g = new THREE.Group()
     morbida(g, 'laccato:#fbfbfa', 0.026, 0.09, 0.0135, 0, -0.045, 0.007, 0.004); morbida(g, 'laccato:#fbfbfa', 0.014, 0.031, 0.0065, 0.026, -0.01, 0.0035, 0.002)

@@ -29,6 +29,9 @@ function canali(p: any, uiid?: number) {
   const doppio = 'workMode' in p && 'currLocation' in p // relè doppio: tapparella solo in modalità motore
   const t = Object.keys(TAPPARELLE).find((n) => typeof p[n] === 'number' && (n !== 'currLocation' || !doppio || p.workMode === 2))
   if (t) return [{ canale: t, pos: Math.min(100, Math.max(0, Math.round(TAPPARELLE[t].pos(p[t])))) }]
+  if (typeof p.human === 'number') return [{ canale: null, movimento: p.human === 1 }]
+  // sirena: per ora si guarda soltanto, finche' non si e' provato il comando con qualcuno in casa
+  if ('alarmType' in p && 'startAlarm' in p) return [{ canale: null, sirena: true }]
   if (uiid === 102) return [{ canale: null, aperto: p.switch === 'on' }] // sensore porta Wi-Fi
   if (typeof p.lock === 'number' && !p.switches && !p.switch) return [{ canale: null, aperto: p.lock === 1 }] // 1 = aperta, 0 = chiusa
   // deno-lint-ignore no-explicit-any
@@ -70,8 +73,6 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
     async dispositivi(k: Chiavi) {
       const d = await chiama(k.regione, 'GET', '/v2/device/thing?num=0', undefined, 'Bearer ' + k.at)
       const cose = (d.thingList ?? []).filter((t: any) => t.itemType === 1 || t.itemType === 2)
-      // per collegare sirena e movimento servono i nomi dei loro dati: solo numeri e si'/no, niente nomi o codici
-      for (const { itemData: x } of cose) if (/SNZB-0[39]/.test(x.productModel ?? '')) console.log('campi', x.productModel, x.extra?.uiid, JSON.stringify(Object.keys(x.params ?? {})), JSON.stringify(Object.fromEntries(Object.entries(x.params ?? {}).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean'))))
       return cose.map(({ itemData: x }: any) => ({
         id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, uiid: x.extra?.uiid, online: x.online,
         canali: canali(x.params ?? {}, x.extra?.uiid),

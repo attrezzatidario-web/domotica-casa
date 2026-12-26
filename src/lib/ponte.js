@@ -51,6 +51,11 @@ export async function statiVeri(dispositivi) {
       for (const n of Object.keys(nuovo)) if (nuovo[n] !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))) patch[n] = nuovo[n]
       return Object.keys(patch).length ? [{ id: x.id, patch }] : []
     }
+    if (k.movimento !== undefined) {
+      const movimento = v.online === false ? null : k.movimento
+      return movimento === x.stato.movimento ? [] : [{ id: x.id, patch: { movimento } }]
+    }
+    if (k.sirena) return !!x.stato.fuori === (v.online === false) ? [] : [{ id: x.id, patch: { fuori: v.online === false } }]
     if (k.aperto !== undefined) {
       const aperto = v.online === false ? null : k.aperto
       return aperto === x.stato.aperto ? [] : [{ id: x.id, patch: { aperto } }]

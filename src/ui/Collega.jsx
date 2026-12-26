@@ -22,9 +22,9 @@ export default function Collega({ marca, casa, aggiungi }) {
   const voci = trovati?.flatMap((d) => d.canali.map((k, i) => ({ ...k, id: d.id, online: d.online, nome: d.canali.length > 1 ? `${d.nome} ${i + 1}` : d.nome })))
   const gia = (v) => casa.dispositivi.some((x) => x[marca]?.id === v.id && x[marca].canale === v.canale)
   // un condizionatore trovato prende il posto gia' pronto nel 3D
-  const posto = (v) => { const [id, p] = Object.entries(casa.pianta?.punti ?? {}).find(([id, p]) => v.clima && p.clima && !casa.dispositivi.some((x) => x.punto === id)) ?? []; return id && { punto: id, stanza: p.stanza } }
+  const posto = (v) => { const [id, p] = Object.entries(casa.pianta?.punti ?? {}).find(([id, p]) => ((v.clima && p.clima) || (v.movimento !== undefined && p.movimento)) && !casa.dispositivi.some((x) => x.punto === id)) ?? []; return id && { punto: id, stanza: p.stanza } }
   const scheda = (v) => {
-    const base = { nome: v.nome.slice(0, 30), tipo: v.clima ? 'clima' : v.pos !== undefined ? 'tapparella' : v.aperto !== undefined ? 'sensore' : v.tipo ?? 'luce', stanza: casa.stanze[0]?.id, app, pref: false, stato: v.clima ? v.clima : v.pos !== undefined ? { pos: v.pos } : v.aperto !== undefined ? { aperto: v.online ? v.aperto : null } : { on: v.on, ...(v.lum ? { lum: v.lum } : marca === 'ewelink' && { lum: null }) }, [marca]: { id: v.id, canale: v.canale }, ...posto(v) }
+    const base = { nome: v.nome.slice(0, 30), tipo: v.movimento !== undefined ? 'movimento' : v.sirena ? 'sirena' : v.clima ? 'clima' : v.pos !== undefined ? 'tapparella' : v.aperto !== undefined ? 'sensore' : v.tipo ?? 'luce', stanza: casa.stanze[0]?.id, app, pref: false, stato: v.movimento !== undefined ? { movimento: v.online ? v.movimento : null } : v.sirena ? { fuori: !v.online } : v.clima ? v.clima : v.pos !== undefined ? { pos: v.pos } : v.aperto !== undefined ? { aperto: v.online ? v.aperto : null } : { on: v.on, ...(v.lum ? { lum: v.lum } : marca === 'ewelink' && { lum: null }) }, [marca]: { id: v.id, canale: v.canale }, ...posto(v) }
     const luce = marca === 'tuya' && v.tipo === 'presa' && accogli(v.nome, casa)
     if (marca === 'ewelink') return { ...base, posti: postiLiberi(base, casa) }
     return luce ? { ...base, stato: { on: v.on, lum: null }, ...luce } : base

@@ -9,12 +9,14 @@ export const TIPI = {
   elettrodomestico: { nome: 'Elettrodomestico', stato: { on: false, fase: 'Spento' } },
   tv: { nome: 'TV', stato: {} }, // si comanda dalla sua app: qui non si finge di sapere se e' accesa
   sensore: { nome: 'Sensore porta o finestra', stato: { aperto: null } }, // null = non si sa, mai dato per chiuso
+  movimento: { nome: 'Sensore di movimento', stato: { movimento: null } },
+  sirena: { nome: 'Sirena', stato: { fuori: false } },
 }
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : !!stato.on)
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : !!stato.on)
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
-export const comandabile = (x) => !['elettrodomestico', 'sensore', 'tv'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -26,6 +28,8 @@ export { gradi }
 
 export function descrivi({ tipo, stato, ewelink, app }) {
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
+  if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
+  if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : ewelink ? 'Pronta' : 'Da collegare'
   if (tipo === 'tv') return app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase

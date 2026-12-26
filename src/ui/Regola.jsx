@@ -62,6 +62,8 @@ export default function Regola({ x, comanda, ferma }) {
         {!x.ewelink && <p className="vuoto">Mostrerà aperta o chiusa quando colleghi Sonoff dalle impostazioni.</p>}
       </div>
     )
+  if (tipo === 'movimento' || tipo === 'sirena')
+    return <p className="grande">{descrivi(x)}</p>
   if (tipo === 'tv')
     return (
       <div className="pila">

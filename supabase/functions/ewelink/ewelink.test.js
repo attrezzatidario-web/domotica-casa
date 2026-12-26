@@ -55,3 +55,9 @@ test('tapparelle: 0 chiusa e 100 aperta per ogni famiglia', async () => {
   for (const [c, pos] of [['setclose', 0], ['setclose', 'ferma'], ['curPercent', 40], ['curPercent', 100], ['currLocation', 40], ['percentageControl', 0]]) await e.comando(k, 'x', c, { pos })
   expect(viste.map((v) => JSON.parse(v.body).params)).toEqual([{ switch: 'off' }, { switch: 'pause' }, { openPercent: 60 }, { curtainAction: 'open' }, { location: 40 }, { electromotor: 2 }])
 })
+
+test('movimento e sirena si riconoscono e non sono interruttori', async () => {
+  const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
+  const { e } = finta({ error: 0, data: { thingList: [s('m', { human: 1, illumination: 17 }), s('n', { human: 0 }), s('s', { alarmType: 'x', startAlarm: true })] } })
+  expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, movimento: true }], [{ canale: null, movimento: false }], [{ canale: null, sirena: true }]])
+})
