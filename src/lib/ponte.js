@@ -45,24 +45,22 @@ export async function statiVeri(dispositivi) {
     const v = mio && r.value.dispositivi.find((d) => d.id === mio.id)
     const k = v?.canali.find((c) => c.canale === mio.canale)
     if (!k) return []
-    const patch = {}
-    if (k.clima) {
-      const nuovo = { ...k.clima, fuori: v.online === false }
-      for (const n of Object.keys(nuovo)) if (nuovo[n] !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))) patch[n] = nuovo[n]
-      return Object.keys(patch).length ? [{ id: x.id, patch }] : []
-    }
-    if (k.movimento !== undefined) {
-      const movimento = v.online === false ? null : k.movimento
-      return movimento === x.stato.movimento ? [] : [{ id: x.id, patch: { movimento } }]
-    }
-    if (k.sirena) return !!x.stato.fuori === (v.online === false) ? [] : [{ id: x.id, patch: { fuori: v.online === false } }]
-    if (k.aperto !== undefined) {
-      const aperto = v.online === false ? null : k.aperto
-      return aperto === x.stato.aperto ? [] : [{ id: x.id, patch: { aperto } }]
-    }
-    if (k.pos !== undefined) return k.pos === x.stato.pos ? [] : [{ id: x.id, patch: { pos: k.pos } }]
-    if (k.on !== x.stato.on) patch.on = k.on
-    if (k.lum !== undefined && k.lum !== x.stato.lum) patch.lum = k.lum
+    const patch = cambiati(x, v, k)
+    // la batteria e' del dispositivo, non del canale; se non e' in linea resta l'ultima letta
+    if (v.batteria !== undefined && v.batteria !== x.stato.batteria) patch.batteria = v.batteria
     return Object.keys(patch).length ? [{ id: x.id, patch }] : []
   }))
+}
+
+function cambiati(x, v, k) {
+  if (k.clima) {
+    const nuovo = { ...k.clima, fuori: v.online === false }
+    return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => val !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))))
+  }
+  const uno = (nome, valore) => (valore === x.stato[nome] ? {} : { [nome]: valore })
+  if (k.movimento !== undefined) return uno('movimento', v.online === false ? null : k.movimento)
+  if (k.sirena) return !!x.stato.fuori === (v.online === false) ? {} : { fuori: v.online === false }
+  if (k.aperto !== undefined) return uno('aperto', v.online === false ? null : k.aperto)
+  if (k.pos !== undefined) return uno('pos', k.pos)
+  return { ...uno('on', k.on), ...(k.lum !== undefined && uno('lum', k.lum)) }
 }

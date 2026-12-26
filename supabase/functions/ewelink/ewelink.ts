@@ -76,6 +76,7 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
       return cose.map(({ itemData: x }: any) => ({
         id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, uiid: x.extra?.uiid, online: x.online,
         canali: canali(x.params ?? {}, x.extra?.uiid),
+        ...(typeof x.params?.battery === 'number' && { batteria: Math.min(100, Math.max(0, Math.round(x.params.battery))) }),
       }))
     },
     comando: (k: Chiavi, id: string, canale: number | string | null, r: { on?: boolean; pos?: number | 'ferma' }) =>

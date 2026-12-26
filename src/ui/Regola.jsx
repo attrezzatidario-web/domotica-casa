@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { descrivi, gradi } from '../lib/casa.js'
-import { Fuori } from './Dispositivo.jsx'
+import { Batteria, Fuori } from './Dispositivo.jsx'
 import { Segmenti } from './Base.jsx'
 
 // Cursore verticale grande: si vede mentre si trascina, il comando parte quando si lascia.
@@ -52,7 +52,11 @@ function Quadrante({ stato, passo, cambia }) {
   )
 }
 
-export default function Regola({ x, comanda, ferma }) {
+export default function Regola(p) {
+  return <><Comandi {...p} />{p.x.stato.batteria != null && <p className="riga-batteria"><Batteria x={p.x} /></p>}</>
+}
+
+function Comandi({ x, comanda, ferma }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
   if (tipo === 'sensore')

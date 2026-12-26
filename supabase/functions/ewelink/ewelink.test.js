@@ -61,3 +61,10 @@ test('movimento e sirena si riconoscono e non sono interruttori', async () => {
   const { e } = finta({ error: 0, data: { thingList: [s('m', { human: 1, illumination: 17 }), s('n', { human: 0 }), s('s', { alarmType: 'x', startAlarm: true })] } })
   expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, movimento: true }], [{ canale: null, movimento: false }], [{ canale: null, sirena: true }]])
 })
+
+test('la batteria si legge dove c\'e\'', async () => {
+  const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
+  const { e } = finta({ error: 0, data: { thingList: [s('a', { lock: 0, battery: 87 }), s('b', { switch: 'on' })] } })
+  const [a, b] = await e.dispositivi(k)
+  expect([a.batteria, 'batteria' in b]).toEqual([87, false])
+})
