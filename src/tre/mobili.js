@@ -141,6 +141,9 @@ const piastrelle = () => {
     for (let x = 64; x < 512; x += 128) for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + 11 * Math.cos(k * 1.571), y(1.728) + 11 * Math.sin(k * 1.571), 9, 5, k * 1.571, 0, 7); g.fill() }
   }))
 }
+// i faretti della barra: dove stanno e dove guardano (serve anche ai vetri accesi)
+export const teste4 = (largo = 0.8, n = 4) => Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * largo / (n - 0.6), giu: new THREE.Vector3((i - (n - 1) / 2) * largo / (n - 0.6), -0.13, 0), punta: new THREE.Vector3((i - (n - 1) / 2) * 0.22, -1, i % 2 ? 0.5 : -0.5).normalize() }))
+
 export const MOBILI = {
   sedia({ colore = '#75848e', legno = '#b98352' }) {
     const g = new THREE.Group()
@@ -201,6 +204,15 @@ export const MOBILI = {
     return g
   },
   // paralume cilindrico di listelli piegati: entrano sopra e sotto, sul fianco fanno un arco
+  // barra a soffitto con faretti a cilindro orientabili; y = soffitto
+  faretti({ largo = 0.8, teste = 4, colore = '#a8a196/0.42' }) {
+    const g = new THREE.Group(), m = materiale(colore)
+    morbida(g, m, largo, 0.022, 0.05, 0, -0.03, 0, 0.008); morbida(g, m, 0.13, 0.02, 0.09, 0, -0.014, 0, 0.008)
+    for (const { x, giu, punta } of teste4(largo, teste)) {
+      g.add(asta([x, -0.03, 0], [x, giu.y, 0], tubetto(0.006), m), asta(giu.clone().addScaledVector(punta, -0.045).toArray(), giu.clone().addScaledVector(punta, 0.075).toArray(), tubetto(0.033, 0.036), m))
+    }
+    return g
+  },
   lampadario({ raggio = 0.215, alto = 0.21, filo = 0.45, colore = '#f6f4ef' }) {
     const g = new THREE.Group(), N = 30, K = 12, pos = [], idx = [], h = alto / 2, dentro = raggio * 0.55
     const m = propria('paralume' + colore, () => ({ color: colore, roughness: 0.65, side: THREE.DoubleSide }))

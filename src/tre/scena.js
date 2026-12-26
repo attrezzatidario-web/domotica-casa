@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, stendi } from './materiali.js'
-import { MOBILI } from './mobili.js'
+import { MOBILI, teste4 } from './mobili.js'
 import { disponi } from './segni.js'
 import { creaStruttura } from './struttura.js'
 
@@ -65,7 +65,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     if (!MOBILI[tipo]) continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
-    posa(o, muro, tipo !== 'lampadario') // il paralume a listelle righerebbe tutta la stanza
+    posa(o, muro, !['lampadario', 'faretti'].includes(tipo)) // paralume e bracci righerebbero tutta la stanza
   }
 
   // clima, con il getto d'aria
@@ -111,15 +111,16 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   for (const [id, p] of Object.entries(PUNTI)) if (p.lampada) {
     const [x, y, z] = p.pos, m = new THREE.MeshStandardMaterial({ color: '#f7f2e9', emissive: '#ffc274', emissiveIntensity: 0, roughness: 0.35 })
     const lastra = p.forma === 'applique'
-    if (p.forma === 'piantana' || lastra) m.emissive.set('#ffe9cc').multiplyScalar(2) // vetro opalino: acceso e' il punto piu' chiaro
-    const palla = maglia(lastra ? lastraTonda(0.112, 0.29, 0.008, 0.008) : p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? (!p.forma || p.forma === 'plafoniera' ? 0.13 : 0.02), 36, 24), m, x, y, z)
-    if (lastra) palla.rotation.y = p.gira ?? 0
+    const barra = p.forma === 'faretti' && mergeGeometries(teste4(p.largo, p.teste).map(({ giu, punta }) => new THREE.SphereGeometry(0.031, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.45, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), punta)).translate(...giu.clone().addScaledVector(punta, 0.074).toArray())))
+    if (p.forma === 'piantana' || lastra || barra) m.emissive.set('#ffe9cc').multiplyScalar(2) // vetro opalino: acceso e' il punto piu' chiaro
+    const palla = maglia(barra || (lastra ? lastraTonda(0.112, 0.29, 0.008, 0.008) : p.forma === 'faretto' ? new THREE.CylinderGeometry(0.05, 0.05, 0.02, 24) : new THREE.SphereGeometry({ piantana: 0.0675, lampadina: 0.045 }[p.forma] ?? (!p.forma || p.forma === 'plafoniera' ? 0.13 : 0.02), 36, 24)), m, x, y, z)
+    if (lastra || barra) palla.rotation.y = p.gira ?? 0
     scena.add(palla)
     if (!p.forma) posa(maglia(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 8), materiale('ferro'), x, y + 0.33, z))
     const luce = new THREE.PointLight('#ffcd96', 0, p.raggio, 1.6)
-    luce.position.set(x, y - (p.forma === 'faretto' ? 0.06 : 0), z)
+    luce.position.set(x, y - ({ faretto: 0.06, faretti: 0.3 }[p.forma] ?? 0), z)
     if (lastra) luce.position.add(new THREE.Vector3(Math.sin(p.gira ?? 0), 0, Math.cos(p.gira ?? 0)).multiplyScalar(0.07))
-    if (Object.keys(lampade).length < 6) {
+    if (Object.keys(lampade).length < 8) {
       luce.castShadow = true; luce.shadow.autoUpdate = false
       luce.shadow.mapSize.setScalar(alDito ? 384 : 512); luce.shadow.radius = 2.5; luce.shadow.bias = -0.004; luce.shadow.camera.near = 0.12
     }
@@ -206,7 +207,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     if (f) return [id, finestra(f)]
     if (p.tv) return [id, intorno(p.pos, [0.62, 0.36, 0.05], p.muro)]
     if (p.clima) return [id, intorno([0.1, p.pos[1], p.pos[2]], [0.1, 0.16, (p.largo ?? 0.8) / 2], p.muro)]
-    const l = p.lampada ? { piantana: 0.08, faretto: 0.07, applique: 0.13, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
+    const l = p.lampada ? { piantana: 0.08, faretto: 0.07, faretti: 0.3, applique: 0.13, lampadina: 0.23, plafoniera: 0.2 }[p.forma] ?? 0.14 : 0.06
     return [id, intorno(p.pos, [l, l, l], p.muro ?? vicino(p.pos[0], p.pos[2]))]
   })
   const belli = [...pianta.finestre.map(finestra), ...(pianta.mobili ?? []).flatMap((m) => {
