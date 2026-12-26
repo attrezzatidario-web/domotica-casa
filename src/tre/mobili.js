@@ -572,11 +572,11 @@ export const MOBILI = {
     morbida(g, 'laccato:#fbfbfa', 0.05, 0.07, 0.022, 0, -0.035, 0.011, 0.01); morbida(g, 'laccato:#dcdcda', 0.03, 0.03, 0.012, 0, -0.015, 0.024, 0.006)
     return g
   },
-  modem({ colore = '#222326' }) { // scatola scura in piedi, con la spia
+  modem({ colore = '#222326' }) { // scatola scura fissata al muro, con la spia
     const g = new THREE.Group(), m = materiale(`laccato:${colore}`)
-    morbida(g, m, 0.19, 0.016, 0.085, 0, 0, 0.045, 0.006); morbida(g, m, 0.17, 0.21, 0.05, 0, 0.012, 0.045, 0.014)
+    morbida(g, m, 0.17, 0.21, 0.045, 0, 0, 0.023, 0.014)
     const spia = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.006, 0.002), propria('spia-modem', () => ({ color: '#e8f4ff', emissive: '#e8f4ff', emissiveIntensity: 1.2 })))
-    spia.position.set(0, 0.16, 0.0708); g.add(spia)
+    spia.position.set(0, 0.148, 0.0463); g.add(spia)
     return g
   },
   sensore() {
