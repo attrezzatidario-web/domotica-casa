@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { accogli, fuori, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
+import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
 
 const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
 const casaEsempio = () => ({
@@ -72,4 +72,12 @@ test('un interruttore a muro diventa la luce della sua stanza e prende il posto 
   expect(accogli('Presa frigo', casa)).toBe(null)
   expect(descrivi(d('x', 'luce', { on: true, lum: null }))).toBe('Accesa')
   expect(statoStanza({ dispositivi: [d('x', 'luce', { on: true, lum: null })] }, 'soggiorno').chiarore).toBe(1)
+})
+
+test('un sensore trovato propone il suo posto nel 3D, se e\' chiaro quale', () => {
+  const s = (id, nome, piu) => ({ ...d(id, 'sensore', { aperto: null }), nome, punto: id, ...piu })
+  const casa = { dispositivi: [s('sn1', "Porta d'ingresso"), s('sn2', 'Portafinestra soggiorno'), s('sn3', 'Finestra bagno', { ewelink: { id: 'x' } }), { ...d('tp', 'tapparella', { pos: 0 }), nome: 'Tapparelle', punto: 'tp' }] }
+  expect(postiLiberi({ nome: 'Sensore ingresso', tipo: 'sensore' }, casa).scelto).toBe('sn1')
+  expect(postiLiberi({ nome: 'SNZB-04PR2', tipo: 'sensore' }, casa)).toMatchObject({ scelto: '', liberi: [{ id: 'sn1' }, { id: 'sn2' }] })
+  expect(postiLiberi({ nome: 'x', tipo: 'tapparella' }, casa).scelto).toBe('tp')
 })

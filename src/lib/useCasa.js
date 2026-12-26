@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applica, comandiScenario, TIPI } from './casa.js'
-import { collegato, invia as manda, statiVeri } from './ponte.js'
+import { collegato, ferma as fermaVera, invia as manda, statiVeri } from './ponte.js'
 import { server } from './server.js'
 import { creaSincronia } from './sincronia.js'
 
@@ -96,6 +96,16 @@ export function useCasa() {
     }
   }, [mostra])
 
+  const ferma = async (x) => {
+    comandato.current = Date.now()
+    try {
+      await fermaVera(x)
+      await new Promise((r) => setTimeout(r, 2500))
+      const c = await statiVeri(ultima.current.dispositivi)
+      if (c.length) setCasa((y) => applica(y, c))
+    } catch (e) { mostra({ testo: `Comando non riuscito. ${e.message}` }) }
+  }
+
   const scenario = (s) => {
     const comandi = comandiScenario(casa, s)
     if (!comandi.length) return mostra({ testo: `${s.nome}: era già tutto a posto` })
@@ -121,7 +131,7 @@ export function useCasa() {
 
   const miei = casa?.dispositivi.filter((x) => x.tipo !== 'tv') ?? [], veri = miei.filter(collegato).length
   return {
-    casa, accesso, avviso, mostra, carica, comanda: (id, patch) => invia([{ id, patch }]), invia, scenario,
+    casa, accesso, avviso, mostra, carica, comanda: (id, patch) => invia([{ id, patch }]), ferma, invia, scenario,
     nota: !casa || veri === miei.length ? null : veri ? 'Alcuni dispositivi sono ancora simulati' : 'Comandi simulati, non ancora collegati',
     salvaDispositivo, eliminaDispositivo, salvaStanza, eliminaStanza,
   }

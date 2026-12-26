@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
-import { caso, ewelink, type Chiavi } from './ewelink.ts'
+import { caso, ewelink, TAPPARELLE, type Chiavi } from './ewelink.ts'
 
 const APP = 'https://attrezzatidario-web.github.io'
 const PAGINA = APP + '/domotica-casa/'
@@ -50,9 +50,18 @@ Deno.serve(async (req) => {
       await db.from('ewelink').update({ stato, stato_scade: new Date(Date.now() + 6e5).toISOString() }).eq('id', 1)
       return rispondi({ url: await e.paginaAccesso(stato) })
     }
-    if (r.azione === 'dispositivi') return rispondi({ dispositivi: await e.dispositivi(await chiavi()) })
+    if (r.azione === 'dispositivi') {
+      const dispositivi = await e.dispositivi(await chiavi())
+      if (r.cerca) console.log('trovati', JSON.stringify(dispositivi.map((d: any) => [d.uiid, d.modello, d.online, d.canali.map((c: any) => Object.keys(c).at(-1))]))) // solo tipi, niente nomi
+      return rispondi({ dispositivi })
+    }
+    const tapparella = typeof r.canale === 'string' && Object.hasOwn(TAPPARELLE, r.canale)
+    if (r.azione === 'comando' && typeof r.id === 'string' && tapparella && (r.pos === 'ferma' || (Number.isInteger(r.pos) && r.pos >= 0 && r.pos <= 100))) {
+      await e.comando(await chiavi(), r.id, r.canale, { pos: r.pos })
+      return rispondi({ ok: true })
+    }
     if (r.azione === 'comando' && typeof r.id === 'string' && typeof r.on === 'boolean' && (r.canale === null || Number.isInteger(r.canale))) {
-      await e.comando(await chiavi(), r.id, r.canale, r.on)
+      await e.comando(await chiavi(), r.id, r.canale, { on: r.on })
       return rispondi({ ok: true })
     }
     return rispondi({ errore: 'Richiesta non valida' }, 400)

@@ -23,6 +23,7 @@ export async function invia(comandi, dispositivi) {
       const { on, target, modo } = { ...x.stato, ...patch }
       return [conCalma(id, () => hon({ azione: 'comando', id: x.hon.id, on, ...(on && { target, modo }) }), 700).catch((e) => { throw Object.assign(e, { id }) })]
     }
+    if (patch.pos !== undefined) return [conCalma(id, () => SERVIZI[s]({ azione: 'comando', id: x[s].id, canale: x[s].canale, pos: patch.pos })).catch((e) => { throw Object.assign(e, { id }) })]
     const { on, lum } = patch
     const regola = s === 'tuya' && lum !== undefined && lum !== x.stato.lum
     if (on === undefined && !regola) return []
@@ -32,6 +33,9 @@ export async function invia(comandi, dispositivi) {
   const falliti = (await Promise.allSettled(giri)).filter((r) => r.status === 'rejected').map((r) => r.reason)
   return { falliti: falliti.map((e) => e.id), errore: falliti[0]?.message }
 }
+
+// ferma la tapparella dov'e': la posizione vera arriva con la lettura dopo
+export const ferma = (x) => ewelink({ azione: 'comando', id: x.ewelink.id, canale: x.ewelink.canale, pos: 'ferma' })
 
 export async function statiVeri(dispositivi) {
   const usati = Object.keys(SERVIZI).filter((s) => dispositivi.some((x) => x[s]))
@@ -51,6 +55,7 @@ export async function statiVeri(dispositivi) {
       const aperto = v.online === false ? null : k.aperto
       return aperto === x.stato.aperto ? [] : [{ id: x.id, patch: { aperto } }]
     }
+    if (k.pos !== undefined) return k.pos === x.stato.pos ? [] : [{ id: x.id, patch: { pos: k.pos } }]
     if (k.on !== x.stato.on) patch.on = k.on
     if (k.lum !== undefined && k.lum !== x.stato.lum) patch.lum = k.lum
     return Object.keys(patch).length ? [{ id: x.id, patch }] : []

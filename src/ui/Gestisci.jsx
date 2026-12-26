@@ -51,10 +51,23 @@ const Salva = () => <button className="btn primary dc-largo">Salva</button>
 const Campo = ({ nome, children }) => <label className="fld"><small>{nome}</small>{children}</label>
 
 export function FormDispositivo({ x, casa, salva, elimina }) {
-  const [v, setV] = useState(x)
+  const { posti, ...solo } = x
+  const messo = (id) => { const p = posti?.liberi.find((q) => q.id === id); return p && { id, nome: p.nome, stanza: p.stanza, punto: p.punto, pref: p.pref } }
+  const [posto, setPosto] = useState(posti?.scelto ?? '')
+  const [v, setV] = useState({ ...solo, ...messo(posto) })
+  const metti = (e) => { setPosto(e.target.value); setV({ ...solo, ...messo(e.target.value) }) }
   const su = (k) => (e) => setV({ ...v, [k]: e.target.value })
   return (
     <form onSubmit={(e) => { e.preventDefault(); const nome = v.nome.trim(); if (nome) salva({ ...v, nome }) }}>
+      {posti?.liberi.length > 0 && (
+        <Campo nome={`Qual è "${x.nome}"?`}>
+          <select required value={posto} onChange={metti}>
+            <option value="" disabled>Scegli…</option>
+            {posti.liberi.map((p) => <option key={p.id} value={p.id}>{p.nome} ({casa.stanze.find((s) => s.id === p.stanza)?.nome})</option>)}
+            <option value="nuovo">Nessuno di questi</option>
+          </select>
+        </Campo>
+      )}
       <Campo nome="Nome"><input required maxLength={30} value={v.nome} onChange={su('nome')} /></Campo>
       <Campo nome="Tipo"><select value={v.tipo} onChange={su('tipo')}>{Object.entries(TIPI).map(([k, t]) => <option key={k} value={k}>{t.nome}</option>)}</select></Campo>
       <Campo nome="Stanza"><select value={v.stanza} onChange={su('stanza')}>{casa.stanze.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>

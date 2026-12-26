@@ -15,7 +15,7 @@ const Scelte = ({ voci, scelta, cambia }) => (
   </div>
 )
 
-export default function Regola({ x, comanda }) {
+export default function Regola({ x, comanda, ferma }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
   if (tipo === 'sensore')
@@ -41,6 +41,7 @@ export default function Regola({ x, comanda }) {
     return (
       <div className="dc-pila">
         <Scelte voci={[[0, 'Chiusa'], [50, 'Metà'], [100, 'Aperta']]} scelta={stato.pos} cambia={(pos) => manda({ pos })} />
+        {x.ewelink && <button className="btn dc-largo" onClick={() => ferma(x)}>Ferma</button>}
         <Cursore etichetta="Apertura" valore={stato.pos} cambia={(pos) => manda({ pos })} />
       </div>
     )

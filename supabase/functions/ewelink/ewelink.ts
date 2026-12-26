@@ -13,6 +13,29 @@ export async function firma(messaggio: string, segreto: string) {
 }
 export const caso = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijklmnopqrstuvwxyz012345'[b & 31]).join('')
 
+// Tapparelle: ogni famiglia ha i suoi nomi. Per noi 0 = chiusa e 100 = aperta; il nome della voce fa da canale.
+type Pos = number | 'ferma'
+const scegli = (p: Pos, chiudi: unknown, apri: unknown, ferma: unknown, meta: (n: number) => unknown) => (p === 'ferma' ? ferma : p === 0 ? chiudi : p === 100 ? apri : meta(p))
+export const TAPPARELLE: Record<string, { pos: (v: number) => number; comando: (p: Pos) => unknown }> = {
+  setclose: { pos: (v) => 100 - v, comando: (p) => scegli(p, { switch: 'off' }, { switch: 'on' }, { switch: 'pause' }, (n) => ({ setclose: 100 - n })) },
+  curPercent: { pos: (v) => 100 - v, comando: (p) => scegli(p, { curtainAction: 'close' }, { curtainAction: 'open' }, { curtainAction: 'pause' }, (n) => ({ openPercent: 100 - n })) },
+  percentageControl: { pos: (v) => 100 - v, comando: (p) => scegli(p, { electromotor: 2 }, { electromotor: 0 }, { electromotor: 1 }, (n) => ({ percentageControl: 100 - n })) },
+  currLocation: { pos: (v) => v, comando: (p) => scegli(p, { motorTurn: 2 }, { motorTurn: 1 }, { motorTurn: 0 }, (n) => ({ location: n })) },
+}
+const UNO = new Set([77, 78, 81, 107, 112, 128, 130, 138, 160, 190, 209, 268, 276, 277]) // dichiarano 4 uscite ma ne hanno una
+
+// deno-lint-ignore no-explicit-any
+function canali(p: any, uiid?: number) {
+  const doppio = 'workMode' in p && 'currLocation' in p // relè doppio: tapparella solo in modalità motore
+  const t = Object.keys(TAPPARELLE).find((n) => typeof p[n] === 'number' && (n !== 'currLocation' || !doppio || p.workMode === 2))
+  if (t) return [{ canale: t, pos: Math.min(100, Math.max(0, Math.round(TAPPARELLE[t].pos(p[t])))) }]
+  if (uiid === 102) return [{ canale: null, aperto: p.switch === 'on' }] // sensore porta Wi-Fi
+  if (typeof p.lock === 'number' && !p.switches && !p.switch) return [{ canale: null, aperto: p.lock === 1 }] // 1 = aperta, 0 = chiusa
+  // deno-lint-ignore no-explicit-any
+  if (p.switches) return p.switches.slice(0, UNO.has(uiid!) ? 1 : undefined).map((s: any) => ({ canale: s.outlet, on: s.switch === 'on' }))
+  return p.switch ? [{ canale: null, on: p.switch === 'on' }] : []
+}
+
 export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
   async function chiama(regione: string, metodo: string, via: string, corpo: unknown, auth: string) {
     if (!DOMINI[regione]) throw new Error('Regione eWeLink sconosciuta')
@@ -46,15 +69,15 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
     },
     async dispositivi(k: Chiavi) {
       const d = await chiama(k.regione, 'GET', '/v2/device/thing?num=0', undefined, 'Bearer ' + k.at)
-      return (d.thingList ?? []).filter((t: any) => t.itemType === 1 || t.itemType === 2).map(({ itemData: x }: any) => ({
-        id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, online: x.online,
-        // sensori porta/finestra: lock 1 = aperta, 0 = chiusa
-        canali: typeof x.params?.lock === 'number' && !x.params.switches && !x.params.switch ? [{ canale: null, aperto: x.params.lock === 1 }] : x.params?.switches?.map((s: any) => ({ canale: s.outlet, on: s.switch === 'on' })) ?? (x.params?.switch ? [{ canale: null, on: x.params.switch === 'on' }] : []),
+      const cose = (d.thingList ?? []).filter((t: any) => t.itemType === 1 || t.itemType === 2)
+      return cose.map(({ itemData: x }: any) => ({
+        id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, uiid: x.extra?.uiid, online: x.online,
+        canali: canali(x.params ?? {}, x.extra?.uiid),
       }))
     },
-    comando: (k: Chiavi, id: string, canale: number | null, on: boolean) =>
+    comando: (k: Chiavi, id: string, canale: number | string | null, r: { on?: boolean; pos?: number | 'ferma' }) =>
       chiama(k.regione, 'POST', '/v2/device/thing/status', {
-        type: 1, id, params: canale === null ? { switch: on ? 'on' : 'off' } : { switches: [{ outlet: canale, switch: on ? 'on' : 'off' }] },
+        type: 1, id, params: typeof canale === 'string' ? TAPPARELLE[canale].comando(r.pos!) : canale === null ? { switch: r.on ? 'on' : 'off' } : { switches: [{ outlet: canale, switch: r.on ? 'on' : 'off' }] },
       }, 'Bearer ' + k.at),
   }
 }

@@ -14,8 +14,8 @@ const k = { regione: 'eu', at: 'T', rt: 'R', at_scade: '' }
 
 test('comando a un canale e a un interruttore semplice', async () => {
   const { e, viste } = finta({ error: 0, data: {} })
-  await e.comando(k, 'd1', 1, true)
-  await e.comando(k, 'd2', null, false)
+  await e.comando(k, 'd1', 1, { on: true })
+  await e.comando(k, 'd2', null, { on: false })
   expect(viste[0].url).toBe('https://eu-apia.coolkit.cc/v2/device/thing/status')
   expect(viste[0].headers.Authorization).toBe('Bearer T')
   expect(JSON.parse(viste[0].body)).toEqual({ type: 1, id: 'd1', params: { switches: [{ outlet: 1, switch: 'on' }] } })
@@ -39,4 +39,19 @@ test('i sensori porta dicono aperto o chiuso e non sono interruttori', async () 
   const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
   const { e } = finta({ error: 0, data: { thingList: [s('a', { lock: 1, battery: 90 }), s('b', { lock: 0 }), s('c', { lock: 0, switch: 'on' })] } })
   expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, aperto: true }], [{ canale: null, aperto: false }], [{ canale: null, on: true }]])
+})
+
+test('tapparelle: 0 chiusa e 100 aperta per ogni famiglia', async () => {
+  const s = (id, params, uiid) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params, extra: { uiid } } })
+  const { e, viste } = finta({ error: 0, data: { thingList: [
+    s('a', { switch: 'on', setclose: 100 }), s('b', { curPercent: 30, curtainAction: 'open' }), s('c', { workMode: 2, currLocation: 70, motorTurn: 0, switches: [{ outlet: 0, switch: 'off' }] }),
+    s('d', { workMode: 1, currLocation: 0, switches: [{ outlet: 0, switch: 'on' }, { outlet: 1, switch: 'off' }] }), s('e', { switches: [0, 1, 2, 3].map((outlet) => ({ outlet, switch: 'off' })) }, 138), s('f', { switch: 'on' }, 102),
+  ] } })
+  expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([
+    [{ canale: 'setclose', pos: 0 }], [{ canale: 'curPercent', pos: 70 }], [{ canale: 'currLocation', pos: 70 }],
+    [{ canale: 0, on: true }, { canale: 1, on: false }], [{ canale: 0, on: false }], [{ canale: null, aperto: true }],
+  ])
+  viste.length = 0
+  for (const [c, pos] of [['setclose', 0], ['setclose', 'ferma'], ['curPercent', 40], ['curPercent', 100], ['currLocation', 40], ['percentageControl', 0]]) await e.comando(k, 'x', c, { pos })
+  expect(viste.map((v) => JSON.parse(v.body).params)).toEqual([{ switch: 'off' }, { switch: 'pause' }, { openPercent: 60 }, { curtainAction: 'open' }, { location: 40 }, { electromotor: 2 }])
 })

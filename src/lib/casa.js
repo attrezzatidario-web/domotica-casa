@@ -70,6 +70,14 @@ export function accogli(nome, casa) {
   return { tipo: 'luce', ...(stanza && { stanza }), pref: true, ...(posto && { id: posto.id, nome: posto.nome, punto: posto.punto, pref: posto.pref }) }
 }
 
+// Un dispositivo appena trovato puo' prendere il posto di uno gia' disegnato in casa: ecco quali, il piu' probabile per primo.
+const PAROLE = [[/ingress|entrat|blindat/i, /ingress/i], [/camera|letto/i, /camera|letto/i], [/bagno/i, /bagno/i], [/salott|soggiorn|sala|cucina/i, /soggiorn/i]]
+export function postiLiberi({ nome, tipo }, casa) {
+  const liberi = casa.dispositivi.filter((x) => x.tipo === tipo && x.punto && !x.tuya && !x.ewelink && !x.hon)
+  const r = PAROLE.find(([a]) => a.test(nome))?.[1], certo = liberi.filter((x) => r?.test(x.nome))
+  return { liberi, scelto: certo.length === 1 ? certo[0].id : tipo === 'tapparella' && liberi.length === 1 ? liberi[0].id : '' }
+}
+
 export function riepilogo({ dispositivi }) {
   const n = (tipo) => dispositivi.filter((x) => x.tipo === tipo && attivo(x)).length
   const luci = n('luce')

@@ -200,7 +200,7 @@ function Dentro({ c }) {
         )}
       </div>
 
-      {x && <Finestra titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} comanda={c.comanda} /></Finestra>}
+      {x && <Finestra titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} comanda={c.comanda} ferma={c.ferma} /></Finestra>}
       {form?.dispositivo && (
         <Finestra titolo={form.dispositivo.id ? form.dispositivo.nome : 'Nuovo dispositivo'} chiudi={() => setForm(null)}>
           <FormDispositivo x={form.dispositivo} casa={casa} salva={fatto(c.salvaDispositivo)} elimina={fatto(c.eliminaDispositivo)} />
