@@ -2,9 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { applica, comandiScenario, TIPI } from './casa.js'
 import { collegato, invia as manda, statiVeri } from './ponte.js'
 import { server } from './server.js'
+import { creaSincronia } from './sincronia.js'
 
 const CHIAVE = 'domotica-casa-3'
 const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+const leggiCasa = async () => {
+  const { data, error } = await server.from('casa').select('dati, aggiornata').eq('id', 1).maybeSingle()
+  return { dati: data?.dati, versione: data?.aggiornata, error }
+}
 const memoria = {
   leggi() { try { const c = JSON.parse(localStorage.getItem(CHIAVE)); return c?.versione === 3 ? c : null } catch { return null } },
   scrivi(c) { try { c ? localStorage.setItem(CHIAVE, JSON.stringify(c)) : localStorage.removeItem(CHIAVE) } catch { /* memoria non disponibile */ } },
@@ -15,23 +20,31 @@ export function useCasa() {
   const [accesso, setAccesso] = useState('attesa')
   const [casa, setCasa] = useState(null)
   const [avviso, setAvviso] = useState(null)
-  const ultima = useRef(null), salvata = useRef(''), orologio = useRef(), attesa = useRef(), comandato = useRef(0)
+  const ultima = useRef(null), sinc = useRef(null), orologio = useRef(), attesa = useRef(), comandato = useRef(0)
   ultima.current = casa
+  sinc.current ??= creaSincronia({
+    leggi: async () => { const r = await leggiCasa(); return r.error || !r.dati ? null : r },
+    scrivi: async (dati, nuova, conosciuta) => {
+      const { data, error } = await server.from('casa').update({ dati, aggiornata: nuova }).eq('id', 1).eq('aggiornata', conosciuta).select('aggiornata')
+      if (error) throw error
+      return data[0]?.aggiornata ?? null
+    },
+    attuale: () => ultima.current, imposta: setCasa,
+  })
 
   const mostra = useCallback((a) => {
     clearTimeout(orologio.current)
     setAvviso(a)
     orologio.current = setTimeout(() => setAvviso(null), 6000)
   }, [])
-  const ricevi = useCallback((dati) => { salvata.current = JSON.stringify(dati); setCasa(dati); memoria.scrivi(dati) }, [])
 
   const carica = useCallback(async () => {
-    const { data, error } = await server.from('casa').select('dati').eq('id', 1).maybeSingle()
-    if (error) { const c = memoria.leggi(); if (c) { salvata.current = JSON.stringify(c); setCasa(c); return setAccesso('dentro') } return setAccesso('errore') }
-    if (!data) { memoria.scrivi(null); return setAccesso('estraneo') }
-    ricevi(data.dati)
+    const { dati, versione, error } = await leggiCasa()
+    if (error) { const c = memoria.leggi(); if (c) { sinc.current.parti(c); setCasa(c); return setAccesso('dentro') } return setAccesso('errore') }
+    if (!dati) { memoria.scrivi(null); return setAccesso('estraneo') }
+    sinc.current.parti(dati, versione); setCasa(dati)
     setAccesso('dentro')
-  }, [ricevi])
+  }, [])
 
   useEffect(() => {
     const { data } = server.auth.onAuthStateChange((evento, sessione) => {
@@ -43,24 +56,22 @@ export function useCasa() {
 
   // salva le modifiche per tutti i telefoni di casa
   useEffect(() => {
-    if (!casa || JSON.stringify(casa) === salvata.current) return
+    if (!casa) return
     memoria.scrivi(casa)
+    if (!sinc.current.daSalvare(casa)) return
     clearTimeout(attesa.current)
     attesa.current = setTimeout(async () => {
-      attesa.current = null
-      const testo = JSON.stringify(ultima.current)
-      const { data, error } = await server.from('casa').update({ dati: ultima.current, aggiornata: new Date().toISOString() }).eq('id', 1).select('id')
-      if (error || !data?.length) mostra({ testo: 'Modifica non salvata. Controlla la connessione.' })
-      else salvata.current = testo
+      if (!(await sinc.current.salva().catch(() => false))) mostra({ testo: 'Modifica non salvata. Controlla la connessione.' })
     }, 700)
   }, [casa, mostra])
 
-  // riceve le modifiche fatte dagli altri telefoni e gli stati veri
+  // riceve le modifiche fatte dagli altri telefoni e gli stati veri; tornando sull'app si rilegge tutto
   useEffect(() => {
     if (accesso !== 'dentro') return
     const canale = server.channel('casa').on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'casa' }, ({ new: n }) => {
-      if (!attesa.current && n?.dati && JSON.stringify(n.dati) !== JSON.stringify(ultima.current)) ricevi(n.dati)
+      if (n?.dati) sinc.current.arriva(n.dati, n.aggiornata)
     }).subscribe()
+    const torna = () => { if (!document.hidden && ultima.current) sinc.current.rileggi().catch(() => {}) }
     const controlla = async () => {
       if (document.hidden || !ultima.current) return
       const inizio = Date.now()
@@ -70,8 +81,9 @@ export function useCasa() {
     controlla()
     const giro = setInterval(controlla, 60000)
     document.addEventListener('visibilitychange', controlla)
-    return () => { server.removeChannel(canale); clearInterval(giro); document.removeEventListener('visibilitychange', controlla) }
-  }, [accesso, ricevi])
+    document.addEventListener('visibilitychange', torna)
+    return () => { server.removeChannel(canale); clearInterval(giro); document.removeEventListener('visibilitychange', controlla); document.removeEventListener('visibilitychange', torna) }
+  }, [accesso])
 
   const invia = useCallback(async (comandi) => {
     const prima = ultima.current.dispositivi
