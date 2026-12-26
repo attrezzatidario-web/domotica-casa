@@ -5,9 +5,9 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import { materiale, stendi } from './materiali.js'
 import { MOBILI, teste4 } from './mobili.js'
 import { disponi } from './segni.js'
-import { buio } from './sole.js'
 import { creaStruttura } from './struttura.js'
 
+const BAGLIORE = 1.5 // quanto si vede una lampada accesa sopra la luce del giorno
 const BASSO = 0.92, INTERNO = 1.15, GIRO = Math.PI * 2, PH = 0.74
 const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches
 const alDito = matchMedia('(pointer: coarse)').matches
@@ -40,19 +40,6 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   for (const l of [sole, cielo]) { l.target.position.set(W / 2, 0, D / 2); scena.add(l, l.target) }
   cielo.position.set(W / 2, 16, D / 2)
   scena.add(ambiente)
-
-  // di sera il giorno si spegne e resta un chiaro di luna: a illuminare sono le lampade accese
-  let notte = 0
-  const misto = (a, b) => a + (b - a) * notte, tinta = (c, a, b) => c.set(a).lerp(new THREE.Color(b), notte)
-  const cala = () => {
-    notte = buio()
-    ambiente.intensity = misto(1.5, 0.62); tinta(ambiente.color, '#fff8ef', '#9db0e0'); tinta(ambiente.groundColor, '#b39a84', '#34324a')
-    sole.intensity = misto(1.7, 0.26); tinta(sole.color, '#fff1dd', '#a9bcf0')
-    cielo.intensity = misto(0.8, 0.2); tinta(cielo.color, '#fff9f1', '#8d9fd6')
-    scena.environmentIntensity = misto(0.1, 0.04)
-    renderer.toneMappingExposure = misto(0.95, 1.05)
-  }
-  cala()
 
   const struttura = creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
   const { gruppi, pavimenti, tapparelle } = struttura
@@ -131,7 +118,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     if (lastra || barra) palla.rotation.y = p.gira ?? 0
     scena.add(palla)
     if (!p.forma) posa(maglia(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 8), materiale('ferro'), x, y + 0.33, z))
-    const luce = new THREE.PointLight('#ffcd96', 0, p.raggio, 1.6)
+    const luce = new THREE.PointLight('#ffb45e', 0, p.raggio, 1.6)
     luce.position.set(x, y - ({ faretto: 0.06, faretti: 0.3 }[p.forma] ?? 0), z)
     if (lastra) luce.position.add(new THREE.Vector3(Math.sin(p.gira ?? 0), 0, Math.cos(p.gira ?? 0)).multiplyScalar(0.07))
     if (Object.keys(lampade).length < 8) {
@@ -289,7 +276,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
       if (dentro && davanti(g)) h = Math.min(h, 0.42)
       if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa() }
     }
-    for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * misto(0.8, 1.9) }
+    for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * BAGLIORE }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
 
     for (const t of Object.values(climi)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.6) || muove; t.posa() }
@@ -333,13 +320,6 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     avvia()
   })
   misura.observe(tela)
-  const orologio = setInterval(() => {
-    const prima = notte
-    cala()
-    if (Math.abs(notte - prima) < 0.01) return
-    for (const l of Object.values(lampade)) l.luce.intensity = l.v * l.forza * misto(0.8, 1.9)
-    avvia()
-  }, 60000)
   const occhio = new IntersectionObserver(([e]) => { inVista = e.isIntersecting; if (inVista) avvia() })
   occhio.observe(tela)
 
@@ -420,7 +400,6 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     },
     distruggi() {
       vivo = false
-      clearInterval(orologio)
       cancelAnimationFrame(raf)
       misura.disconnect(); occhio.disconnect()
       for (const [n, f] of eventi) tela.removeEventListener(n, f)
