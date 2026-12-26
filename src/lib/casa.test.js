@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fuori, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
+import { accogli, fuori, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza } from './casa.js'
 
 const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
 const casaEsempio = () => ({
@@ -62,4 +62,14 @@ test('la TV apre la sua app, non finge uno stato e gli scenari la lasciano stare
   expect(comandabile(tv)).toBe(false)
   expect(descrivi(tv)).toBe('Da SmartThings')
   for (const s of SCENARI) expect(comandiScenario(casa, s)).toEqual([])
+})
+
+test('un interruttore a muro diventa la luce della sua stanza e prende il posto pronto nel 3D', () => {
+  const casa = { stanze: [{ id: 'soggiorno', nome: 'Soggiorno' }, { id: 'camera', nome: 'Camera' }], dispositivi: [{ ...d('lm', 'luce', { on: false, lum: 45 }, 'camera'), app: 'Da collegare', punto: 'p', pref: true }] }
+  expect(accogli('Luce Camera', casa)).toMatchObject({ id: 'lm', punto: 'p', tipo: 'luce', stanza: 'camera' })
+  const salotto = accogli('Interruttore Salotto', casa)
+  expect(salotto).toMatchObject({ tipo: 'luce', stanza: 'soggiorno' }); expect(salotto.id).toBe(undefined)
+  expect(accogli('Presa frigo', casa)).toBe(null)
+  expect(descrivi(d('x', 'luce', { on: true, lum: null }))).toBe('Accesa')
+  expect(statoStanza({ dispositivi: [d('x', 'luce', { on: true, lum: null })] }, 'soggiorno').chiarore).toBe(1)
 })

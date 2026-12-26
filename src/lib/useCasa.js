@@ -99,7 +99,7 @@ export function useCasa() {
     setCasa((c) => ({
       ...c,
       dispositivi: x.id
-        ? c.dispositivi.map((y) => (y.id === x.id ? { ...y, ...x, stato: y.tipo === x.tipo ? y.stato : { ...TIPI[x.tipo].stato } } : y))
+        ? c.dispositivi.map((y) => (y.id === x.id ? { ...y, ...x, stato: x.stato && !collegato(y) && collegato(x) ? x.stato : y.tipo === x.tipo ? y.stato : { ...TIPI[x.tipo].stato } } : y))
         : [...c.dispositivi, { ...x, id: nuovoId(), stato: { ...TIPI[x.tipo].stato, ...x.stato } }],
     }))
   const eliminaDispositivo = (id) => setCasa((c) => ({ ...c, dispositivi: c.dispositivi.filter((x) => x.id !== id) }))

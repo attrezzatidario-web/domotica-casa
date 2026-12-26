@@ -31,7 +31,7 @@ export function descrivi({ tipo, stato, ewelink, app }) {
   if (tipo === 'elettrodomestico') return stato.fase
   if (tipo === 'clima' && stato.fuori) return 'Non in linea'
   if (!stato.on) return tipo === 'clima' ? 'Spento' : 'Spenta'
-  if (tipo === 'luce') return `${stato.lum}%`
+  if (tipo === 'luce') return stato.lum == null ? 'Accesa' : `${stato.lum}%` // da un interruttore: solo accesa o spenta
   if (tipo === 'clima') return stato.modo === 'Aria' ? 'Solo aria' : `${stato.modo} ${gradi(stato.target)}`
   return 'Accesa'
 }
@@ -59,6 +59,17 @@ export const applica = (casa, comandi) => {
   }
 }
 
+// Un interruttore a muro comanda una luce: si capisce dal nome. Se nella sua stanza c'e' una luce
+// ancora da collegare ne prende il posto, cosi' resta anche nel 3D.
+const STANZE = [[/camera|letto/i, 'camera'], [/bagno/i, 'bagno'], [/salott|soggiorn|sala/i, 'soggiorno']]
+export function accogli(nome, casa) {
+  const cerca = STANZE.find(([r]) => r.test(nome))?.[1]
+  if (!cerca && !/luc|lamp|interrutt|switch/i.test(nome)) return null
+  const stanza = casa.stanze.find((s) => s.id === cerca || s.nome.toLowerCase() === cerca)?.id
+  const posto = stanza && casa.dispositivi.find((x) => x.tipo === 'luce' && x.app === 'Da collegare' && x.stanza === stanza && !x.tuya && !x.ewelink)
+  return { tipo: 'luce', ...(stanza && { stanza }), pref: true, ...(posto && { id: posto.id, nome: posto.nome, punto: posto.punto, pref: posto.pref }) }
+}
+
 export function riepilogo({ dispositivi }) {
   const n = (tipo) => dispositivi.filter((x) => x.tipo === tipo && attivo(x)).length
   const luci = n('luce')
@@ -81,7 +92,7 @@ export function statoStanza(casa, id) {
     suoi,
     luci,
     accese: luci.filter(attivo).length,
-    chiarore: Math.max(0, ...luci.filter(attivo).map((x) => x.stato.lum)) / 100,
+    chiarore: Math.max(0, ...luci.filter(attivo).map((x) => x.stato.lum ?? 100)) / 100,
     apertura: tapparelle.length ? tapparelle.reduce((s, x) => s + x.stato.pos, 0) / tapparelle.length : null,
     temp,
   }

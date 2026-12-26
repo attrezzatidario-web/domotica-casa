@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { accogli } from '../lib/casa.js'
 import { ewelink, hon, tuya } from '../lib/server.js'
 import { Sez } from './Base.jsx'
 
@@ -23,6 +24,11 @@ export default function Collega({ marca, casa, aggiungi }) {
   const gia = (v) => casa.dispositivi.some((x) => x[marca]?.id === v.id && x[marca].canale === v.canale)
   // un condizionatore trovato prende il posto gia' pronto nel 3D
   const posto = (v) => { const [id, p] = Object.entries(casa.pianta?.punti ?? {}).find(([id, p]) => v.clima && p.clima && !casa.dispositivi.some((x) => x.punto === id)) ?? []; return id && { punto: id, stanza: p.stanza } }
+  const scheda = (v) => {
+    const base = { nome: v.nome.slice(0, 30), tipo: v.clima ? 'clima' : v.aperto !== undefined ? 'sensore' : v.tipo ?? 'luce', stanza: casa.stanze[0]?.id, app, pref: false, stato: v.clima ? v.clima : v.aperto !== undefined ? { aperto: v.online ? v.aperto : null } : { on: v.on, ...(v.lum && { lum: v.lum }) }, [marca]: { id: v.id, canale: v.canale }, ...posto(v) }
+    const luce = marca === 'tuya' && v.tipo === 'presa' && accogli(v.nome, casa)
+    return luce ? { ...base, stato: { on: v.on, lum: null }, ...luce } : base
+  }
   return (
     <Sez className="card">
       <div className="card-h"><h3>{titolo}</h3><span className="muted small">{sotto}</span></div>
@@ -34,7 +40,7 @@ export default function Collega({ marca, casa, aggiungi }) {
       {voci && (voci.length ? (
         <div className="dc-voci">
           {voci.map((v) => (
-            <button key={v.id + v.canale} className="row" disabled={gia(v)} onClick={() => aggiungi({ nome: v.nome.slice(0, 30), tipo: v.clima ? 'clima' : v.aperto !== undefined ? 'sensore' : v.tipo ?? 'luce', stanza: casa.stanze[0]?.id, app, pref: false, stato: v.clima ? v.clima : v.aperto !== undefined ? { aperto: v.online ? v.aperto : null } : { on: v.on, ...(v.lum && { lum: v.lum }) }, [marca]: { id: v.id, canale: v.canale }, ...posto(v) })}>
+            <button key={v.id + v.canale} className="row" disabled={gia(v)} onClick={() => aggiungi(scheda(v))}>
               <i /><b>{v.nome}</b><span className={`chip ${v.online ? 'ok' : ''}`}>{gia(v) ? 'Aggiunto' : v.online ? 'Aggiungi' : 'Non in linea'}</span>
             </button>
           ))}

@@ -367,7 +367,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     libera: (si) => { libera = si },
     aggiorna(dispositivi, visibili = dispositivi.map((d) => d.punto)) {
       usati = new Set(visibili)
-      for (const [id, l] of Object.entries(lampade)) { const x = dispositivi.find((d) => d.punto === id); l.a = x?.stato.on ? 0.25 + (x.stato.lum / 100) * 0.75 : 0 }
+      for (const [id, l] of Object.entries(lampade)) { const x = dispositivi.find((d) => d.punto === id); l.a = x?.stato.on ? 0.25 + ((x.stato.lum ?? 100) / 100) * 0.75 : 0 }
       for (const [id, t] of Object.entries(tapparelle)) { const x = dispositivi.find((d) => d.punto === id); t.a = x ? x.stato.pos / 100 : 1 }
       for (const [id, t] of Object.entries(climi)) {
         const k = dispositivi.find((d) => d.punto === id)?.stato, tinta = k?.modo === 'Freddo' ? '#6fc3ff' : k?.modo === 'Auto' ? '#6fe0c8' : '#ff9a55'

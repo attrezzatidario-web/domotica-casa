@@ -35,7 +35,7 @@ export default function Regola({ x, comanda }) {
   const acceso = <Scelte voci={tipo === 'clima' ? [[false, 'Spento'], [true, 'Acceso']] : [[false, 'Spenta'], [true, 'Accesa']]} scelta={stato.on} cambia={(on) => manda({ on })} />
 
   if (tipo === 'luce')
-    return <div className="dc-pila">{acceso}<Cursore etichetta="Luminosità" min={1} valore={stato.lum} cambia={(lum) => manda({ lum, on: true })} /></div>
+    return <div className="dc-pila">{acceso}{stato.lum != null && <Cursore etichetta="Luminosità" min={1} valore={stato.lum} cambia={(lum) => manda({ lum, on: true })} />}</div>
 
   if (tipo === 'tapparella')
     return (
