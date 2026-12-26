@@ -77,4 +77,6 @@ test('sirena: legge le impostazioni e non la fa mai suonare', async () => {
   viste.length = 0
   await e.sirena(k, 's', { ...impostazioni, test: true })
   expect(JSON.parse(viste[0].body).params).toEqual({ alarmSetting })
+  await e.sirena(k, 's', impostazioni, true)
+  expect(JSON.parse(viste[1].body).params.alarmSetting.test).toBe(true)
 })

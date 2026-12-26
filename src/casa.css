@@ -281,3 +281,4 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .levetta:checked { background: #34c759; }
 .levetta:checked::after { transform: translateX(20px); }
 .vuoto.centro { text-align: center; }
+.btn.pieno.rosso { background: #d70015; color: #fff; }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { descrivi, gradi } from '../lib/casa.js'
 import { Batteria, Fuori } from './Dispositivo.jsx'
@@ -57,7 +57,32 @@ const MELODIE = ['Sirena classica', 'Sirena fissa', 'Sirena crescente', 'Sirena 
 const VOLUMI = ['Basso', 'Medio', 'Alto', 'Massimo']
 const numeri = (n) => Array.from({ length: n }, (_, i) => i)
 
-function Sirena({ x, manda }) {
+// Il primo tocco chiede conferma: e' una sirena vera. Dopo, lo stesso tasto serve a fermarla.
+function Prova({ x, prova }) {
+  const [passo, setPasso] = useState('fermo') // fermo, conferma, suona
+  const { durata, volume } = x.stato.impostazioni
+  useEffect(() => {
+    if (passo === 'fermo') return
+    const t = setTimeout(() => setPasso('fermo'), passo === 'suona' ? durata * 1000 : 5000)
+    return () => clearTimeout(t)
+  }, [passo, durata])
+  const tocca = async () => {
+    if (passo === 'fermo') return setPasso('conferma')
+    if (passo === 'conferma') { setPasso('suona'); if (!(await prova(x, true))) setPasso('fermo'); return }
+    if (await prova(x, false)) setPasso('fermo')
+  }
+  const quanto = durata < 60 ? `${durata} s` : `${Math.floor(durata / 60)} min${durata % 60 ? ` ${durata % 60} s` : ''}`
+  return (
+    <div className="pila">
+      <button className={`btn pieno ${passo === 'fermo' ? '' : 'rosso'}`} disabled={x.stato.fuori} onClick={tocca}>
+        {passo === 'fermo' ? 'Prova sirena' : passo === 'conferma' ? 'Tocca ancora per farla suonare' : 'Ferma'}
+      </button>
+      <p className="vuoto centro" aria-live="polite">Suona per {quanto}, volume {VOLUMI[volume]?.toLowerCase()}</p>
+    </div>
+  )
+}
+
+function Sirena({ x, manda, prova }) {
   const { impostazioni: s, corrente, fuori } = x.stato
   const cambia = (cosa) => manda({ impostazioni: { ...s, ...cosa } })
   const durata = (min, sec) => cambia({ durata: Math.min(900, Math.max(1, min * 60 + sec)) })
@@ -85,6 +110,7 @@ function Sirena({ x, manda }) {
           </span></div>
         </fieldset>
       ) : <p className="vuoto">Le impostazioni compaiono dopo la prima lettura da eWeLink.</p>}
+      {s && <Prova x={x} prova={prova} />}
       {corrente !== undefined && <p className="vuoto centro">{corrente ? 'Alimentata dalla presa' : 'Sta andando a batteria'}</p>}
     </div>
   )
@@ -94,7 +120,7 @@ export default function Regola(p) {
   return <><Comandi {...p} />{p.x.stato.batteria != null && <p className="riga-batteria"><Batteria x={p.x} /></p>}</>
 }
 
-function Comandi({ x, comanda, ferma }) {
+function Comandi({ x, comanda, ferma, prova }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
   if (tipo === 'sensore')
@@ -104,7 +130,7 @@ function Comandi({ x, comanda, ferma }) {
         {!x.ewelink && <p className="vuoto">Mostrerà aperta o chiusa quando colleghi Sonoff dalle impostazioni.</p>}
       </div>
     )
-  if (tipo === 'sirena') return <Sirena x={x} manda={manda} />
+  if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>
   if (tipo === 'tv')

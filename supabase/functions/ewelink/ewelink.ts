@@ -30,7 +30,7 @@ function canali(p: any, uiid?: number) {
   const t = Object.keys(TAPPARELLE).find((n) => typeof p[n] === 'number' && (n !== 'currLocation' || !doppio || p.workMode === 2))
   if (t) return [{ canale: t, pos: Math.min(100, Math.max(0, Math.round(TAPPARELLE[t].pos(p[t])))) }]
   if (typeof p.human === 'number') return [{ canale: null, movimento: p.human === 1 }]
-  // sirena: qui si regolano le impostazioni; farla suonare no (test resta sempre false)
+  // sirena: impostazioni e stato; suona solo con la prova chiesta a mano (test: true)
   if ('alarmType' in p && 'startAlarm' in p) {
     const a = p.alarmSetting
     return [{
@@ -90,9 +90,9 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
         ...(typeof x.params?.battery === 'number' && { batteria: Math.min(100, Math.max(0, Math.round(x.params.battery))) }),
       }))
     },
-    sirena: (k: Chiavi, id: string, s: Sirena) =>
+    sirena: (k: Chiavi, id: string, s: Sirena, prova = false) =>
       chiama(k.regione, 'POST', '/v2/device/thing/status', {
-        type: 1, id, params: { alarmSetting: { duration: s.durata, light: s.luce, voice: s.suono, volume: s.volume, alertSound: s.melodia, test: false } },
+        type: 1, id, params: { alarmSetting: { duration: s.durata, light: s.luce, voice: s.suono, volume: s.volume, alertSound: s.melodia, test: prova === true } },
       }, 'Bearer ' + k.at),
     comando: (k: Chiavi, id: string, canale: number | string | null, r: { on?: boolean; pos?: number | 'ferma' }) =>
       chiama(k.regione, 'POST', '/v2/device/thing/status', {

@@ -36,6 +36,9 @@ export async function invia(comandi, dispositivi) {
   return { falliti: falliti.map((e) => e.id), errore: falliti[0]?.message }
 }
 
+// fa suonare la sirena per prova, o prova a zittirla
+export const prova = (x, suona) => ewelink({ azione: 'prova', id: x.ewelink.id, suona, impostazioni: x.stato.impostazioni })
+
 // ferma la tapparella dov'e': la posizione vera arriva con la lettura dopo
 export const ferma = (x) => ewelink({ azione: 'comando', id: x.ewelink.id, canale: x.ewelink.canale, pos: 'ferma' })
 

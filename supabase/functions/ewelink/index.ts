@@ -61,6 +61,11 @@ Deno.serve(async (req) => {
       await e.sirena(await chiavi(), r.id, r.impostazioni)
       return rispondi({ ok: true })
     }
+    // prova a mano: unico caso in cui la sirena suona; con suona false si prova a fermarla
+    if (r.azione === 'prova' && typeof r.id === 'string' && typeof r.suona === 'boolean' && sirenaValida(r.impostazioni)) {
+      await e.sirena(await chiavi(), r.id, r.impostazioni, r.suona)
+      return rispondi({ ok: true })
+    }
     const tapparella = typeof r.canale === 'string' && Object.hasOwn(TAPPARELLE, r.canale)
     if (r.azione === 'comando' && typeof r.id === 'string' && tapparella && (r.pos === 'ferma' || (Number.isInteger(r.pos) && r.pos >= 0 && r.pos <= 100))) {
       await e.comando(await chiavi(), r.id, r.canale, { pos: r.pos })
