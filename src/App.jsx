@@ -56,7 +56,7 @@ function Dentro({ c }) {
 
   return (
     <>
-      <div className={`app ${casa.pianta ? '' : 'senza3d'}`}>
+      <div className={`app ${casa.pianta ? '' : 'senza3d'} ${stanza ? 'instanza' : ''}`}>
         <header className="testata">
           <h1 key={fuoco ?? ''}>{stanza?.nome ?? 'Casa'}</h1>
           <button className="tondo vetro" aria-label="Impostazioni" onClick={() => setGestisci(true)}><Settings className="ico" aria-hidden /></button>

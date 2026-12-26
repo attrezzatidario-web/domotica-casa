@@ -5,6 +5,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import { materiale, stendi } from './materiali.js'
 import { MOBILI, teste4 } from './mobili.js'
 import { disponi } from './segni.js'
+import { buio } from './sole.js'
 import { creaStruttura } from './struttura.js'
 
 const BASSO = 0.92, INTERNO = 1.15, GIRO = Math.PI * 2, PH = 0.74
@@ -39,6 +40,19 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   for (const l of [sole, cielo]) { l.target.position.set(W / 2, 0, D / 2); scena.add(l, l.target) }
   cielo.position.set(W / 2, 16, D / 2)
   scena.add(ambiente)
+
+  // di sera il giorno si spegne e resta un chiaro di luna: a illuminare sono le lampade accese
+  let notte = 0
+  const misto = (a, b) => a + (b - a) * notte, tinta = (c, a, b) => c.set(a).lerp(new THREE.Color(b), notte)
+  const cala = () => {
+    notte = buio()
+    ambiente.intensity = misto(1.5, 0.62); tinta(ambiente.color, '#fff8ef', '#9db0e0'); tinta(ambiente.groundColor, '#b39a84', '#34324a')
+    sole.intensity = misto(1.7, 0.26); tinta(sole.color, '#fff1dd', '#a9bcf0')
+    cielo.intensity = misto(0.8, 0.2); tinta(cielo.color, '#fff9f1', '#8d9fd6')
+    scena.environmentIntensity = misto(0.1, 0.04)
+    renderer.toneMappingExposure = misto(0.95, 1.05)
+  }
+  cala()
 
   const struttura = creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
   const { gruppi, pavimenti, tapparelle } = struttura
@@ -169,16 +183,21 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     return { x: c.x, y: c.y, z: c.z, d }
   }
   const vista = { x: W / 2, y: 0.6, z: D / 2, d: 20, th: 0.62, ph: PH, zoom: 1, px: 0, pz: 0 }, meta = { ...vista }
+  let volo = null
   const rifai = () => Object.assign(meta, adatta(dentro, meta.th, meta.ph))
   const inquadra = (stanza) => {
     const l = LOCALI[stanza]
     dentro = l ? stanza : null
     girata = false
-    meta.ph = l?.ph ?? PH; meta.zoom = 1; meta.px = meta.pz = 0
-    // la casa intera sceglie da sola l'angolo che riempie meglio lo schermo
-    const th = l ? l.th ?? 0.62 : [0.3, 0.45, 0.62, 0.8, 0.95, 1.1].map((t) => [adatta(null, t, PH).d, t]).sort((a, b) => a[0] - b[0])[0][1]
+    // la casa intera sceglie da sola l'angolo che riempie meglio lo schermo: in verticale si mette per il lungo e piu' dall'alto
+    const ritto = alt > larg * 1.05
+    meta.ph = l?.ph ?? (ritto ? 0.56 : PH); meta.zoom = 1; meta.px = meta.pz = 0
+    const angoli = [0, Math.PI / 2, -Math.PI / 2].flatMap((q) => [0.3, 0.45, 0.62].map((t) => t + q))
+    const th = l ? l.th ?? 0.62 : angoli.map((t) => [adatta(null, t, meta.ph).d, t]).sort((a, b) => a[0] - b[0])[0][1]
     meta.th = th + Math.round((meta.th - th) / GIRO) * GIRO
-    rifai(); zoomato(false); avvia()
+    rifai(); zoomato(false)
+    volo = primo || fermo ? null : { da: { ...vista }, t: 0 }
+    avvia()
   }
   const zooma = (z, sx = 0, sy = 0) => { // sx, sy = punto fermo, in pixel dal centro
     const prima = meta.zoom, dopo = stringi(z, 1, 5)
@@ -227,7 +246,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   }
   let posti = new Map(), scivola = false
   const segna = (passo) => {
-    const raggio = innerWidth <= 560 ? 17 : 20, tutti = ingombri.map(([id, q]) => ({ id, r: riquadro(q) })), oggetti = tutti.filter((o) => usati.has(o.id))
+    const raggio = !dentro ? 14 : innerWidth <= 560 ? 18 : 20, tutti = ingombri.map(([id, q]) => ({ id, r: riquadro(q) })), oggetti = tutti.filter((o) => usati.has(o.id))
     const pulsanti = [larg - 64, 0, larg, 64] // il tasto per rimettere al centro
     const nuovi = disponi(oggetti, { larg, alt, raggio, vietati: [...oggetti.map((o) => o.r), pulsanti], deboli: [...tutti.filter((o) => !usati.has(o.id)).map((o) => o.r), ...belli.map(riquadro)], prima: posti })
     scivola = false
@@ -246,19 +265,31 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     }
     posti = nuovi
   }
+  const davanti = (g) => { // il muro sta tra chi guarda e la stanza
+    const p = LOCALI[dentro].pavimenti, x = g.asse === 'x', k = x ? Math.cos(vista.th) : Math.sin(vista.th)
+    const da = Math.min(...p.map((r) => r[x ? 1 : 0])), a = Math.max(...p.map((r) => r[x ? 3 : 2]))
+    return (k > 0.25 && g.pos > a - 0.2) || (k < -0.25 && g.pos + g.sp < da + 0.2)
+  }
   function quadro(ora) {
     raf = 0
     if (!vivo || !inVista || !pronta || larg < 2) return
     const dt = Math.min(0.05, prima ? (ora - prima) / 1000 : 0.016), passo = fermo || primo ? 1 : 1 - Math.exp(-7.5 * dt)
     let muove = primo
-    for (const k of Object.keys(vista)) muove = verso(vista, k, meta[k], passo) || muove
+    if (volo) { // si parte piano, si arriva piano
+      volo.t = Math.min(1, volo.t + dt / 0.9)
+      const t = volo.t, e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
+      for (const k of Object.keys(vista)) vista[k] = volo.da[k] + (meta[k] - volo.da[k]) * e
+      if (t === 1) volo = null
+      muove = true
+    } else for (const k of Object.keys(vista)) muove = verso(vista, k, meta[k], passo) || muove
     for (const g of gruppi) {
       // un muro interno resta basso, ma si alza quando si guarda la stanza di cui e' lo sfondo
       const lato = g.verso ?? (g.mostra?.stanza === dentro ? g.mostra.verso : null)
-      const h = !lato || Math.sin(vista.th) * lato[0] + Math.cos(vista.th) * lato[1] > 0.12 ? g.minimo : H
+      let h = !lato || Math.sin(vista.th) * lato[0] + Math.cos(vista.th) * lato[1] > 0.12 ? g.minimo : H
+      if (dentro && davanti(g)) h = Math.min(h, 0.42)
       if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa() }
     }
-    for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * 0.8 }
+    for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * misto(0.8, 1.9) }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
 
     for (const t of Object.values(climi)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.6) || muove; t.posa() }
@@ -298,10 +329,17 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     camera.aspect = larg / alt
     camera.updateProjectionMatrix()
     if (meta.zoom === 1 && !girata) inquadra(dentro); else rifai()
-    if (!primo) for (const k of ['x', 'y', 'z', 'd']) vista[k] = meta[k]
+    if (!primo && !volo) for (const k of ['x', 'y', 'z', 'd']) vista[k] = meta[k]
     avvia()
   })
   misura.observe(tela)
+  const orologio = setInterval(() => {
+    const prima = notte
+    cala()
+    if (Math.abs(notte - prima) < 0.01) return
+    for (const l of Object.values(lampade)) l.luce.intensity = l.v * l.forza * misto(0.8, 1.9)
+    avvia()
+  }, 60000)
   const occhio = new IntersectionObserver(([e]) => { inVista = e.isIntersecting; if (inVista) avvia() })
   occhio.observe(tela)
 
@@ -311,6 +349,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   const centro = () => { const [a, b] = [...dita.values()], r = tela.getBoundingClientRect(); return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - r.left - larg / 2, y: (a.y + b.y) / 2 - r.top - alt / 2 } }
   const metri = () => (2 * meta.d * tan) / alt / meta.zoom
   const giu = (e) => {
+    volo = null
     dita.set(e.pointerId, { x: e.clientX, y: e.clientY })
     try { tela.setPointerCapture(e.pointerId) } catch { /* gia' rilasciato */ }
     gesto = dita.size === 2 ? { due: centro(), zoom: meta.zoom } : { x: e.clientX, y: e.clientY, th: meta.th, ph: meta.ph, t: e.timeStamp, vel: 0, mosso: dita.size > 1 || !!gesto?.due }
@@ -381,6 +420,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     },
     distruggi() {
       vivo = false
+      clearInterval(orologio)
       cancelAnimationFrame(raf)
       misura.disconnect(); occhio.disconnect()
       for (const [n, f] of eventi) tela.removeEventListener(n, f)

@@ -2,14 +2,14 @@ import { useRef, useState } from 'react'
 
 // Il pannello del telefono: due altezze, si trascina col dito. Su iPad e computer e' una colonna fissa (lo decide il CSS).
 export default function Pannello({ su, setSu, testa, children }) {
-  const rif = useRef(), gesto = useRef(null), trascinato = useRef(false)
+  const rif = useRef(), sonda = useRef(), gesto = useRef(null), trascinato = useRef(false)
   const [muove, setMuove] = useState(false)
   const stretto = () => getComputedStyle(rif.current).getPropertyValue('--trascina').trim() === '1'
 
   const giu = (e) => {
     trascinato.current = false
     if (e.button || !stretto() || (su && !e.target.closest('.pannello-testa'))) return
-    const corsa = rif.current.offsetHeight - parseFloat(getComputedStyle(rif.current).getPropertyValue('--fuori-vista'))
+    const corsa = rif.current.offsetHeight - sonda.current.offsetHeight
     gesto.current = { y: e.clientY, x: e.clientX, parte: su ? 0 : corsa, corsa, ultimo: e.clientY, t: e.timeStamp, v: 0, ora: su ? 0 : corsa }
   }
   const muovi = (e) => {
@@ -34,11 +34,12 @@ export default function Pannello({ su, setSu, testa, children }) {
     if (!g || !trascinato.current) return
     setMuove(false)
     rif.current.style.transform = ''
-    setSu(Math.abs(g.v) > 0.4 ? g.v < 0 : g.ora < g.corsa / 2)
+    setSu(Math.abs(g.v) > 0.4 ? g.v < 0 : g.ora < g.corsa * (su ? 0.35 : 0.65))
   }
   return (
     <aside ref={rif} className={`pannello ${su ? 'aperto' : ''} ${muove ? 'muove' : ''}`} onPointerDown={giu} onPointerMove={muovi} onPointerUp={fine} onPointerCancel={fine}
       onClickCapture={(e) => { if (trascinato.current) { e.preventDefault(); e.stopPropagation(); trascinato.current = false } }}>
+      <i ref={sonda} className="sonda" aria-hidden />
       <div className="pannello-testa">
         <button className="maniglia" aria-label={su ? 'Riduci il pannello' : 'Allarga il pannello'} aria-expanded={su} onClick={() => setSu(!su)}><i /></button>
         {testa}

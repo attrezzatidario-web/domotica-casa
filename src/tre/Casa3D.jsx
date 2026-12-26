@@ -50,7 +50,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   if (stato === 'errore') return <p className="vuoto centro">Il 3D non parte su questo dispositivo. I comandi restano tutti qui sotto.</p>
   return (
     <div className="casa3d">
-      <div className="tela">
+      <div className={`tela ${fuoco ? '' : 'intera'}`}>
         <canvas key={chiave} ref={tela} className={visto ? 'pronta' : ''} role="img" aria-label="Il tuo appartamento in 3D" />
         {!visto && <span className="attesa" role="status" aria-label="Preparo la casa" />}
         {visto && visibili.map((x) => {

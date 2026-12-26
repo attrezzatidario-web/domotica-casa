@@ -244,3 +244,21 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
   .app { --testa: 62px; } .testata { flex-wrap: nowrap; } .testata h1 { flex: none; } .pillole { flex: 1; width: auto; margin: 0; min-width: 0; padding: 2px 0; order: 0; }
 }
 .pillola.vetro { box-shadow: inset 0 0 0 .5px var(--linea); }
+
+/* ---------- la casa protagonista ---------- */
+.sonda { position: absolute; visibility: hidden; pointer-events: none; height: var(--fuori-vista); width: 0; }
+.app { --peek: 106px; }
+.app.instanza { --peek: clamp(236px, 31dvh, 270px); }
+/* nella vista intera le icone sono piccole: l'area da toccare resta di 44 punti */
+.tela.intera .dc-segno button { left: -14px; top: -14px; width: 28px; height: 28px; }
+.tela.intera .dc-segno button::after { inset: -8px; }
+.tela.intera .dc-segno .ico { width: 15px; height: 15px; }
+.tela.intera .dc-segno button.su { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tinta) 30%, transparent), 0 3px 10px rgba(0, 0, 0, .3); }
+.tela.intera .dc-filo { transform: rotate(var(--verso, 0rad)) translateX(14px); }
+@media (orientation: landscape) and (max-height: 520px) { .app, .app.instanza { --peek: 106px; } }
+/* a pannello chiuso, sotto gli scenari non spunta nulla */
+.lista { transition: opacity .25s; }
+.app:not(.instanza) .pannello:not(.aperto):not(.muove) .lista { opacity: 0; }
+@media (min-width: 1000px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 520px) { .app:not(.instanza) .pannello:not(.aperto):not(.muove) .lista { opacity: 1; } }
+/* in stanza la casa sfuma ai bordi invece di finire con un taglio */
+.tela canvas { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
