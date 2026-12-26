@@ -13,3 +13,4 @@ async function chiama(funzione, richiesta) {
 export const ewelink = (r) => chiama('ewelink', r)
 export const tuya = (r) => chiama('tuya', r)
 export const hon = (r) => chiama('hon', r)
+export const motore = (r) => chiama('scene', r)

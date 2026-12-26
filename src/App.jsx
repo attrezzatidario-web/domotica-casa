@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check, DoorOpen, LogOut, Moon, Settings, Sun } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, Sun, Workflow } from 'lucide-react'
 import { attivo, SCENARI } from './lib/casa.js'
 import { useCasa } from './lib/useCasa.js'
 import { Finestra } from './ui/Base.jsx'
@@ -10,6 +10,8 @@ import Pannello from './ui/Pannello.jsx'
 import Gestisci, { FormDispositivo, FormStanza } from './ui/Gestisci.jsx'
 import Accesso from './ui/Accesso.jsx'
 import { server } from './lib/server.js'
+import Scene from './ui/Scene.jsx'
+import { ascolta, faseAllarme, statoMotore } from './lib/scene.js'
 import Casa3D from './tre/Casa3D.jsx'
 import logo from '../public/icona-192.png?inline'
 
@@ -35,6 +37,17 @@ function Dentro({ c }) {
   const [aperto, setAperto] = useState(null)
   const [form, setForm] = useState(null)
   const [gestisci, setGestisci] = useState(false)
+  const [scene, setScene] = useState(false)
+  const [motore, setMotore] = useState(null)
+  const rileggi = useCallback(() => statoMotore().then(setMotore, () => {}), [])
+  useEffect(() => {
+    rileggi()
+    const torna = () => !document.hidden && rileggi()
+    document.addEventListener('visibilitychange', torna)
+    const via = ascolta((d) => setMotore((m) => ({ ...m, ...d })))
+    return () => { via(); document.removeEventListener('visibilitychange', torna) }
+  }, [rileggi])
+  const allarme = faseAllarme(motore?.allarme)
   const [fuoco, setFuoco] = useState(null)
   const [su, setSu] = useState(false)
   const [gruppo, setGruppo] = useState(null)
@@ -59,6 +72,7 @@ function Dentro({ c }) {
       <div className={`app ${casa.pianta ? '' : 'senza3d'} ${stanza ? 'instanza' : ''}`}>
         <header className="testata">
           <h1 key={fuoco ?? ''}>{stanza?.nome ?? 'Casa'}</h1>
+          <button className={`tondo vetro ${allarme.acceso ? 'armato' : ''}`} aria-label={`Scene e allarme: ${allarme.testo}`} onClick={() => setScene(true)}>{allarme.acceso ? <ShieldCheck className="ico" aria-hidden /> : <Workflow className="ico" aria-hidden />}</button>
           <button className="tondo vetro" aria-label="Impostazioni" onClick={() => setGestisci(true)}><Settings className="ico" aria-hidden /></button>
           <Pillole key={`p${fuoco}`} lista={stato} apri={setGruppo} />
         </header>
@@ -112,6 +126,8 @@ function Dentro({ c }) {
       )}
 
       {x && <Finestra titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} comanda={c.comanda} ferma={c.ferma} prova={c.prova} /></Finestra>}
+
+      {scene && <Scene casa={casa} motore={motore} rileggi={rileggi} mostra={c.mostra} chiudi={() => setScene(false)} />}
 
       {gestisci && (
         <Finestra titolo="Impostazioni" larga nascosta={!!form} chiudi={() => setGestisci(false)}>

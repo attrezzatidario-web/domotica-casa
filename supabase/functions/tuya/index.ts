@@ -12,10 +12,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: testate })
   if (req.method !== 'POST') return rispondi({ errore: 'Metodo non ammesso' }, 405)
 
-  const { data: chi } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer /, ''))
-  if (!chi?.user) return rispondi({ errore: 'Accesso richiesto' }, 401)
-  const { data: membro } = await db.from('membri').select('user_id').eq('user_id', chi.user.id).maybeSingle()
-  if (!membro) return rispondi({ errore: 'Non sei tra le persone di casa' }, 403)
+  // il motore delle scene chiama con la chiave di servizio, che conoscono solo le funzioni
+  if (req.headers.get('x-interno') !== Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) {
+    const { data: chi } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer /, ''))
+    if (!chi?.user) return rispondi({ errore: 'Accesso richiesto' }, 401)
+    const { data: membro } = await db.from('membri').select('user_id').eq('user_id', chi.user.id).maybeSingle()
+    if (!membro) return rispondi({ errore: 'Non sei tra le persone di casa' }, 403)
+  }
 
   try {
     if (!id || !segreto) return rispondi({ errore: 'Mancano le chiavi Tuya' }, 503)

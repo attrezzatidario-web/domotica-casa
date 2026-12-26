@@ -1,0 +1,175 @@
+// Motore di scene e allarme: gira sul server, anche con l'app chiusa.
+import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
+import webpush from 'npm:web-push@3.6.7'
+import { confermato, inserisci, richiesta, scaduto, scatta, sceneDellOra, sceneDelSensore, SPENTO, VUOTE, type Azione, type Regole, type Scena, type Stato } from './motore.ts'
+
+const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const db = createClient(url, servizio, { auth: { persistSession: false } })
+const APP = 'https://attrezzatidario-web.github.io'
+const testate = { 'Access-Control-Allow-Origin': APP, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' }
+const rispondi = (dati: unknown, status = 200) => Response.json(dati, { status, headers: testate })
+const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// deno-lint-ignore no-explicit-any
+const dopo = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p.catch((e) => console.error(String(e))))
+
+async function chiama(funzione: string, corpo: unknown) {
+  const r = await fetch(`${url}/functions/v1/${funzione}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-interno': servizio }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(30000) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.errore ?? `${funzione} ${r.status}`)
+  return j
+}
+
+const regole = async (): Promise<Regole> => ({ ...VUOTE, ...(await db.from('scene').select('dati').eq('id', 1).single()).data?.dati })
+// deno-lint-ignore no-explicit-any
+const casa = async () => ((await db.from('casa').select('dati').eq('id', 1).single()).data?.dati?.dispositivi ?? []) as any[]
+type Memoria = { allarme: Stato; fatte: Record<string, string>; visti: Record<string, number>; diario: { t: number; testo: string }[] }
+async function memoria(): Promise<Memoria> {
+  const d = (await db.from('motore').select('dati').eq('id', 1).single()).data?.dati ?? {}
+  return { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [] }
+}
+// modifica la memoria solo se nessuno l'ha cambiata nel frattempo; altrimenti rilegge e riprova
+async function cambia<T>(fai: (m: Memoria) => T): Promise<T> {
+  for (let giro = 0; giro < 8; giro++) {
+    const { data } = await db.from('motore').select('dati, versione').eq('id', 1).single()
+    const d = data!.dati ?? {}
+    const m: Memoria = { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [] }
+    const esito = fai(m)
+    const { data: scritto } = await db.from('motore').update({ dati: m, versione: data!.versione + 1 }).eq('id', 1).eq('versione', data!.versione).select('id')
+    if (scritto?.length) return esito
+    await dorme(100)
+  }
+  throw new Error('memoria occupata')
+}
+const annota = (testo: string) => cambia((m) => { m.diario = [{ t: Date.now(), testo }, ...m.diario].slice(0, 30) })
+
+async function chiaviAvvisi() {
+  let { data } = await db.from('segreti').select('dati').eq('id', 1).single()
+  if (!data?.dati?.publicKey) {
+    await db.from('segreti').update({ dati: webpush.generateVAPIDKeys() }).eq('id', 1).eq('dati', '{}')
+    data = (await db.from('segreti').select('dati').eq('id', 1).single()).data
+  }
+  return data!.dati as { publicKey: string; privateKey: string }
+}
+async function avvisa(titolo: string, testo: string) {
+  const k = await chiaviAvvisi(), { data } = await db.from('telefoni').select('endpoint, dati')
+  webpush.setVapidDetails(APP + '/domotica-casa/', k.publicKey, k.privateKey)
+  const esiti = await Promise.allSettled((data ?? []).map((t) => webpush.sendNotification(t.dati, JSON.stringify({ titolo, testo }), { TTL: 3600, urgency: 'high' }).catch(async (e) => {
+    if (e.statusCode === 404 || e.statusCode === 410) await db.from('telefoni').delete().eq('endpoint', t.endpoint)
+    throw e
+  })))
+  return { inviati: esiti.filter((r) => r.status === 'fulfilled').length, telefoni: data?.length ?? 0 }
+}
+
+// deno-lint-ignore no-explicit-any
+async function sirena(x: any, suona: boolean) {
+  const impostazioni = x?.stato?.impostazioni
+  if (!x?.ewelink || !impostazioni) return
+  // prima si azzera: cosi' riparte anche se l'ultima volta e' rimasta segnata
+  if (suona) await chiama('ewelink', { azione: 'prova', id: x.ewelink.id, suona: false, impostazioni })
+  await chiama('ewelink', { azione: 'prova', id: x.ewelink.id, suona, impostazioni })
+}
+async function sirene(r: Regole, suona: boolean) {
+  const d = await casa()
+  const esiti = await Promise.allSettled(r.allarme.sirene.map((id) => sirena(d.find((x) => x.id === id), suona)))
+  for (const e of esiti) if (e.status === 'rejected') await annota(`Sirena non riuscita: ${e.reason.message}`)
+}
+
+async function allarme(r: Regole, inserito: boolean) {
+  const nuovo = inserito ? inserisci(r.allarme, Date.now()) : SPENTO
+  const prima = await cambia((m) => { const p = m.allarme; m.allarme = nuovo; return p })
+  await annota(inserito ? 'Allarme inserito' : 'Allarme disinserito')
+  if (!inserito && (prima.fase === 'scattato' || prima.fase === 'ingresso')) await sirene(r, false)
+  return nuovo
+}
+
+async function esegui(r: Regole, scena: Scena) {
+  const d = await casa()
+  await annota(`Scena: ${scena.nome}`)
+  const esiti = await Promise.allSettled(scena.azioni.map(async (a: Azione) => {
+    if (a.tipo === 'notifica') return await avvisa(scena.nome, a.testo || scena.nome)
+    if (a.tipo === 'allarme') return await allarme(r, a.inserito)
+    const x = d.find((y) => y.id === a.id)
+    if (!x) return
+    if (a.tipo === 'sirena') return await sirena(x, true)
+    const q = richiesta(x, a.patch)
+    if (q) return await chiama(q.funzione, q.corpo).catch((e) => { throw new Error(`${x.nome}: ${e.message}`) })
+  }))
+  const falliti = esiti.flatMap((e) => (e.status === 'rejected' ? [e.reason.message] : []))
+  if (falliti.length) await annota(`${scena.nome}: ${falliti.join('; ')}`)
+  return falliti
+}
+
+// deno-lint-ignore no-explicit-any
+const nomeDi = (d: any[], id?: string) => d.find((x) => x.id === id)?.nome ?? 'un sensore'
+async function suona(r: Regole, st: Stato) {
+  const nome = nomeDi(await casa(), st.causa)
+  await annota(`Allarme scattato: ${nome}`)
+  await Promise.all([sirene(r, true), avvisa('ALLARME', `Scattato: ${nome}`)])
+}
+// finito il ritardo di ingresso: suona se nessuno ha disinserito
+async function alTermine() {
+  const nuovo = await cambia((m) => { const n = scaduto(m.allarme, Date.now()); if (n) m.allarme = n; return n })
+  if (nuovo) await suona(await regole(), nuovo)
+}
+
+// un sensore di eWeLink avvisa: l'indirizzo non e' segreto, quindi si controlla su eWeLink prima di agire
+async function sensore(id: string) {
+  const x = (await casa()).find((y) => y.id === id)
+  if (!x?.ewelink || !['sensore', 'movimento'].includes(x.tipo)) return 'sconosciuto'
+  const nuovo = await cambia((m) => { if (Date.now() - (m.visti[id] ?? 0) < 10000) return false; m.visti[id] = Date.now(); return true })
+  if (!nuovo) return 'gia visto'
+  const { dispositivi } = await chiama('ewelink', { azione: 'dispositivi' })
+  // deno-lint-ignore no-explicit-any
+  const letto = dispositivi.find((v: any) => v.id === x.ewelink.id)
+  if (!confermato(letto, Date.now())) { console.log('avviso non confermato', x.tipo, !!letto?.scattato); return 'non confermato' }
+  const r = await regole()
+  const { stato, fai } = await cambia((m) => { const e = scatta(r.allarme, m.allarme, id, Date.now()); m.allarme = e.stato; return e })
+  if (fai === 'suona') await suona(r, stato)
+  if (fai === 'attendi') {
+    await annota(`${x.nome}: parte il conto alla rovescia`)
+    await avvisa('Allarme', `${x.nome}: disinserisci entro ${Math.round((stato.scade! - Date.now()) / 1000)} secondi`)
+    dopo(dorme(Math.max(0, stato.scade! - Date.now()) + 200).then(alTermine))
+  }
+  for (const s of sceneDelSensore(r, id, stato)) await esegui(r, s)
+  return 'ok'
+}
+
+// ogni minuto: scene a orario e conti alla rovescia rimasti in sospeso
+async function giro() {
+  await alTermine()
+  const r = await regole()
+  const partono = await cambia((m) => { const p = sceneDellOra(r, Date.now(), m.fatte, m.allarme); for (const x of p) m.fatte[x.scena.id] = x.segno; return p })
+  for (const x of partono) await esegui(r, x.scena)
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: testate })
+  try {
+    const s = new URL(req.url).searchParams.get('s')
+    if (s && /^[\w-]{1,40}$/.test(s)) { dopo(sensore(s).then((e) => console.log('sensore', s, e))); return rispondi({ ok: true }) }
+    if (req.method !== 'POST') return rispondi({ errore: 'Metodo non ammesso' }, 405)
+    const q = await req.json().catch(() => ({}))
+    if (q.azione === 'giro') { dopo(giro()); return rispondi({ ok: true }) }
+
+    const { data: chi } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer /, ''))
+    if (!chi?.user) return rispondi({ errore: 'Accesso richiesto' }, 401)
+    const { data: membro } = await db.from('membri').select('user_id').eq('user_id', chi.user.id).maybeSingle()
+    if (!membro) return rispondi({ errore: 'Non sei tra le persone di casa' }, 403)
+
+    if (q.azione === 'stato') { await alTermine(); const m = await memoria(); return rispondi({ allarme: m.allarme, diario: m.diario, chiave: (await chiaviAvvisi()).publicKey }) }
+    if (q.azione === 'allarme' && typeof q.inserito === 'boolean') return rispondi({ allarme: await allarme(await regole(), q.inserito) })
+    if (q.azione === 'esegui') {
+      const r = await regole(), scena = r.scene.find((x) => x.id === q.id)
+      if (!scena) return rispondi({ errore: 'Scena non trovata' }, 404)
+      return rispondi({ falliti: await esegui(r, scena) })
+    }
+    if (q.azione === 'telefono' && /^https:\/\/[\w.-]+\.(apple\.com|googleapis\.com|mozilla\.com|windows\.com)\//.test(q.dati?.endpoint) && q.dati?.keys?.p256dh && q.dati?.keys?.auth) {
+      await db.from('telefoni').upsert({ endpoint: q.dati.endpoint, dati: q.dati, di: chi.user.id })
+      return rispondi(await avvisa('Casa', 'Avvisi attivi su questo dispositivo'))
+    }
+    return rispondi({ errore: 'Richiesta non valida' }, 400)
+  } catch (err: any) {
+    console.error(String(err))
+    return rispondi({ errore: err.message }, 502)
+  }
+})

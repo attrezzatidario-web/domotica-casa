@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icona-180.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,png,ttf}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,ttf}'], importScripts: ['push.js'] },
       manifest: {
         name: 'Casa',
         short_name: 'Casa',
