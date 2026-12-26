@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Maximize2, Minimize2, RotateCcw, RotateCw } from 'lucide-react'
+import { LocateFixed } from 'lucide-react'
 import { attivo, descrivi, inverti } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
+import { Segmenti } from '../ui/Base.jsx'
 
 export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   const { pianta } = casa
   const tela = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
   const [stato, setStato] = useState('carico')
-  const [grande, setGrande] = useState(false)
   const [vicino, setVicino] = useState(false)
   const [visto, setVisto] = useState(false)
   const [volta, setVolta] = useState(0) // se il telefono libera la memoria grafica, il 3D si rifa' da capo
@@ -18,8 +18,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
     if (!e || !u) return
     e.style.transform = u[0]; e.style.setProperty('--verso', u[1]); e.style.setProperty('--lungo', u[2])
   }
-  // nella vista intera i sensori compaiono solo se segnalano un'apertura
-  const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'sensore' || attivo(x)))
+  // nella vista intera si vede solo cio' che e' acceso o aperto; dentro una stanza, tutto
+  const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'tv' && attivo(x)))
   tocca.current = (s) => casa.stanze.some((x) => x.id === s) && setFuoco(s)
 
   useEffect(() => {
@@ -45,46 +45,29 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   useEffect(() => { scena.current?.aggiorna(casa.dispositivi, visibili.map((x) => x.punto)) }, [casa.dispositivi, stato, fuoco])
   useEffect(() => { scena.current?.inquadra(fuoco) }, [fuoco, stato])
 
-  useEffect(() => {
-    scena.current?.libera(grande)
-    if (!grande) return
-    const tasto = (e) => e.key === 'Escape' && !document.querySelector('.dlg') && setGrande(false)
-    const prima = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    document.addEventListener('keydown', tasto)
-    return () => { document.body.style.overflow = prima; document.removeEventListener('keydown', tasto) }
-  }, [grande, stato])
+  useEffect(() => { scena.current?.libera(true) }, [stato])
 
-  if (stato === 'errore') return <p className="dc-vuoto">Il 3D non parte su questo dispositivo. Usa la sezione Stanze: i comandi sono gli stessi.</p>
+  if (stato === 'errore') return <p className="vuoto centro">Il 3D non parte su questo dispositivo. I comandi restano tutti qui sotto.</p>
   return (
-    <div className={`dc-3d ${grande ? 'grande' : ''} ${fuoco ? '' : 'intera'}`}>
-      <div className="dc-tela">
-      <canvas key={chiave} ref={tela} className={visto ? 'pronta' : ''} role="img" aria-label="Il tuo appartamento in 3D" />
-      {visto && visibili.map((x) => {
-        const Icona = icona(x)
-        const luce = x.tipo === 'luce'
-        return (
-          <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
-            <i className="dc-filo" aria-hidden />
-            <button className={x.tipo === 'sensore' ? (x.stato.aperto === null ? 'dc-ignoto' : attivo(x) ? 'dc-sens allerta' : 'dc-sens') : attivo(x) ? 'su' : ''} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
-              <Icona className="dc-ico" aria-hidden />
-            </button>
-          </div>
-        )
-      })}
-      {visto && (
-        <div className="dc-gira">
-          {vicino && <button className="dc-testo" onClick={() => scena.current.inquadra(fuoco)}>Vista intera</button>}
-          <button aria-label="Gira a sinistra" onClick={() => scena.current.ruota(-Math.PI / 4)}><RotateCw className="dc-ico" /></button>
-          <button aria-label="Gira a destra" onClick={() => scena.current.ruota(Math.PI / 4)}><RotateCcw className="dc-ico" /></button>
-          <button aria-label={grande ? 'Riduci' : 'Schermo intero'} onClick={() => setGrande(!grande)}>{grande ? <Minimize2 className="dc-ico" /> : <Maximize2 className="dc-ico" />}</button>
-        </div>
-      )}
+    <div className="casa3d">
+      <div className="tela">
+        <canvas key={chiave} ref={tela} className={visto ? 'pronta' : ''} role="img" aria-label="Il tuo appartamento in 3D" />
+        {!visto && <span className="attesa" role="status" aria-label="Preparo la casa" />}
+        {visto && visibili.map((x) => {
+          const Icona = icona(x)
+          const luce = x.tipo === 'luce'
+          return (
+            <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
+              <i className="dc-filo" aria-hidden />
+              <button className={`t-${x.tipo} ${x.tipo === 'sensore' && x.stato.aperto === null ? 'ignoto' : attivo(x) ? 'su' : ''}`} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
+                <Icona className="ico" aria-hidden />
+              </button>
+            </div>
+          )
+        })}
+        {visto && vicino && <button className="tondo vetro centra" aria-label="Rimetti al centro" onClick={() => scena.current.inquadra(fuoco)}><LocateFixed className="ico" /></button>}
       </div>
-      <div className="dc-vai" role="group" aria-label="Inquadra">
-        <button aria-pressed={!fuoco} onClick={() => setFuoco(null)}>Tutta</button>
-        {casa.stanze.filter((s) => pianta.locali[s.id]).map((s) => <button key={s.id} aria-pressed={fuoco === s.id} onClick={() => setFuoco(s.id)}>{s.nome}</button>)}
-      </div>
+      <Segmenti className="stanze vetro" etichetta="Stanza" scelta={fuoco} cambia={setFuoco} voci={[[null, 'Tutta'], ...casa.stanze.filter((s) => pianta.locali[s.id]).map((s) => [s.id, s.nome])]} />
     </div>
   )
 }

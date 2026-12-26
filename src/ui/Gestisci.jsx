@@ -1,54 +1,46 @@
 import { useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { APP, TIPI } from '../lib/casa.js'
 import { icona } from './Dispositivo.jsx'
-import { Sez, Titolo } from './Base.jsx'
 import Collega from './Collega.jsx'
 
 export default function Gestisci({ casa, modifica, esci }) {
   return (
-    <>
-      <section className="phead">
-        <p className="eyebrow">Stanze e dispositivi</p>
-        <Titolo>Gestisci</Titolo>
-        <div className="dc-scenari" style={{ display: 'flex' }}>
-          <button className="btn white" style={{ flexDirection: 'row', height: 52, padding: '0 24px', fontSize: 15 }} onClick={() => modifica({ stanza: { nome: '' } })}><Plus className="dc-ico" aria-hidden /> Nuova stanza</button>
-        </div>
-      </section>
-      <div className="grid2">
-        {casa.stanze.map((s) => (
-          <Sez key={s.id} className="card">
-            <div className="card-h"><h3>{s.nome}</h3>
-              <button className="btn sm" style={{ height: 44 }} aria-label={`Modifica ${s.nome}`} onClick={() => modifica({ stanza: s })}><Pencil size={15} aria-hidden /> Modifica</button>
-            </div>
-            <div className="dc-voci">
-              {casa.dispositivi.filter((x) => x.stanza === s.id).map((x, n) => {
-                const Icona = icona(x)
-                return (
-                  <button key={x.id} className="row" style={{ '--n': n }} onClick={() => modifica({ dispositivo: x })}>
-                    <Icona className="dc-ico" aria-hidden /><b>{x.nome}</b><span className="chip">{x.app}</span>
-                  </button>
-                )
-              })}
-              <button className="row dc-piu" onClick={() => modifica({ dispositivo: { nome: '', tipo: 'luce', stanza: s.id, app: APP[0], pref: false } })}>
-                <Plus className="dc-ico" aria-hidden /><b>Aggiungi dispositivo</b>
-              </button>
-            </div>
-          </Sez>
-        ))}
-        {['tuya', 'ewelink', 'hon'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
-      </div>
-      <button className="btn dc-largo" onClick={esci}>Esci da questo dispositivo</button>
-    </>
+    <div className="pila">
+      {casa.stanze.map((s) => (
+        <section key={s.id}>
+          <div className="sez">
+            <h2>{s.nome}</h2>
+            <button className="testo" aria-label={`Rinomina ${s.nome}`} onClick={() => modifica({ stanza: s })}>Modifica</button>
+          </div>
+          <div className="elenco">
+            {casa.dispositivi.filter((x) => x.stanza === s.id).map((x) => {
+              const Icona = icona(x)
+              return (
+                <button key={x.id} className="riga" onClick={() => modifica({ dispositivo: x })}>
+                  <Icona className="ico" aria-hidden /><b>{x.nome}</b><small>{x.app}</small><ChevronRight className="ico freccia" aria-hidden />
+                </button>
+              )
+            })}
+            <button className="riga piu" onClick={() => modifica({ dispositivo: { nome: '', tipo: 'luce', stanza: s.id, app: APP[0], pref: false } })}>
+              <Plus className="ico" aria-hidden /><b>Aggiungi dispositivo</b>
+            </button>
+          </div>
+        </section>
+      ))}
+      <button className="btn" onClick={() => modifica({ stanza: { nome: '' } })}>Nuova stanza</button>
+      {['tuya', 'ewelink', 'hon'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
+      <button className="btn rosso" onClick={esci}>Esci da questo dispositivo</button>
+    </div>
   )
 }
 
 function Elimina({ testo, fai }) {
   const [sicuro, setSicuro] = useState(false)
-  return <button type="button" className="dc-elimina" onClick={() => (sicuro ? fai() : setSicuro(true))}>{sicuro ? 'Tocca ancora per eliminare' : testo}</button>
+  return <button type="button" className="btn rosso" onClick={() => (sicuro ? fai() : setSicuro(true))}>{sicuro ? 'Tocca ancora per eliminare' : testo}</button>
 }
-const Salva = () => <button className="btn primary dc-largo">Salva</button>
-const Campo = ({ nome, children }) => <label className="fld"><small>{nome}</small>{children}</label>
+const Salva = () => <button className="btn pieno">Salva</button>
+const Campo = ({ nome, children }) => <label className="campo"><small>{nome}</small>{children}</label>
 
 export function FormDispositivo({ x, casa, salva, elimina }) {
   const { posti, ...solo } = x
@@ -72,7 +64,6 @@ export function FormDispositivo({ x, casa, salva, elimina }) {
       <Campo nome="Tipo"><select value={v.tipo} onChange={su('tipo')}>{Object.entries(TIPI).map(([k, t]) => <option key={k} value={k}>{t.nome}</option>)}</select></Campo>
       <Campo nome="Stanza"><select value={v.stanza} onChange={su('stanza')}>{casa.stanze.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>
       <Campo nome="App attuale"><select value={v.app} onChange={su('app')}>{APP.map((a) => <option key={a}>{a}</option>)}</select></Campo>
-      <label className="dc-si">Mostra nei preferiti<input type="checkbox" checked={v.pref} onChange={(e) => setV({ ...v, pref: e.target.checked })} /></label>
       <Salva />
       {x.id && <Elimina testo="Elimina dispositivo" fai={() => elimina(x.id)} />}
     </form>
@@ -86,7 +77,7 @@ export function FormStanza({ s, casa, salva, elimina }) {
     <form onSubmit={(e) => { e.preventDefault(); if (nome.trim()) salva({ ...s, nome: nome.trim() }) }}>
       <Campo nome="Nome"><input required maxLength={24} value={nome} onChange={(e) => setNome(e.target.value)} /></Campo>
       <Salva />
-      {s.id && (piena ? <p className="dc-vuoto small">Per eliminarla, sposta prima i suoi dispositivi.</p> : <Elimina testo="Elimina stanza" fai={() => elimina(s.id)} />)}
+      {s.id && (piena ? <p className="vuoto">Per eliminarla, sposta prima i suoi dispositivi.</p> : <Elimina testo="Elimina stanza" fai={() => elimina(s.id)} />)}
     </form>
   )
 }

@@ -11,19 +11,18 @@ export function Fuori({ x, children, ...altro }) {
   return dove && <a href={dove} {...(!telefono && { target: '_blank', rel: 'noreferrer' })} {...altro}>{children}</a>
 }
 
-export default function Dispositivo({ x, n, stanza, comanda, apri }) {
+// Tessera: l'icona accende e spegne, il resto apre i comandi.
+export default function Dispositivo({ x, comanda, apri }) {
   const Icona = icona(x)
   const su = attivo(x)
+  const tondo = <span className="cerchio"><Icona className="ico" aria-hidden /></span>
   return (
-    <div className={`dc-dis ${su ? 'su' : ''}`} style={{ '--n': n }}>
-      <button className="dc-apri" onClick={() => apri(x.id)}>
-        <span className="dc-tondo"><Icona className="dc-ico" aria-hidden /></span>
-        <span><b>{x.nome}</b><small>{stanza ? `${stanza} · ${descrivi(x)}` : descrivi(x)}</small></span>
-      </button>
-      <Fuori x={x} className="dc-fuori" aria-label={`Apri ${x.app} per ${x.nome}`}><span>Apri</span></Fuori>
-      {comandabile(x) && (
-        <button className="dc-int" role="switch" aria-checked={su} aria-label={`${x.nome}${stanza ? `, ${stanza}` : ''}`} onClick={() => comanda(x.id, inverti(x))}><i /></button>
-      )}
+    <div className={`tessera t-${x.tipo} ${su ? 'su' : ''}`}>
+      <button className="tessera-apri" aria-label={`${x.nome}: ${descrivi(x)}. Apri i comandi`} onClick={() => apri(x.id)} />
+      {comandabile(x)
+        ? <button className="tessera-int" role="switch" aria-checked={su} aria-label={x.nome} onClick={() => comanda(x.id, inverti(x))}>{tondo}</button>
+        : <span className="tessera-int">{tondo}</span>}
+      <span className="tessera-testo"><b>{x.nome}</b><small>{descrivi(x)}</small></span>
     </div>
   )
 }

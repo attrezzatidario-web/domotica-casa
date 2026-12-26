@@ -1,0 +1,49 @@
+import { useRef, useState } from 'react'
+
+// Il pannello del telefono: due altezze, si trascina col dito. Su iPad e computer e' una colonna fissa (lo decide il CSS).
+export default function Pannello({ su, setSu, testa, children }) {
+  const rif = useRef(), gesto = useRef(null), trascinato = useRef(false)
+  const [muove, setMuove] = useState(false)
+  const stretto = () => getComputedStyle(rif.current).getPropertyValue('--trascina').trim() === '1'
+
+  const giu = (e) => {
+    trascinato.current = false
+    if (e.button || !stretto() || (su && !e.target.closest('.pannello-testa'))) return
+    const corsa = rif.current.offsetHeight - parseFloat(getComputedStyle(rif.current).getPropertyValue('--fuori-vista'))
+    gesto.current = { y: e.clientY, x: e.clientX, parte: su ? 0 : corsa, corsa, ultimo: e.clientY, t: e.timeStamp, v: 0, ora: su ? 0 : corsa }
+  }
+  const muovi = (e) => {
+    const g = gesto.current
+    if (!g) return
+    const dy = e.clientY - g.y
+    if (!trascinato.current) {
+      if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(e.clientX - g.x)) return
+      trascinato.current = true; setMuove(true)
+      rif.current.setPointerCapture(e.pointerId)
+    }
+    g.v = (e.clientY - g.ultimo) / Math.max(1, e.timeStamp - g.t); g.ultimo = e.clientY; g.t = e.timeStamp
+    let y = g.parte + dy
+    if (y < 0) y = -Math.sqrt(-y) * 3 // oltre il bordo oppone resistenza
+    if (y > g.corsa) y = g.corsa + Math.sqrt(y - g.corsa) * 3
+    g.ora = y
+    rif.current.style.transform = `translate3d(0, ${y}px, 0)`
+  }
+  const fine = () => {
+    const g = gesto.current
+    gesto.current = null
+    if (!g || !trascinato.current) return
+    setMuove(false)
+    rif.current.style.transform = ''
+    setSu(Math.abs(g.v) > 0.4 ? g.v < 0 : g.ora < g.corsa / 2)
+  }
+  return (
+    <aside ref={rif} className={`pannello ${su ? 'aperto' : ''} ${muove ? 'muove' : ''}`} onPointerDown={giu} onPointerMove={muovi} onPointerUp={fine} onPointerCancel={fine}
+      onClickCapture={(e) => { if (trascinato.current) { e.preventDefault(); e.stopPropagation(); trascinato.current = false } }}>
+      <div className="pannello-testa">
+        <button className="maniglia" aria-label={su ? 'Riduci il pannello' : 'Allarga il pannello'} aria-expanded={su} onClick={() => setSu(!su)}><i /></button>
+        {testa}
+      </div>
+      {children}
+    </aside>
+  )
+}

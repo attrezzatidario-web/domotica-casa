@@ -228,7 +228,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   let posti = new Map(), scivola = false
   const segna = (passo) => {
     const raggio = innerWidth <= 560 ? 17 : 20, tutti = ingombri.map(([id, q]) => ({ id, r: riquadro(q) })), oggetti = tutti.filter((o) => usati.has(o.id))
-    const pulsanti = [larg - (vista.zoom > 1.02 ? 290 : 170), alt - 62, larg, alt]
+    const pulsanti = [larg - 64, 0, larg, 64] // il tasto per rimettere al centro
     const nuovi = disponi(oggetti, { larg, alt, raggio, vietati: [...oggetti.map((o) => o.r), pulsanti], deboli: [...tutti.filter((o) => !usati.has(o.id)).map((o) => o.r), ...belli.map(riquadro)], prima: posti })
     scivola = false
     for (const { id, r } of oggetti) {
@@ -329,6 +329,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     const dx = e.clientX - gesto.x, dy = e.clientY - gesto.y
     if (!gesto.mosso && Math.hypot(dx, dy) < 6) return
     gesto.mosso = girata = true
+    zoomato(true)
     const th = gesto.th - dx * (alDito ? 0.0095 : 0.007)
     gesto.vel = (th - meta.th) / Math.max(1, e.timeStamp - gesto.t); gesto.t = e.timeStamp
     meta.th = th

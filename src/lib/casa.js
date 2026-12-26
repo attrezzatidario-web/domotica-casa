@@ -105,3 +105,14 @@ export function statoStanza(casa, id) {
     temp,
   }
 }
+
+// Riga di stato in alto: solo cio' che conta, con il nome se e' una porta o finestra sola.
+export function inBreve({ dispositivi }) {
+  const su = (tipo) => dispositivi.filter((x) => x.tipo === tipo && attivo(x))
+  const luci = su('luce').length, aperte = su('sensore')
+  return [
+    aperte.length === 1 ? `${aperte[0].nome}: aperta` : aperte.length && `${aperte.length} aperture`,
+    luci ? `${luci} ${luci === 1 ? 'luce' : 'luci'}` : 'Luci spente',
+    su('clima').length && 'clima acceso',
+  ].filter(Boolean).join(' · ')
+}

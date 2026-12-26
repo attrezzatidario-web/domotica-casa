@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { accogli, postiLiberi } from '../lib/casa.js'
 import { ewelink, hon, tuya } from '../lib/server.js'
-import { Sez } from './Base.jsx'
 
 const MARCHE = {
   tuya: { titolo: 'SmartLife', sotto: 'luci e prese', app: 'SmartLife', chiama: tuya },
@@ -31,22 +30,22 @@ export default function Collega({ marca, casa, aggiungi }) {
     return luce ? { ...base, stato: { on: v.on, lum: null }, ...luce } : base
   }
   return (
-    <Sez className="card">
-      <div className="card-h"><h3>{titolo}</h3><span className="muted small">{sotto}</span></div>
-      <div className="dc-pulsanti">
-        {account && <button className="btn sm" disabled={!!attesa} onClick={prova('collega', async () => location.assign((await chiama({ azione: 'collega' })).url))}>Collega account</button>}
-        <button className="btn sm" disabled={!!attesa} onClick={prova('cerca', async () => setTrovati((await chiama({ azione: 'dispositivi', cerca: true })).dispositivi))}>{attesa === 'cerca' ? 'Cerco…' : 'Cerca dispositivi'}</button>
+    <section>
+      <div className="sez"><h2>{titolo}</h2><span className="vuoto">{sotto}</span></div>
+      <div className="pulsanti">
+        {account && <button className="btn" disabled={!!attesa} onClick={prova('collega', async () => location.assign((await chiama({ azione: 'collega' })).url))}>Collega account</button>}
+        <button className="btn" disabled={!!attesa} onClick={prova('cerca', async () => setTrovati((await chiama({ azione: 'dispositivi', cerca: true })).dispositivi))}>{attesa === 'cerca' ? 'Cerco…' : 'Cerca dispositivi'}</button>
       </div>
-      <p className="dc-errore" role="alert">{errore}</p>
+      <p className="errore" role="alert">{errore}</p>
       {voci && (voci.length ? (
-        <div className="dc-voci">
+        <div className="elenco">
           {voci.map((v) => (
-            <button key={v.id + v.canale} className="row" disabled={gia(v)} onClick={() => aggiungi(scheda(v))}>
-              <i /><b>{v.nome}</b><span className={`chip ${v.online ? 'ok' : ''}`}>{gia(v) ? 'Aggiunto' : v.online ? 'Aggiungi' : 'Non in linea'}</span>
+            <button key={v.id + v.canale} className="riga" disabled={gia(v)} onClick={() => aggiungi(scheda(v))}>
+              <b>{v.nome}</b><small>{gia(v) ? 'Aggiunto' : v.online ? 'Aggiungi' : 'Non in linea'}</small>
             </button>
           ))}
         </div>
-      ) : <p className="dc-vuoto">Nessun dispositivo trovato in questo account.</p>)}
-    </Sez>
+      ) : <p className="vuoto">Nessun dispositivo trovato in questo account.</p>)}
+    </section>
   )
 }
