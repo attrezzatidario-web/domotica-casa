@@ -30,14 +30,25 @@ function canali(p: any, uiid?: number) {
   const t = Object.keys(TAPPARELLE).find((n) => typeof p[n] === 'number' && (n !== 'currLocation' || !doppio || p.workMode === 2))
   if (t) return [{ canale: t, pos: Math.min(100, Math.max(0, Math.round(TAPPARELLE[t].pos(p[t])))) }]
   if (typeof p.human === 'number') return [{ canale: null, movimento: p.human === 1 }]
-  // sirena: per ora si guarda soltanto, finche' non si e' provato il comando con qualcuno in casa
-  if ('alarmType' in p && 'startAlarm' in p) return [{ canale: null, sirena: true }]
+  // sirena: qui si regolano le impostazioni; farla suonare no (test resta sempre false)
+  if ('alarmType' in p && 'startAlarm' in p) {
+    const a = p.alarmSetting
+    return [{
+      canale: null, sirena: true, suona: p.alarmType !== 'none',
+      ...(p.powerExternalState && { corrente: p.powerExternalState === 'on' }),
+      ...(a && { impostazioni: { suono: !!a.voice, luce: !!a.light, melodia: a.alertSound, volume: a.volume, durata: a.duration } }),
+    }]
+  }
   if (uiid === 102) return [{ canale: null, aperto: p.switch === 'on' }] // sensore porta Wi-Fi
   if (typeof p.lock === 'number' && !p.switches && !p.switch) return [{ canale: null, aperto: p.lock === 1 }] // 1 = aperta, 0 = chiusa
   // deno-lint-ignore no-explicit-any
   if (p.switches) return p.switches.slice(0, UNO.has(uiid!) ? 1 : undefined).map((s: any) => ({ canale: s.outlet, on: s.switch === 'on' }))
   return p.switch ? [{ canale: null, on: p.switch === 'on' }] : []
 }
+
+export type Sirena = { suono: boolean; luce: boolean; melodia: string; volume: number; durata: number }
+export const sirenaValida = (s: Sirena) => !!s && typeof s.suono === 'boolean' && typeof s.luce === 'boolean' && /^alarm\d{1,2}$/.test(s.melodia)
+  && Number.isInteger(s.volume) && s.volume >= 0 && s.volume <= 3 && Number.isInteger(s.durata) && s.durata >= 1 && s.durata <= 900
 
 export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
   async function chiama(regione: string, metodo: string, via: string, corpo: unknown, auth: string) {
@@ -79,6 +90,10 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
         ...(typeof x.params?.battery === 'number' && { batteria: Math.min(100, Math.max(0, Math.round(x.params.battery))) }),
       }))
     },
+    sirena: (k: Chiavi, id: string, s: Sirena) =>
+      chiama(k.regione, 'POST', '/v2/device/thing/status', {
+        type: 1, id, params: { alarmSetting: { duration: s.durata, light: s.luce, voice: s.suono, volume: s.volume, alertSound: s.melodia, test: false } },
+      }, 'Bearer ' + k.at),
     comando: (k: Chiavi, id: string, canale: number | string | null, r: { on?: boolean; pos?: number | 'ferma' }) =>
       chiama(k.regione, 'POST', '/v2/device/thing/status', {
         type: 1, id, params: typeof canale === 'string' ? TAPPARELLE[canale].comando(r.pos!) : canale === null ? { switch: r.on ? 'on' : 'off' } : { switches: [{ outlet: canale, switch: r.on ? 'on' : 'off' }] },

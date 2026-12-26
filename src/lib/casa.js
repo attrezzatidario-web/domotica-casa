@@ -13,7 +13,7 @@ export const TIPI = {
   sirena: { nome: 'Sirena', stato: { fuori: false } },
 }
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : !!stato.on)
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : !!stato.on)
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv'].includes(x.tipo)
@@ -29,7 +29,7 @@ export { gradi }
 export function descrivi({ tipo, stato, ewelink, app }) {
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
-  if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : ewelink ? 'Pronta' : 'Da collegare'
+  if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : 'Pronta'
   if (tipo === 'tv') return app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase

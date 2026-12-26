@@ -52,6 +52,44 @@ function Quadrante({ stato, passo, cambia }) {
   )
 }
 
+// Gli stessi nomi e lo stesso ordine dell'elenco di eWeLink: alarm0, alarm1, ...
+const MELODIE = ['Sirena classica', 'Sirena fissa', 'Sirena crescente', 'Sirena di avviso', 'Sirena rapida', 'Sirena di emergenza', 'Cinguettio', 'Due toni', 'Intermittente', 'Impulsi']
+const VOLUMI = ['Basso', 'Medio', 'Alto', 'Massimo']
+const numeri = (n) => Array.from({ length: n }, (_, i) => i)
+
+function Sirena({ x, manda }) {
+  const { impostazioni: s, corrente, fuori } = x.stato
+  const cambia = (cosa) => manda({ impostazioni: { ...s, ...cosa } })
+  const durata = (min, sec) => cambia({ durata: Math.min(900, Math.max(1, min * 60 + sec)) })
+  const scelta = (nome, valore, voci, fai) => (
+    <label><span>{nome}</span>
+      <select value={valore} onChange={(e) => fai(e.target.value)}>{voci.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+    </label>
+  )
+  const levetta = (nome, chiave) => (
+    <label><span>{nome}</span><input type="checkbox" role="switch" className="levetta" checked={s[chiave]} onChange={(e) => cambia({ [chiave]: e.target.checked })} /></label>
+  )
+  const min = s && Math.floor(s.durata / 60), sec = s && s.durata % 60
+  return (
+    <div className="pila">
+      <p className={`grande ${x.stato.suona ? 'allerta' : ''}`}>{descrivi(x)}</p>
+      {s ? (
+        <fieldset className="elenco" disabled={fuori}>
+          {levetta('Suono', 'suono')}
+          {levetta('Luce', 'luce')}
+          {scelta('Melodia', s.melodia, [...new Set([...MELODIE.map((_, i) => `alarm${i}`), s.melodia])].map((v) => [v, MELODIE[v.slice(5)] ?? `Melodia ${+v.slice(5) + 1}`]), (melodia) => cambia({ melodia }))}
+          {scelta('Volume', s.volume, VOLUMI.map((t, i) => [i, t]), (v) => cambia({ volume: +v }))}
+          <div><span>Durata</span><span className="durata">
+            <select aria-label="Minuti" value={min} onChange={(e) => durata(+e.target.value, sec)}>{numeri(16).map((n) => <option key={n} value={n}>{n} min</option>)}</select>
+            <select aria-label="Secondi" value={sec} onChange={(e) => durata(min, +e.target.value)}>{numeri(60).map((n) => <option key={n} value={n}>{n} s</option>)}</select>
+          </span></div>
+        </fieldset>
+      ) : <p className="vuoto">Le impostazioni compaiono dopo la prima lettura da eWeLink.</p>}
+      {corrente !== undefined && <p className="vuoto centro">{corrente ? 'Alimentata dalla presa' : 'Sta andando a batteria'}</p>}
+    </div>
+  )
+}
+
 export default function Regola(p) {
   return <><Comandi {...p} />{p.x.stato.batteria != null && <p className="riga-batteria"><Batteria x={p.x} /></p>}</>
 }
@@ -66,7 +104,8 @@ function Comandi({ x, comanda, ferma }) {
         {!x.ewelink && <p className="vuoto">Mostrerà aperta o chiusa quando colleghi Sonoff dalle impostazioni.</p>}
       </div>
     )
-  if (tipo === 'movimento' || tipo === 'sirena')
+  if (tipo === 'sirena') return <Sirena x={x} manda={manda} />
+  if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>
   if (tipo === 'tv')
     return (

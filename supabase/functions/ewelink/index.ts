@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
-import { caso, ewelink, TAPPARELLE, type Chiavi } from './ewelink.ts'
+import { caso, ewelink, sirenaValida, TAPPARELLE, type Chiavi } from './ewelink.ts'
 
 const APP = 'https://attrezzatidario-web.github.io'
 const PAGINA = APP + '/domotica-casa/'
@@ -56,6 +56,10 @@ Deno.serve(async (req) => {
       const dispositivi = await e.dispositivi(await chiavi())
       if (r.cerca) console.log('trovati', JSON.stringify(dispositivi.map((d: any) => [d.uiid, d.modello, d.online, d.canali.map((c: any) => Object.keys(c).at(-1))]))) // solo tipi, niente nomi
       return rispondi({ dispositivi })
+    }
+    if (r.azione === 'sirena' && typeof r.id === 'string' && sirenaValida(r.impostazioni)) {
+      await e.sirena(await chiavi(), r.id, r.impostazioni)
+      return rispondi({ ok: true })
     }
     const tapparella = typeof r.canale === 'string' && Object.hasOwn(TAPPARELLE, r.canale)
     if (r.azione === 'comando' && typeof r.id === 'string' && tapparella && (r.pos === 'ferma' || (Number.isInteger(r.pos) && r.pos >= 0 && r.pos <= 100))) {

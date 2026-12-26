@@ -59,7 +59,7 @@ test('tapparelle: 0 chiusa e 100 aperta per ogni famiglia', async () => {
 test('movimento e sirena si riconoscono e non sono interruttori', async () => {
   const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
   const { e } = finta({ error: 0, data: { thingList: [s('m', { human: 1, illumination: 17 }), s('n', { human: 0 }), s('s', { alarmType: 'x', startAlarm: true })] } })
-  expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, movimento: true }], [{ canale: null, movimento: false }], [{ canale: null, sirena: true }]])
+  expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, movimento: true }], [{ canale: null, movimento: false }], [{ canale: null, sirena: true, suona: true }]])
 })
 
 test('la batteria si legge dove c\'e\'', async () => {
@@ -67,4 +67,14 @@ test('la batteria si legge dove c\'e\'', async () => {
   const { e } = finta({ error: 0, data: { thingList: [s('a', { lock: 0, battery: 87 }), s('b', { switch: 'on' })] } })
   const [a, b] = await e.dispositivi(k)
   expect([a.batteria, 'batteria' in b]).toEqual([87, false])
+})
+
+test('sirena: legge le impostazioni e non la fa mai suonare', async () => {
+  const alarmSetting = { duration: 10, light: true, voice: true, volume: 0, alertSound: 'alarm9', test: false }
+  const { e, viste } = finta({ error: 0, data: { thingList: [{ itemType: 1, itemData: { deviceid: 's', name: 's', online: true, params: { alarmType: 'none', startAlarm: true, powerExternalState: 'on', alarmSetting } } }] } })
+  const impostazioni = { suono: true, luce: true, melodia: 'alarm9', volume: 0, durata: 10 }
+  expect((await e.dispositivi(k))[0].canali).toEqual([{ canale: null, sirena: true, suona: false, corrente: true, impostazioni }])
+  viste.length = 0
+  await e.sirena(k, 's', { ...impostazioni, test: true })
+  expect(JSON.parse(viste[0].body).params).toEqual({ alarmSetting })
 })

@@ -24,6 +24,8 @@ export async function invia(comandi, dispositivi) {
       return [conCalma(id, () => hon({ azione: 'comando', id: x.hon.id, on, ...(on && { target, modo }) }), 700).catch((e) => { throw Object.assign(e, { id }) })]
     }
     if (patch.pos !== undefined) return [conCalma(id, () => SERVIZI[s]({ azione: 'comando', id: x[s].id, canale: x[s].canale, pos: patch.pos })).catch((e) => { throw Object.assign(e, { id }) })]
+    // la sirena riceve sempre tutte le impostazioni insieme
+    if (patch.impostazioni) return [conCalma(id, () => ewelink({ azione: 'sirena', id: x.ewelink.id, impostazioni: patch.impostazioni })).catch((e) => { throw Object.assign(e, { id }) })]
     const { on, lum } = patch
     const regola = s === 'tuya' && lum !== undefined && lum !== x.stato.lum
     if (on === undefined && !regola) return []
@@ -59,7 +61,11 @@ function cambiati(x, v, k) {
   }
   const uno = (nome, valore) => (valore === x.stato[nome] ? {} : { [nome]: valore })
   if (k.movimento !== undefined) return uno('movimento', v.online === false ? null : k.movimento)
-  if (k.sirena) return !!x.stato.fuori === (v.online === false) ? {} : { fuori: v.online === false }
+  if (k.sirena) {
+    const nuovo = { fuori: v.online === false, suona: !!k.suona, ...(k.corrente !== undefined && { corrente: k.corrente }), ...(k.impostazioni && { impostazioni: k.impostazioni }) }
+    const uguale = (n, val) => (n === 'impostazioni' ? Object.keys(val).every((c) => val[c] === x.stato[n]?.[c]) : val === (x.stato[n] ?? false))
+    return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => !uguale(n, val)))
+  }
   if (k.aperto !== undefined) return uno('aperto', v.online === false ? null : k.aperto)
   if (k.pos !== undefined) return uno('pos', k.pos)
   return { ...uno('on', k.on), ...(k.lum !== undefined && uno('lum', k.lum)) }
