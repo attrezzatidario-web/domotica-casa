@@ -316,3 +316,4 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .giorni button { width: 38px; height: 38px; border-radius: 50%; background: var(--riempi); font-weight: 600; font-size: 14px; }
 .giorni button[aria-pressed="true"] { background: #0069d9; color: #fff; }
 .qr { display: block; width: min(220px, 70%); margin: 0 auto; border-radius: 16px; }
+.telecomando { display: grid; grid-template-columns: repeat(3, 64px); gap: 12px; justify-content: center; font-size: 15px; font-weight: 600; } .telecomando .tondo { width: 64px; height: 64px; } .telecomando .tondo:disabled { opacity: .4; }

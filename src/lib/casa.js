@@ -32,7 +32,7 @@ export function descrivi({ tipo, stato, ewelink, app }) {
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
   if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : 'Pronta'
   if (tipo === 'modem') return stato.linea === false ? 'Internet non risulta' : stato.linea ? 'Internet funziona' : 'Wi-Fi di casa'
-  if (tipo === 'tv') return app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
+  if (tipo === 'tv') return stato.ip ? 'Telecomando di casa' : app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase
   if (tipo === 'clima' && stato.fuori) return 'Non in linea'

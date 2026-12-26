@@ -4,6 +4,7 @@ import qrcode from 'qrcode-generator'
 import { descrivi, gradi, testoWifi } from '../lib/casa.js'
 import { Batteria, Fuori } from './Dispositivo.jsx'
 import { Segmenti } from './Base.jsx'
+import Tv from './Tv.jsx'
 
 // Cursore verticale grande: si vede mentre si trascina, il comando parte quando si lascia.
 function Leva({ etichetta, valore, min = 0, cambia, tapparella }) {
@@ -175,13 +176,7 @@ function Comandi({ x, comanda, ferma, prova }) {
   if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>
-  if (tipo === 'tv')
-    return (
-      <div className="pila">
-        <Fuori x={x} className="btn pieno">Apri {x.app}</Fuori>
-        <p className="vuoto">{x.app === 'SmartThings' ? 'Accensione, volume e canali si comandano da lì.' : 'Scegli SmartThings come app dalle impostazioni.'}</p>
-      </div>
-    )
+  if (tipo === 'tv') return <Tv x={x} manda={manda} />
   const acceso = <Segmenti etichetta="Acceso o spento" voci={tipo === 'clima' ? [[false, 'Spento'], [true, 'Acceso']] : [[false, 'Spenta'], [true, 'Accesa']]} scelta={stato.on} cambia={(on) => manda({ on })} />
 
   if (tipo === 'luce')
