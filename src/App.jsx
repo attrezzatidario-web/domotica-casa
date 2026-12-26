@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, Sun, Workflow } from 'lucide-react'
+import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, ShieldOff, Sun, Workflow } from 'lucide-react'
 import { attivo, SCENARI } from './lib/casa.js'
 import { useCasa } from './lib/useCasa.js'
 import { Finestra } from './ui/Base.jsx'
@@ -11,7 +11,7 @@ import Gestisci, { FormDispositivo, FormStanza } from './ui/Gestisci.jsx'
 import Accesso from './ui/Accesso.jsx'
 import { server } from './lib/server.js'
 import Scene from './ui/Scene.jsx'
-import { ascolta, faseAllarme, statoMotore } from './lib/scene.js'
+import { ascolta, faseAllarme, inserisciAllarme, leggiRegole, statoMotore } from './lib/scene.js'
 import Casa3D from './tre/Casa3D.jsx'
 import logo from '../public/icona-192.png?inline'
 
@@ -48,6 +48,24 @@ function Dentro({ c }) {
     return () => { via(); document.removeEventListener('visibilitychange', torna) }
   }, [rileggi])
   const allarme = faseAllarme(motore?.allarme)
+  const Scudo = allarme.acceso ? ShieldCheck : ShieldOff
+  const [aspetta, setAspetta] = useState(false)
+  const [, batti] = useState(0)
+  // il conto alla rovescia scorre; alla fine si chiede al server com'e' andata
+  useEffect(() => {
+    const a = motore?.allarme
+    if (!a || a.fase === 'spento') return
+    const t = setInterval(() => { batti((n) => n + 1); if (a.fase === 'ingresso' && Date.now() > a.scade + 1500) rileggi() }, 1000)
+    return () => clearInterval(t)
+  }, [motore, rileggi])
+  const cambiaAllarme = async () => {
+    setAspetta(true)
+    try {
+      if (!allarme.acceso && !(await leggiRegole()).allarme.sensori.length) setScene(true) // prima va detto cosa controllare
+      else { await inserisciAllarme(!allarme.acceso); await rileggi() }
+    } catch (e) { c.mostra({ testo: e.message }) }
+    setAspetta(false)
+  }
   const [fuoco, setFuoco] = useState(null)
   const [su, setSu] = useState(false)
   const [gruppo, setGruppo] = useState(null)
@@ -80,11 +98,16 @@ function Dentro({ c }) {
         {casa.pianta && <main className="palco"><Casa3D casa={casa} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} /></main>}
 
         <Pannello su={su} setSu={setSu}
-          testa={
+          testa={<>
+            <button className={`antifurto ${allarme.acceso ? 'armato' : ''}`} disabled={!motore?.allarme || aspetta} onClick={cambiaAllarme}>
+              <Scudo className="ico" aria-hidden />
+              <b aria-live="polite">{allarme.urgente || allarme.testo.startsWith('Si ') ? allarme.testo : allarme.acceso ? 'Allarme inserito' : 'Allarme spento'}</b>
+              <span>{allarme.acceso ? 'Disinserisci' : 'Inserisci'}</span>
+            </button>
             <div className="scenari" role="group" aria-label="Scenari">
               {SCENARI.map((s) => { const Icona = SCENE[s.id]; const ok = fatto === s.id; return <button key={s.id} className={`scena ${s.id} ${ok ? 'fatto' : ''}`} onClick={() => lancia(s)}><span>{ok ? <Check className="ico" aria-hidden /> : <Icona className="ico" aria-hidden />}</span>{s.nome}</button> })}
             </div>
-          }>
+          </>}>
           <div className="lista" ref={lista}>
             <div className="cambio" key={fuoco ?? ''}>
             {!casa.pianta && !stanza && casa.stanze.length === 0 && <p className="vuoto">Crea la prima stanza dalle impostazioni.</p>}

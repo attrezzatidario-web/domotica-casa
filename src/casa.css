@@ -79,6 +79,12 @@ h1, h2, h3, p { margin: 0; }
 .pannello-testa { flex: none; touch-action: none; }
 .maniglia { display: grid; place-items: center; width: 100%; height: 24px; }
 .maniglia i { width: 36px; height: 5px; border-radius: 3px; background: var(--riempi-2); }
+.antifurto { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); height: 52px; margin: 0 16px 10px; padding: 0 8px 0 16px; border-radius: 999px; background: var(--carta); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); text-align: left; transition: transform .35s var(--scatto), background-color .25s; }
+.antifurto b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.antifurto .ico { flex: none; color: var(--testo-2); }
+.antifurto span { display: grid; place-items: center; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--blu); color: #fff; font-size: 14px; font-weight: 600; }
+.antifurto.armato { background: #d70015; color: #fff; } .antifurto.armato .ico { color: #fff; } .antifurto.armato span { background: #fff; color: #d70015; }
+.antifurto:active:not(:disabled) { transform: scale(.97); }
 .scenari { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 12px 10px; }
 .scena { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
 .scena span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--carta); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transition: transform .35s var(--scatto); }
@@ -176,6 +182,7 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
   .palco { right: calc(var(--col) + var(--bordo) * 2 + var(--sa-r)); bottom: var(--sa-b); }
   .pannello, .pannello.aperto { --trascina: 0; left: auto; right: calc(var(--bordo) + var(--sa-r)); top: calc(var(--bordo) + var(--sa-t)); bottom: calc(var(--bordo) + var(--sa-b)); width: var(--col); height: auto; border-radius: 30px; transform: none; touch-action: auto; box-shadow: inset 0 0 0 .5px var(--linea), 0 12px 40px rgba(0, 0, 0, .14); animation-name: entra-lato; }
   .pannello::after, .maniglia { display: none; }
+  .antifurto { margin: 16px 16px 0; }
   .scenari { padding-top: 18px; }
   .pannello .lista { overflow-y: auto; touch-action: pan-y; padding-bottom: 20px; }
   .app.senza3d { --col: min(720px, calc(100% - 24px)); }
@@ -189,7 +196,7 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .app { --testa: 58px; } .testata h1 { font-size: 26px; } .testata p { font-size: 13px; }
-  .scenari { padding-top: 10px; } .scena span { width: 44px; height: 44px; } .segmenti.stanze { margin-bottom: 6px; }
+  .antifurto { height: 40px; margin-top: 8px; gap: 6px; padding-left: 10px; } .antifurto b { font-size: 13px; } .antifurto span { height: 30px; padding: 0 10px; font-size: 13px; } .scenari { padding-top: 8px; } .scena span { width: 44px; height: 44px; } .segmenti.stanze { margin-bottom: 6px; }
   .leva { height: 160px; } .quadrante { width: 170px; }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -252,8 +259,8 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 
 /* ---------- la casa protagonista ---------- */
 .sonda { position: absolute; visibility: hidden; pointer-events: none; height: var(--fuori-vista); width: 0; }
-.app { --peek: 106px; }
-.app.instanza { --peek: clamp(236px, 31dvh, 270px); }
+.app { --peek: 168px; }
+.app.instanza { --peek: clamp(298px, 39dvh, 332px); }
 /* nella vista intera le icone sono piccole: l'area da toccare resta di 44 punti */
 .tela.intera .dc-segno button { left: -14px; top: -14px; width: 28px; height: 28px; }
 .tela.intera .dc-segno button::after { inset: -8px; }
