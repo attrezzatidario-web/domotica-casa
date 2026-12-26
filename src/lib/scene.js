@@ -25,6 +25,44 @@ export function quandoScatta(q, casa) {
   return !x ? 'Sensore da scegliere' : x.tipo === 'movimento' ? `Movimento: ${x.nome}` : `Si apre: ${x.nome}`
 }
 
+// la scena detta a parole: "Quando apri Porta d'ingresso" + "accendi Entrata"
+const nome = (casa, id) => casa.dispositivi.find((d) => d.id === id)?.nome ?? '?'
+export function fraseQuando(q, casa) {
+  if (q.tipo === 'tasto') return 'Quando tocco ▶'
+  if (q.tipo === 'orario') return `Alle ${q.ora}, ${quantiGiorni(q.giorni)}`
+  const x = casa.dispositivi.find((d) => d.id === q.id)
+  return !x ? 'Quando scatta un sensore' : x.tipo === 'movimento' ? `Quando c'è movimento (${x.nome})` : `Quando apro ${x.nome}`
+}
+export function fraseAzione(a, casa) {
+  if (a.tipo === 'notifica') return 'avvisami sul telefono'
+  if (a.tipo === 'allarme') return a.inserito ? 'inserisci l\'allarme' : 'disinserisci l\'allarme'
+  if (a.tipo === 'sirena') return `suona ${nome(casa, a.id)}`
+  const p = a.patch
+  if (p.pos !== undefined) return p.pos === 0 ? `chiudi ${nome(casa, a.id)}` : p.pos === 100 ? `apri ${nome(casa, a.id)}` : `${nome(casa, a.id)} al ${p.pos}%`
+  return `${p.on ? 'accendi' : 'spegni'} ${nome(casa, a.id)}${p.on && p.lum ? ` al ${p.lum}%` : ''}${p.on && p.target ? ` a ${p.target}°` : ''}`
+}
+export const fraseAzioni = (azioni, casa) => azioni.map((a) => fraseAzione(a, casa)).join(', ')
+export function nomeAuto(s, casa) {
+  const t = s.azioni.length ? fraseAzione(s.azioni[0], casa) : 'Scena'
+  return (t[0].toUpperCase() + t.slice(1)).slice(0, 30)
+}
+
+// esempi pronti, solo con quello che in casa c'e' davvero
+export function idee(casa) {
+  const porte = sensori(casa).filter((x) => x.tipo === 'sensore'), passo = sensori(casa).find((x) => x.tipo === 'movimento')
+  const porta = porte.find((x) => /ingresso/i.test(x.nome)) ?? porte[0]
+  const tutti = comandati(casa), luci = tutti.filter((x) => x.tipo === 'luce'), tapparelle = tutti.filter((x) => x.tipo === 'tapparella')
+  const entrata = luci.find((x) => /entrata|ingresso/i.test(x.nome)) ?? luci[0]
+  const fa = (x, patch) => ({ tipo: 'dispositivo', id: x.id, patch })
+  return [
+    porta && entrata && { nome: 'Rientro a casa', quando: { tipo: 'sensore', id: porta.id }, azioni: [fa(entrata, { on: true })] },
+    passo && entrata && { nome: 'Luce se passo', quando: { tipo: 'sensore', id: passo.id }, azioni: [fa(entrata, { on: true })] },
+    tapparelle.length && { nome: 'Buongiorno', quando: { tipo: 'orario', ora: '07:30', giorni: [1, 2, 3, 4, 5] }, azioni: tapparelle.map((x) => fa(x, { pos: 100 })) },
+    luci.length && { nome: 'Buonanotte', quando: { tipo: 'tasto' }, azioni: [...luci.map((x) => fa(x, { on: false })), ...tapparelle.map((x) => fa(x, { pos: 0 }))] },
+    porta && { nome: 'Avvisami se aprono', quando: { tipo: 'sensore', id: porta.id }, azioni: [{ tipo: 'notifica', testo: '' }] },
+  ].filter(Boolean)
+}
+
 // cosa manca per poterla salvare
 export function manca(s) {
   if (!s.nome.trim()) return 'Dai un nome alla scena'

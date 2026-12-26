@@ -8,7 +8,7 @@ export function aggiornaDaSola({ quiete = 6000, ogni = 300000 } = {}) {
   for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(e, () => { tocco = Date.now() }, { passive: true, capture: true })
   const prova = () => {
     if (!pronta) return
-    const scrive = document.activeElement?.matches?.('input, textarea, select'), libera = !document.querySelector('.dlg, dialog[open]') && !scrive
+    const scrive = document.activeElement?.matches?.('input, textarea, select'), libera = !document.querySelector('.velo, dialog[open]') && !scrive
     if (Date.now() - tocco > quiete && libera) location.reload(); else setTimeout(prova, 1500)
   }
   sw.addEventListener('controllerchange', () => { if (aveva && !pronta) { pronta = true; prova() } })

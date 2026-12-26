@@ -286,9 +286,23 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 /* ---------- scene e allarme ---------- */
 .testata .tondo.armato { background: #d70015; color: #fff; }
 .btn.pieno.rosso { background: #d70015; color: #fff; }
-.scena-riga { gap: 8px; }
-.scena-testo { display: grid; flex: 1; min-width: 0; min-height: 40px; align-content: center; text-align: left; }
-.scena-testo b { font-weight: 500; } .scena-testo small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scheda { display: grid; gap: 10px; padding: 16px; border-radius: 24px; background: var(--carta); }
+.scheda-testa { display: flex; align-items: center; gap: 12px; } .scheda-testa > .ico { width: 34px; height: 34px; color: var(--testo-2); }
+.scheda-testa b { display: block; font-size: 22px; } .scheda-testa small { color: var(--testo-2); font-size: 14px; } .scheda-testa b.allerta { color: var(--rosso); }
+.scheda.armata .scheda-testa > .ico { color: var(--rosso); }
+.carta-scena { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: var(--carta); }
+.carta-scena.spenta .carta-testo { opacity: .45; }
+.carta-testo { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; text-align: left; }
+.carta-testo span, .idea span { display: grid; min-width: 0; gap: 2px; text-align: left; }
+.idea b { white-space: normal; font-weight: 500; }
+.carta-testo small, .idea small { font-size: 13px; line-height: 1.3; color: var(--testo-2); }
+.elenco > button.idea { width: 100%; padding: 10px 0; }
+.btn { gap: 8px; }
+.riquadri { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.riquadro { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 92px; padding: 10px 6px; border-radius: 22px; background: var(--carta); text-align: center; transition: transform .35s var(--scatto), background-color .2s, color .2s; }
+.riquadro b { font-size: 13px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .riquadro .ico { width: 26px; height: 26px; }
+.riquadro:active { transform: scale(.94); }
+.riquadro[aria-pressed="true"] { background: #0069d9; color: #fff; }
 .riga.evento { justify-content: space-between; } .riga.evento span { flex: 1; min-width: 0; font-size: 15px; } .riga.evento small { font-size: 12px; white-space: nowrap; }
 .elenco input[type="time"], .elenco input[type="text"] { min-width: 0; min-height: 36px; border: 0; background: none; text-align: right; color: var(--testo-2); font-size: 16px; }
 .giorni { display: flex; justify-content: space-between; gap: 4px; }
