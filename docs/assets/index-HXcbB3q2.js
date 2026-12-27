@@ -99,15 +99,56 @@ function scritta(dove, testo, font, colore, righe = 1) {
   t.minimumScaleFactor = 0.7
   return t
 }
-const ora = () => { const f = new DateFormatter(); f.dateFormat = "HH:mm"; return f.string(new Date()) }
+const oraDi = (quando) => { const f = new DateFormatter(); f.dateFormat = "HH:mm"; return f.string(quando) }
+const ora = () => oraDi(new Date())
 const comando = (azione) => URLScheme.forRunningScript() + "?azione=" + azione
 
-function testata(dove, v, rosso) {
-  icona(dove, v.simbolo, 34, rosso ? BIANCO : v.colore)
-  dove.addSpacer()
-  scritta(dove, "Allarme", Font.mediumSystemFont(13), rosso ? BIANCO : GRIGIO)
-  scritta(dove, v.titolo, Font.boldRoundedSystemFont(26), rosso ? BIANCO : TESTO)
-  scritta(dove, v.case, Font.semiboldSystemFont(13), rosso ? BIANCO : v.coloreCase, 2)
+// lo scudo dentro un cerchio pieno, come nelle app di Apple
+function scudo(dove, v, lato, rosso) {
+  const c = dove.addStack()
+  c.size = new Size(lato, lato)
+  c.cornerRadius = lato / 2
+  c.backgroundColor = rosso ? BIANCO : v.acceso ? new Color("#30b94f") : new Color("#8e8e93")
+  c.centerAlignContent()
+  c.addSpacer()
+  icona(c, v.simbolo, Math.round(lato * 0.6), rosso ? new Color("#d70015") : BIANCO)
+  c.addSpacer()
+}
+
+// il timer scorre da solo sul telefono. Solo a inserimento avvenuto, cosi' non dice mai una cosa per un'altra
+function tempo(dove, d, v, colore) {
+  const dal = d.allarme.dal
+  if (!v.acceso || v.scattato || !dal) return
+  if (Date.now() < dal) return scritta(dove, "Attivo alle " + oraDi(new Date(dal)), Font.mediumSystemFont(11), colore)
+  const t = dove.addDate(new Date(dal))
+  t.applyTimerStyle()
+  t.font = Font.mediumMonospacedSystemFont(12)
+  t.textColor = colore
+  t.rightAlignText()
+}
+
+function fondo(v) {
+  const g = new LinearGradient()
+  g.locations = [0, 1]
+  g.colors = v.scattato ? [new Color("#ff453a"), new Color("#a8000f")]
+    : v.acceso ? [tema("#d9f5e0", "#14452a"), tema("#ffffff", "#1c1c1e")]
+    : [tema("#ffffff", "#2c2c2e"), tema("#eef0f4", "#1c1c1e")]
+  return g
+}
+
+// una riga per porta o finestra: icona, nome, stato
+function sensore(dove, s, rosso) {
+  const r = dove.addStack()
+  r.centerAlignContent()
+  r.setPadding(5, 8, 5, 8)
+  r.cornerRadius = 9
+  r.backgroundColor = rosso ? new Color("#ffffff", 0.18) : Color.dynamic(new Color("#000000", 0.05), new Color("#ffffff", 0.09))
+  const c = rosso ? BIANCO : s.aperto === null ? GRIGIO : s.aperto ? ARANCIO : VERDE
+  icona(r, s.aperto === null ? "questionmark.circle.fill" : s.aperto ? "door.left.hand.open" : "door.left.hand.closed", 13, c)
+  r.addSpacer(6)
+  scritta(r, s.nome, Font.mediumSystemFont(11), rosso ? BIANCO : TESTO)
+  r.addSpacer()
+  scritta(r, s.aperto === null ? "?" : s.aperto ? "Aperta" : "Chiusa", Font.semiboldSystemFont(10), c)
 }
 
 // quello che il widget deve ricordare tra un tocco e l'altro
@@ -161,11 +202,19 @@ function disegna(d, errore, famiglia, conferma) {
     return w
   }
   const rosso = v.scattato
-  if (rosso) w.backgroundColor = new Color("#d70015")
-  w.setPadding(14, 14, 12, 14)
+  const chiaro = rosso ? BIANCO : GRIGIO
+  w.backgroundGradient = fondo(v)
+  w.setPadding(12, 13, 12, 13)
   if (famiglia === "small") {
-    testata(w, v, rosso)
-    w.addSpacer(6)
+    const su = w.addStack()
+    su.centerAlignContent()
+    scudo(su, v, 32, rosso)
+    su.addSpacer()
+    tempo(su, d, v, chiaro)
+    w.addSpacer()
+    scritta(w, v.titolo, Font.boldRoundedSystemFont(24), rosso ? BIANCO : TESTO)
+    scritta(w, v.case, Font.semiboldSystemFont(12), rosso ? BIANCO : v.coloreCase)
+    w.addSpacer(7)
     pulsanti(w, v, conferma)
     return w
   }
@@ -173,24 +222,23 @@ function disegna(d, errore, famiglia, conferma) {
   riga.topAlignContent()
   const sinistra = riga.addStack()
   sinistra.layoutVertically()
-  sinistra.size = new Size(128, 0)
-  testata(sinistra, v, rosso)
-  scritta(sinistra, "Alle " + ora(), Font.systemFont(10), rosso ? BIANCO : GRIGIO)
-  riga.addSpacer(12)
+  sinistra.size = new Size(124, 0)
+  scudo(sinistra, v, 34, rosso)
+  sinistra.addSpacer(8)
+  scritta(sinistra, v.titolo, Font.boldRoundedSystemFont(23), rosso ? BIANCO : TESTO)
+  tempo(sinistra, d, v, chiaro)
+  sinistra.addSpacer(8)
+  pulsanti(sinistra, v, conferma)
+  riga.addSpacer(10)
   const destra = riga.addStack()
   destra.layoutVertically()
-  for (const s of d.sensori.slice(0, 4)) {
-    const r = destra.addStack()
-    r.centerAlignContent()
-    const c = rosso ? BIANCO : s.aperto === null ? GRIGIO : s.aperto ? ARANCIO : VERDE
-    icona(r, s.aperto === null ? "questionmark.circle.fill" : s.aperto ? "exclamationmark.circle.fill" : "checkmark.circle.fill", 13, c)
-    r.addSpacer(6)
-    scritta(r, s.nome, Font.systemFont(12), rosso ? BIANCO : TESTO)
-    r.addSpacer()
+  // prima quello che richiede attenzione: aperte, poi quelle che non rispondono
+  const peso = (x) => (x.aperto === true ? 0 : x.aperto === null ? 1 : 2)
+  for (const x of [...d.sensori].sort((a, b) => peso(a) - peso(b)).slice(0, 4)) {
+    sensore(destra, x, rosso)
     destra.addSpacer(4)
   }
-  destra.addSpacer()
-  pulsanti(destra, v, conferma)
+  scritta(destra, "Aggiornato alle " + ora(), Font.systemFont(9), chiaro)
   return w
 }
 
