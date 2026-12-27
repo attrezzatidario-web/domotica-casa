@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import webpush from 'npm:web-push@3.6.7'
 import { confermato, inserisci, richiesta, scaduto, scatta, sceneDellOra, sceneDelSensore, SPENTO, VUOTE, type Azione, type Regole, type Scena, type Stato } from './motore.ts'
+import { impronta, riassunto } from './widget.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, servizio, { auth: { persistSession: false } })
@@ -142,6 +143,23 @@ async function giro() {
   for (const x of partono) await esegui(r, x.scena)
 }
 
+// il widget ha una chiave sua: puo' solo leggere l'allarme e inserirlo, mai disinserirlo
+async function widget(chiave: string, azione: unknown) {
+  const { data: k } = await db.from('widget').select('di').eq('impronta', await impronta(chiave)).maybeSingle()
+  const membro = k && (await db.from('membri').select('user_id').eq('user_id', k.di).maybeSingle()).data
+  if (!membro) return rispondi({ errore: 'Chiave del widget non valida: rifai lo script nell\'app' }, 401)
+  await alTermine()
+  const r = await regole()
+  let st = (await memoria()).allarme
+  if (azione === 'widget-inserisci') {
+    if (!r.allarme.sensori.length) return rispondi({ errore: 'Scegli prima nell\'app cosa controlla l\'allarme' }, 409)
+    // gia' inserito o scattato: non si riparte da capo, altrimenti si fermerebbe il conto alla rovescia
+    if (st.fase === 'spento') st = await allarme(r, true)
+  } else if (azione !== 'widget') return rispondi({ errore: 'Richiesta non valida' }, 400)
+  const letti = await chiama('ewelink', { azione: 'dispositivi' }).then((j) => j.dispositivi, () => null)
+  return rispondi({ allarme: st, sensori: riassunto(await casa(), r.allarme.sensori, letti), uscita: r.allarme.uscita })
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: testate })
   try {
@@ -150,6 +168,8 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return rispondi({ errore: 'Metodo non ammesso' }, 405)
     const q = await req.json().catch(() => ({}))
     if (q.azione === 'giro') { dopo(giro()); return rispondi({ ok: true }) }
+    const chiaveWidget = req.headers.get('x-widget')
+    if (chiaveWidget) return await widget(chiaveWidget, q.azione)
 
     const { data: chi } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer /, ''))
     if (!chi?.user) return rispondi({ errore: 'Accesso richiesto' }, 401)
@@ -157,6 +177,14 @@ Deno.serve(async (req) => {
     if (!membro) return rispondi({ errore: 'Non sei tra le persone di casa' }, 403)
 
     if (q.azione === 'stato') { await alTermine(); const m = await memoria(); return rispondi({ allarme: m.allarme, diario: m.diario, chiave: (await chiaviAvvisi()).publicKey }) }
+    if (q.azione === 'widget-chiave') {
+      // una chiave per persona: rifarla spegne quella di prima
+      const chiave = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('')
+      await db.from('widget').delete().eq('di', chi.user.id)
+      const { error } = await db.from('widget').insert({ impronta: await impronta(chiave), di: chi.user.id })
+      if (error) throw new Error('Chiave non salvata')
+      return rispondi({ chiave })
+    }
     if (q.azione === 'allarme' && typeof q.inserito === 'boolean') return rispondi({ allarme: await allarme(await regole(), q.inserito) })
     if (q.azione === 'esegui') {
       const r = await regole(), scena = r.scene.find((x) => x.id === q.id)

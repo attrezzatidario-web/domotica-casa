@@ -1,0 +1,160 @@
+// Variables used by Scriptable.
+// icon-color: deep-green; icon-glyph: shield-alt;
+// Allarme di casa. Nome consigliato dello script: Allarme
+// Questo script contiene la tua chiave: non mandarlo a nessuno.
+const SERVER = "__SERVER__"
+const CHIAVE = "__CHIAVE__"
+
+const tema = (chiaro, scuro) => Color.dynamic(new Color(chiaro), new Color(scuro))
+const FONDO = tema("#ffffff", "#1c1c1e"), TESTO = tema("#000000", "#ffffff"), GRIGIO = tema("#6c6c70", "#98989f")
+const VERDE = tema("#248a3d", "#30d158"), ARANCIO = tema("#c93400", "#ff9f0a"), ROSSO = tema("#d70015", "#ff453a"), BIANCO = new Color("#ffffff")
+
+async function chiedi(azione) {
+  const r = new Request(SERVER)
+  r.method = "POST"
+  r.headers = { "Content-Type": "application/json", "x-widget": CHIAVE }
+  r.body = JSON.stringify({ azione })
+  r.timeoutInterval = 25
+  const j = await r.loadJSON()
+  if (j.errore) throw new Error(j.errore)
+  if (!j.allarme) throw new Error("Il server non risponde")
+  return j
+}
+
+function riassumi(d) {
+  const fase = d.allarme.fase
+  const aperte = d.sensori.filter((s) => s.aperto === true)
+  const ignote = d.sensori.filter((s) => s.aperto === null)
+  const scattato = fase === "scattato" || fase === "ingresso"
+  const acceso = fase !== "spento"
+  return {
+    fase, acceso, scattato, aperte, ignote,
+    titolo: fase === "scattato" ? "Scattato" : fase === "ingresso" ? "Disinserisci" : acceso ? "Inserito" : "Spento",
+    simbolo: scattato ? "exclamationmark.shield.fill" : acceso ? "checkmark.shield.fill" : "shield.slash.fill",
+    colore: scattato ? ROSSO : acceso ? VERDE : GRIGIO,
+    case: aperte.length === 1 ? aperte[0].nome + ": aperta" : aperte.length ? aperte.length + " aperte" : ignote.length ? "Sensori: non so" : "Tutto chiuso",
+    coloreCase: aperte.length || ignote.length ? ARANCIO : VERDE,
+  }
+}
+
+function icona(dove, nome, lato, colore) {
+  const i = dove.addImage(SFSymbol.named(nome).image)
+  i.imageSize = new Size(lato, lato)
+  i.tintColor = colore
+  return i
+}
+function scritta(dove, testo, font, colore, righe = 1) {
+  const t = dove.addText(testo)
+  t.font = font
+  t.textColor = colore
+  t.lineLimit = righe
+  t.minimumScaleFactor = 0.7
+  return t
+}
+const ora = () => { const f = new DateFormatter(); f.dateFormat = "HH:mm"; return f.string(new Date()) }
+const comando = (azione) => URLScheme.forRunningScript() + "?azione=" + azione
+
+function testata(dove, v, rosso) {
+  icona(dove, v.simbolo, 34, rosso ? BIANCO : v.colore)
+  dove.addSpacer()
+  scritta(dove, "Allarme", Font.mediumSystemFont(13), rosso ? BIANCO : GRIGIO)
+  scritta(dove, v.titolo, Font.boldRoundedSystemFont(26), rosso ? BIANCO : TESTO)
+  scritta(dove, v.case, Font.semiboldSystemFont(13), rosso ? BIANCO : v.coloreCase, 2)
+}
+
+function disegna(d, errore, famiglia) {
+  const w = new ListWidget()
+  w.backgroundColor = FONDO
+  w.refreshAfterDate = new Date(Date.now() + 5 * 60000)
+  w.url = comando("apri")
+  const blocco = String(famiglia).startsWith("accessory")
+  if (errore) {
+    if (!blocco) { icona(w, "wifi.slash", 28, GRIGIO); w.addSpacer() }
+    scritta(w, "Allarme", Font.mediumSystemFont(13), GRIGIO)
+    scritta(w, "Stato non letto", Font.boldSystemFont(16), TESTO, 2)
+    if (!blocco) scritta(w, errore, Font.systemFont(11), GRIGIO, 3)
+    return w
+  }
+  const v = riassumi(d)
+  if (famiglia === "accessoryCircular") {
+    w.addAccessoryWidgetBackground = true
+    const s = w.addStack()
+    s.addSpacer(); icona(s, v.simbolo, 30, BIANCO); s.addSpacer()
+    return w
+  }
+  if (blocco) {
+    scritta(w, "Allarme " + v.titolo.toLowerCase(), Font.boldSystemFont(15), BIANCO)
+    scritta(w, v.case, Font.systemFont(13), BIANCO)
+    scritta(w, "Letto alle " + ora(), Font.systemFont(11), BIANCO)
+    return w
+  }
+  const rosso = v.scattato
+  if (rosso) w.backgroundColor = new Color("#d70015")
+  w.setPadding(14, 14, 12, 14)
+  if (famiglia === "small") {
+    testata(w, v, rosso)
+    w.addSpacer(4)
+    scritta(w, "Alle " + ora(), Font.systemFont(10), rosso ? BIANCO : GRIGIO)
+    return w
+  }
+  const riga = w.addStack()
+  riga.topAlignContent()
+  const sinistra = riga.addStack()
+  sinistra.layoutVertically()
+  sinistra.size = new Size(128, 0)
+  testata(sinistra, v, rosso)
+  riga.addSpacer(12)
+  const destra = riga.addStack()
+  destra.layoutVertically()
+  for (const s of d.sensori.slice(0, 4)) {
+    const r = destra.addStack()
+    r.centerAlignContent()
+    const c = rosso ? BIANCO : s.aperto === null ? GRIGIO : s.aperto ? ARANCIO : VERDE
+    icona(r, s.aperto === null ? "questionmark.circle.fill" : s.aperto ? "exclamationmark.circle.fill" : "checkmark.circle.fill", 13, c)
+    r.addSpacer(6)
+    scritta(r, s.nome, Font.systemFont(12), rosso ? BIANCO : TESTO)
+    r.addSpacer()
+    destra.addSpacer(4)
+  }
+  destra.addSpacer()
+  const tasto = destra.addStack()
+  tasto.backgroundColor = v.acceso ? tema("#e5e5ea", "#3a3a3c") : new Color("#0069d9")
+  tasto.cornerRadius = 14
+  tasto.setPadding(7, 10, 7, 10)
+  tasto.url = comando(v.acceso ? "apri" : "inserisci")
+  tasto.addSpacer()
+  scritta(tasto, v.acceso ? "Alle " + ora() : "Inserisci", Font.semiboldSystemFont(14), v.acceso ? TESTO : BIANCO)
+  tasto.addSpacer()
+  return w
+}
+
+async function avviso(titolo, testo, azioni = []) {
+  const a = new Alert()
+  a.title = titolo
+  a.message = testo
+  azioni.forEach((x) => a.addAction(x))
+  a.addCancelAction(azioni.length ? "Annulla" : "OK")
+  return a.presentSheet()
+}
+
+// toccando il widget: si vede lo stato e, se e' spento, si puo' inserire (con conferma)
+async function apri() {
+  let d
+  try { d = await chiedi("widget") } catch (e) { return avviso("Allarme non letto", e.message) }
+  const v = riassumi(d)
+  if (v.acceso) return avviso("Allarme: " + v.titolo.toLowerCase(), v.case + "\n\nPer disinserirlo apri l'app Casa.")
+  const attenzione = v.aperte.length ? "Aperte: " + v.aperte.map((s) => s.nome).join(", ") : v.case
+  const scelta = await avviso("Allarme spento", attenzione + "\nTempo per uscire: " + d.uscita + " secondi.", ["Inserisci"])
+  if (scelta !== 0) return
+  try { await chiedi("widget-inserisci") } catch (e) { return avviso("Non inserito", e.message) }
+  await avviso("Allarme inserito", "Hai " + d.uscita + " secondi per uscire.")
+}
+
+if (config.runsInApp) {
+  await apri()
+} else {
+  let d = null, errore = null
+  try { d = await chiedi("widget") } catch (e) { errore = e.message }
+  Script.setWidget(disegna(d, errore, config.widgetFamily || "small"))
+}
+Script.complete()

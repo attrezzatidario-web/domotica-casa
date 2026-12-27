@@ -3,6 +3,7 @@ import { BellRing, ChevronRight, Clock, DoorOpen, Hand, PersonStanding, Play, Pl
 import { attivaAvvisi, azioneNuova, comandati, eseguiScena, faseAllarme, fraseAzioni, fraseQuando, GIORNI, idee, inserisciAllarme, leggiRegole, manca, nomeAuto, salvaRegole, sensori } from '../lib/scene.js'
 import { Finestra, Segmenti } from './Base.jsx'
 import { ICONE } from './Dispositivo.jsx'
+import Widget from './Widget.jsx'
 
 const RITARDI = [0, 10, 20, 30, 45, 60]
 const ora = (t) => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -24,6 +25,7 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
   const [regole, setRegole] = useState(null)
   const [bozza, setBozza] = useState(null) // { scena, passo }
   const [regolaAllarme, setRegolaAllarme] = useState(false)
+  const [widget, setWidget] = useState(false)
   const [aspetta, setAspetta] = useState(false)
   const [, batti] = useState(0)
   const guai = (e) => mostra({ testo: e.message })
@@ -56,7 +58,7 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
 
   return (
     <>
-      <Finestra titolo="Scene e allarme" larga nascosta={!!bozza || regolaAllarme} chiudi={chiudi}>
+      <Finestra titolo="Scene e allarme" larga nascosta={!!bozza || regolaAllarme || widget} chiudi={chiudi}>
         {!regole ? <p className="vuoto centro">Un momento…</p> : (
           <div className="pila">
             <section className={`scheda ${fase.acceso ? 'armata' : ''}`}>
@@ -70,6 +72,7 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
                 {fase.acceso ? 'Disinserisci' : 'Inserisci'}
               </button>
               <button className="btn" onClick={() => setRegolaAllarme(true)}>Cosa controlla</button>
+              <button className="btn" onClick={() => setWidget(true)}>Widget per iPhone</button>
             </section>
 
             <section className="pila">
@@ -127,6 +130,8 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
           </div>
         </Finestra>
       )}
+
+      {widget && <Widget mostra={mostra} chiudi={() => setWidget(false)} />}
 
       {bozza && (
         <Finestra titolo={['Quando?', 'Cosa succede?', 'Riepilogo'][bozza.passo - 1]} sotto={bozza.passo < 3 ? `Passo ${bozza.passo} di 3` : null} chiudi={() => setBozza(null)}>
