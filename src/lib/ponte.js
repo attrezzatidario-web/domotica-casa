@@ -1,3 +1,4 @@
+import { alModulo, daModulo } from '../../supabase/functions/scene/corsa.js'
 import { lineaDi } from './casa.js'
 import { bimby, ewelink, hon, tuya } from './server.js'
 
@@ -24,7 +25,7 @@ export async function invia(comandi, dispositivi) {
       const { on, target, modo } = { ...x.stato, ...patch }
       return [conCalma(id, () => hon({ azione: 'comando', id: x.hon.id, on, ...(on && { target, modo }) }), 700).catch((e) => { throw Object.assign(e, { id }) })]
     }
-    if (patch.pos !== undefined) return [conCalma(id, () => SERVIZI[s]({ azione: 'comando', id: x[s].id, canale: x[s].canale, pos: patch.pos })).catch((e) => { throw Object.assign(e, { id }) })]
+    if (patch.pos !== undefined) return [conCalma(id, () => SERVIZI[s]({ azione: 'comando', id: x[s].id, canale: x[s].canale, pos: alModulo(patch.pos, x.corsa) })).catch((e) => { throw Object.assign(e, { id }) })]
     // la sirena riceve sempre tutte le impostazioni insieme
     if (patch.impostazioni) return [conCalma(id, () => ewelink({ azione: 'sirena', id: x.ewelink.id, impostazioni: patch.impostazioni })).catch((e) => { throw Object.assign(e, { id }) })]
     const { on, lum } = patch
@@ -74,6 +75,6 @@ function cambiati(x, v, k) {
     return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => !uguale(n, val)))
   }
   if (k.aperto !== undefined) return uno('aperto', v.online === false ? null : k.aperto)
-  if (k.pos !== undefined) return uno('pos', k.pos)
+  if (k.pos !== undefined) return uno('pos', daModulo(k.pos, x.corsa))
   return { ...uno('on', k.on), ...(k.lum !== undefined && uno('lum', k.lum)) }
 }

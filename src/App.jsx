@@ -149,7 +149,7 @@ function Dentro({ c }) {
         </Finestra>
       )}
 
-      {x && <Finestra titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} comanda={c.comanda} ferma={c.ferma} prova={c.prova} /></Finestra>}
+      {x && <Finestra titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} comanda={c.comanda} ferma={c.ferma} prova={c.prova} regolaCorsa={c.regolaCorsa} /></Finestra>}
 
       {scene && <Scene casa={casa} motore={motore} rileggi={rileggi} mostra={c.mostra} chiudi={() => setScene(false)} />}
 

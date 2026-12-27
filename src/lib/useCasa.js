@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { daModulo } from '../../supabase/functions/scene/corsa.js'
 import { applica, comandiScenario, TIPI } from './casa.js'
 import { collegato, ferma as fermaVera, invia as manda, prova as provaVera, statiVeri } from './ponte.js'
 import { server } from './server.js'
@@ -136,6 +137,9 @@ export function useCasa() {
         ? c.dispositivi.map((y) => (y.id === x.id ? { ...y, ...x, stato: x.stato && !collegato(y) && collegato(x) ? x.stato : y.tipo === x.tipo ? y.stato : { ...TIPI[x.tipo].stato } } : y))
         : [...c.dispositivi, { ...x, id: nuovoId(), stato: { ...TIPI[x.tipo].stato, ...x.stato } }],
     }))
+  // posizioni della tapparella: 'letta' e' dove il modulo si trova adesso
+  const regolaCorsa = (id, corsa, letta) =>
+    setCasa((c) => ({ ...c, dispositivi: c.dispositivi.map((y) => (y.id === id ? { ...y, corsa, stato: letta === undefined ? y.stato : { ...y.stato, pos: daModulo(letta, corsa) } } : y)) }))
   const eliminaDispositivo = (id) => setCasa((c) => ({ ...c, dispositivi: c.dispositivi.filter((x) => x.id !== id) }))
   const salvaStanza = (s) =>
     setCasa((c) => ({ ...c, stanze: s.id ? c.stanze.map((y) => (y.id === s.id ? { ...y, nome: s.nome } : y)) : [...c.stanze, { id: nuovoId(), nome: s.nome }] }))
@@ -145,6 +149,6 @@ export function useCasa() {
   return {
     casa, accesso, avviso, mostra, carica, comanda: (id, patch) => invia([{ id, patch }]), ferma, prova, invia, scenario,
     nota: !casa || veri === miei.length ? null : veri ? 'Alcuni dispositivi sono ancora simulati' : 'Comandi simulati, non ancora collegati',
-    salvaDispositivo, eliminaDispositivo, salvaStanza, eliminaStanza,
+    salvaDispositivo, regolaCorsa, eliminaDispositivo, salvaStanza, eliminaStanza,
   }
 }

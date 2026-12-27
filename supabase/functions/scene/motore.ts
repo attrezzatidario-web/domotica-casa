@@ -1,4 +1,5 @@
 // Regole di scene e allarme: funzioni pure, senza rete.
+import { alModulo } from './corsa.js'
 export type Quando = { tipo: 'sensore'; id: string } | { tipo: 'orario'; ora: string; giorni: number[] } | { tipo: 'tasto' }
 export type Azione =
   | { tipo: 'dispositivo'; id: string; patch: Record<string, unknown> }
@@ -54,7 +55,7 @@ export function richiesta(x: any, patch: Record<string, any>): { funzione: strin
   const s = x.tuya ? 'tuya' : x.ewelink ? 'ewelink' : null
   if (!s) return null
   const base = { azione: 'comando', id: x[s].id, canale: x[s].canale }
-  if (patch.pos !== undefined) return s === 'ewelink' ? { funzione: s, corpo: { ...base, pos: patch.pos } } : null
+  if (patch.pos !== undefined) return s === 'ewelink' ? { funzione: s, corpo: { ...base, pos: alModulo(patch.pos, x.corsa) } } : null
   if (typeof patch.on !== 'boolean') return null
   return { funzione: s, corpo: { ...base, on: patch.on, ...(s === 'tuya' && patch.on && patch.lum !== undefined && x.stato.lum != null && { lum: patch.lum }) } }
 }

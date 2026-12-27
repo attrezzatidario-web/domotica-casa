@@ -5,6 +5,7 @@ import { bimbyFase, descrivi, gradi, secondiBimby, testoWifi } from '../lib/casa
 import { Batteria, Fuori } from './Dispositivo.jsx'
 import { Segmenti } from './Base.jsx'
 import Tv from './Tv.jsx'
+import Corsa from './Corsa.jsx'
 
 // Cursore verticale grande: si vede mentre si trascina, il comando parte quando si lascia.
 function Leva({ etichetta, valore, min = 0, cambia, tapparella }) {
@@ -185,11 +186,24 @@ function Bimby({ x }) {
   )
 }
 
+function Tapparella({ x, manda, ferma, regola }) {
+  const [regolo, setRegolo] = useState(false)
+  if (regolo) return <Corsa x={x} regola={regola} fine={() => setRegolo(false)} />
+  return (
+    <div className="pila">
+      <Leva tapparella etichetta="Apertura" valore={x.stato.pos} cambia={(pos) => manda({ pos })} />
+      <Segmenti etichetta="Posizione" voci={[[0, 'Chiusa'], [50, 'Metà'], [100, 'Aperta']]} scelta={x.stato.pos} cambia={(pos) => manda({ pos })} />
+      {x.ewelink && <button className="btn" onClick={() => ferma(x)}>Ferma</button>}
+      {x.ewelink && <button className="btn" onClick={() => setRegolo(true)}>Regola le posizioni</button>}
+    </div>
+  )
+}
+
 export default function Regola(p) {
   return <><Comandi {...p} />{p.x.stato.batteria != null && <p className="riga-batteria"><Batteria x={p.x} /></p>}</>
 }
 
-function Comandi({ x, comanda, ferma, prova }) {
+function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
   if (tipo === 'sensore')
@@ -210,14 +224,7 @@ function Comandi({ x, comanda, ferma, prova }) {
   if (tipo === 'luce')
     return <div className="pila">{stato.lum != null && <Leva etichetta="Luminosità" min={1} valore={stato.on ? stato.lum : 1} cambia={(lum) => manda({ lum, on: true })} />}{acceso}</div>
 
-  if (tipo === 'tapparella')
-    return (
-      <div className="pila">
-        <Leva tapparella etichetta="Apertura" valore={stato.pos} cambia={(pos) => manda({ pos })} />
-        <Segmenti etichetta="Posizione" voci={[[0, 'Chiusa'], [50, 'Metà'], [100, 'Aperta']]} scelta={stato.pos} cambia={(pos) => manda({ pos })} />
-        {x.ewelink && <button className="btn" onClick={() => ferma(x)}>Ferma</button>}
-      </div>
-    )
+  if (tipo === 'tapparella') return <Tapparella x={x} manda={manda} ferma={ferma} regola={regolaCorsa} />
 
   if (tipo === 'clima') {
     const mezzo = x.hon ? 1 : 0.5 // hOn accetta solo gradi interi
