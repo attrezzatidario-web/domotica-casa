@@ -61,6 +61,20 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   }
   const maglia = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o }
   for (const [x0, z0, x1, z1] of pianta.basi ?? [[0, 0, W, D]]) posa(maglia(new RoundedBoxGeometry(x1 - x0 + 0.72, 0.16, z1 - z0 + 0.72, 3, 0.05), materiale('basamento'), (x0 + x1) / 2, -0.081, (z0 + z1) / 2))
+  // balcone esterno: soletta, piastrelle e ringhiera
+  const balcone = pianta.balcone
+  if (balcone) {
+    for (const [x0, z0, x1, z1] of balcone.pavimenti) {
+      posa(maglia(new THREE.BoxGeometry(x1 - x0, 0.14, z1 - z0), materiale('basamento'), (x0 + x1) / 2, -0.09, (z0 + z1) / 2))
+      posa(maglia(new THREE.BoxGeometry(x1 - x0, 0.02, z1 - z0), materiale('gres'), (x0 + x1) / 2, -0.01, (z0 + z1) / 2))
+    }
+    const ferro = materiale('laccato:#4a4642'), alta = 1
+    for (const [[ax, az], [bx, bz]] of balcone.ringhiera) {
+      const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), n = Math.max(1, Math.round(l / 0.13)), giro = Math.atan2(-dz, dx)
+      for (const [y, h, sp] of [[alta, 0.045, 0.06], [0.1, 0.025, 0.025]]) { const o = maglia(new THREE.BoxGeometry(l + 0.03, h, sp), ferro, (ax + bx) / 2, y, (az + bz) / 2); o.rotation.y = giro; posa(o) }
+      for (let i = 0; i <= n; i++) posa(maglia(new THREE.BoxGeometry(0.016, alta, 0.016), ferro, ax + (dx * i) / n, alta / 2, az + (dz * i) / n))
+    }
+  }
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
     if (!MOBILI[tipo]) continue
@@ -156,7 +170,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   let larg = 1, alt = 1, dentro = null, libera = false, girata = false
   const tan = Math.tan((camera.fov * Math.PI) / 360)
   const adatta = (stanza, th, ph) => {
-    const pav = stanza ? LOCALI[stanza].pavimenti : pianta.basi ?? [[0, 0, W, D]], alta = stanza ? 2 : H, m = stanza ? 0.05 : 0.3
+    const pav = stanza ? LOCALI[stanza].pavimenti : [...(pianta.basi ?? [[0, 0, W, D]]), ...(pianta.balcone?.pavimenti ?? [])], alta = stanza ? 2 : H, m = stanza ? 0.05 : 0.3
     const punti = pav.flatMap(([a, b, c, d]) => [[a - m, b - m], [a - m, d + m], [c + m, b - m], [c + m, d + m]].flatMap(([x, z]) => [new THREE.Vector3(x, 0, z), new THREE.Vector3(x, alta, z)]))
     const o = new THREE.Vector3(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)), r = new THREE.Vector3(Math.cos(th), 0, -Math.sin(th)), u = o.clone().cross(r)
     const c = new THREE.Box3().setFromPoints(punti).getCenter(new THREE.Vector3()), tx = tan * (larg / alt) * 0.95, ty = tan * 0.93, q = new THREE.Vector3()
