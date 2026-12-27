@@ -443,8 +443,8 @@ export const MOBILI = {
     g.add(asta([-l / 2 - 0.03, 0, 0.07], [-l / 2 - 0.03, 0.18, 0.07], tubetto(0.008), cromo()), asta([-l / 2 - 0.03, 0.18, 0.07], [-l / 2, 0.18, 0.07], tubetto(0.013), cromo()))
     return g
   },
-  frigo({ largo = 0.6, alto = 1.88, fondo = 0.64 }) {
-    const g = new THREE.Group(), f = fondo / 2, taglio = alto * 0.355
+  frigo({ largo = 0.545, alto = 1.825, fondo = 0.602 }) { // Candy Fresco CNCQ2T518EX
+    const g = new THREE.Group(), f = fondo / 2, taglio = alto * 0.42
     morbida(g, '#8e8e8a/0.5', largo, alto, fondo - 0.06, 0, 0, -0.03, 0.008)
     morbida(g, 'inox', largo - 0.004, taglio - 0.04, 0.058, 0, 0.03, f - 0.03, 0.01); morbida(g, 'inox', largo - 0.004, alto - taglio - 0.02, 0.058, 0, taglio + 0.012, f - 0.03, 0.01)
     morbida(g, '#1b1c1d/0.55', largo - 0.004, 0.026, 0.05, 0, taglio - 0.012, f - 0.029, 0.002) // fascia scura fra le due porte
