@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LocateFixed } from 'lucide-react'
-import { attivo, descrivi, inverti } from '../lib/casa.js'
+import { attivo, chiuso, descrivi, inverti } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
 import { Segmenti } from '../ui/Base.jsx'
 
@@ -20,7 +20,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
     e.style.transform = u[0]; e.style.setProperty('--verso', u[1]); e.style.setProperty('--lungo', u[2])
   }
   // nella vista intera si vede solo cio' che e' acceso o aperto; dentro una stanza, tutto
-  const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'tv' && attivo(x)))
+  const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'tv' && (attivo(x) || chiuso(x))))
   tocca.current = (s) => casa.stanze.some((x) => x.id === s) && setFuoco(s)
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
           return (
             <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
               <i className="dc-filo" aria-hidden />
-              <button className={`t-${x.tipo} ${x.tipo === 'sensore' && x.stato.aperto === null ? 'ignoto' : attivo(x) ? 'su' : ''}`} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
+              <button className={`t-${x.tipo} ${x.tipo === 'sensore' && x.stato.aperto === null ? 'ignoto' : attivo(x) ? 'su' : chiuso(x) ? 'chiuso' : ''}`} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
                 <Icona className="ico" aria-hidden />
               </button>
             </div>

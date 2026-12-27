@@ -17,6 +17,8 @@ export const TIPI = {
 export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
+// Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
+export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
 export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.

@@ -15,7 +15,7 @@ export function pillole(dispositivi) {
   if (porte.length) {
     const aperte = porte.filter(attivo), ignote = porte.filter((x) => x.stato.aperto === null).length
     // "tutto chiuso" solo se rispondono tutti
-    lista.push({ tipo: 'sensore', nome: 'Porte e finestre', Icona: aperte.length ? DoorOpen : DoorClosed, su: aperte.length > 0, testo: aperte.length ? `${aperte.length} ${aperte.length === 1 ? 'aperta' : 'aperte'}` : ignote ? `${ignote} senza risposta` : 'Tutto chiuso', voci: porte })
+    lista.push({ tipo: 'sensore', nome: 'Porte e finestre', Icona: aperte.length ? DoorOpen : DoorClosed, su: aperte.length > 0, testo: aperte.length ? `${aperte.length} ${aperte.length === 1 ? 'aperta' : 'aperte'}` : ignote ? `${ignote} senza risposta` : 'Tutto chiuso', voci: porte, chiuso: !aperte.length && !ignote })
   }
   const tende = di('tapparella')
   if (tende.length) { const p = Math.round(tende.reduce((s, x) => s + x.stato.pos, 0) / tende.length); lista.push({ tipo: 'tapparella', nome: 'Tapparelle', Icona: Blinds, su: p > 0, testo: p === 0 ? 'Chiuse' : p === 100 ? 'Aperte' : `${p}%`, voci: tende }) }
@@ -25,8 +25,8 @@ export function pillole(dispositivi) {
 export function Pillole({ lista, apri }) {
   return (
     <div className="pillole">
-      {lista.map(({ tipo, nome, Icona, su, testo }) => (
-        <button key={tipo} className={`pillola vetro t-${tipo} ${su ? 'su' : ''}`} onClick={() => apri(tipo)} aria-label={`${nome}: ${testo}`}>
+      {lista.map(({ tipo, nome, Icona, su, testo, chiuso }) => (
+        <button key={tipo} className={`pillola vetro t-${tipo} ${su ? 'su' : ''} ${chiuso ? 'chiuso' : ''}`} onClick={() => apri(tipo)} aria-label={`${nome}: ${testo}`}>
           <span><Icona className="ico" aria-hidden /></span>
           <span><b>{nome}</b><small key={testo}>{testo}</small></span>
         </button>
