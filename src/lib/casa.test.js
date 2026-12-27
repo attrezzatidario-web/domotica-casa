@@ -1,5 +1,5 @@
 import { expect, test, it } from 'vitest'
-import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza, testoWifi, lineaDi } from './casa.js'
+import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza, testoWifi, lineaDi, bimbyFase } from './casa.js'
 
 const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
 const casaEsempio = () => ({
@@ -90,4 +90,12 @@ it('internet manca solo se tacciono tutti', () => {
   expect(lineaDi([{ online: false }, { online: false }, { online: false }])).toBe(false)
   expect(lineaDi([{ online: false }, { online: true }])).toBe(true)
   expect(lineaDi([{ online: false }])).toBe(null)
+})
+
+it('il Bimby non resta acceso se la notifica di fine si perde', () => {
+  const s = { fase: 'cottura', quando: 0, finisce: 600000 }
+  expect(bimbyFase(s, 1000)).toBe('cottura')
+  expect(bimbyFase(s, 700000)).toBe('finito')
+  expect(bimbyFase(s, 600000 + 16 * 60000)).toBe('fermo')
+  expect(bimbyFase({ fase: null }, 0)).toBe('fermo')
 })

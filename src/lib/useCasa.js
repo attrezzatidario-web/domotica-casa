@@ -17,6 +17,7 @@ const memoria = {
 
 // accesso: 'attesa' | 'fuori' | 'estraneo' | 'errore' | 'dentro'
 export function useCasa() {
+  const [, batti] = useState(0)
   const [accesso, setAccesso] = useState('attesa')
   const [casa, setCasa] = useState(null)
   const [avviso, setAvviso] = useState(null)
@@ -80,9 +81,16 @@ export function useCasa() {
     }
     controlla()
     const giro = setInterval(controlla, 60000)
+    // il Bimby cambia in fretta: si guarda ogni 10 secondi, e mentre cucina si aggiornano i minuti
+    const cucina = setInterval(async () => {
+      const suoi = !document.hidden && ultima.current?.dispositivi.filter((x) => x.bimby)
+      if (!suoi?.length) return
+      try { const c = await statiVeri(suoi); if (c.length) setCasa((x) => applica(x, c)) } catch { /* si riprova al giro dopo */ }
+      if (suoi.some((x) => x.stato.fase && x.stato.fase !== 'fermo')) batti((n) => n + 1)
+    }, 10000)
     document.addEventListener('visibilitychange', controlla)
     document.addEventListener('visibilitychange', torna)
-    return () => { server.removeChannel(canale); clearInterval(giro); document.removeEventListener('visibilitychange', controlla); document.removeEventListener('visibilitychange', torna) }
+    return () => { server.removeChannel(canale); clearInterval(giro); clearInterval(cucina); document.removeEventListener('visibilitychange', controlla); document.removeEventListener('visibilitychange', torna) }
   }, [accesso])
 
   const invia = useCallback(async (comandi) => {

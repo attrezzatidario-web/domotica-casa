@@ -1,5 +1,5 @@
 // Regole della casa: funzioni pure, senza interfaccia.
-export const APP = ['Da collegare', 'SmartLife', 'eWeLink', 'MOES', 'Trust WiFi', 'hOn', 'SmartThings', 'Alexa']
+export const APP = ['Da collegare', 'SmartLife', 'eWeLink', 'MOES', 'Trust WiFi', 'hOn', 'SmartThings', 'Alexa', 'Cookidoo']
 
 export const TIPI = {
   luce: { nome: 'Luce', stato: { on: false, lum: 100 } },
@@ -12,14 +12,26 @@ export const TIPI = {
   movimento: { nome: 'Sensore di movimento', stato: { movimento: null } },
   sirena: { nome: 'Sirena', stato: { fuori: false } },
   modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
+  bimby: { nome: 'Bimby', stato: { fase: null } }, // si legge soltanto
 }
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : !!stato.on) // il modem si fa notare solo se qualcosa non va
+// Cosa sta facendo il Bimby adesso. Le notifiche possono perdersi: una cottura vecchia non resta accesa per sempre.
+export function bimbyFase({ fase, finisce, quando }, ora = Date.now()) {
+  if (!fase || quando == null || fase === 'fermo') return 'fermo'
+  if (fase === 'pausa') return ora - quando < 2 * 3600000 ? 'pausa' : 'fermo'
+  if (fase === 'finito') return ora - quando < 15 * 60000 ? 'finito' : 'fermo'
+  if (finisce && ora > finisce) return ora - finisce < 15 * 60000 ? 'finito' : 'fermo'
+  return ora - quando < 6 * 3600000 ? 'cottura' : 'fermo'
+}
+export const secondiBimby = ({ finisce, restano }, fase, ora = Date.now()) =>
+  fase === 'cottura' && finisce ? Math.max(0, Math.round((finisce - ora) / 1000)) : fase === 'pausa' ? restano ?? null : null
+
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -29,7 +41,13 @@ export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 
 const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
 
-export function descrivi({ tipo, stato, ewelink, app }) {
+export function descrivi({ tipo, stato, ewelink, app, bimby }) {
+  if (tipo === 'bimby') {
+    if (!bimby) return 'Da collegare'
+    const fase = bimbyFase(stato), s = secondiBimby(stato, fase)
+    if (fase === 'cottura') return [s != null && `${Math.ceil(s / 60)} min`, stato.temperatura != null && gradi(stato.temperatura)].filter(Boolean).join(' · ') || 'Sta cucinando'
+    return fase === 'pausa' ? 'In pausa' : fase === 'finito' ? 'Pronto' : stato.collegato === false ? 'Non in ascolto' : 'Fermo'
+  }
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
   if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : 'Pronta'

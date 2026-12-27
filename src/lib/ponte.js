@@ -1,8 +1,8 @@
 import { lineaDi } from './casa.js'
-import { ewelink, hon, tuya } from './server.js'
+import { bimby, ewelink, hon, tuya } from './server.js'
 
 // Il ponte porta i comandi ai dispositivi veri. Chi non ha un collegamento resta simulato.
-const SERVIZI = { ewelink, tuya, hon }
+const SERVIZI = { ewelink, tuya, hon, bimby }
 const servizio = (x) => Object.keys(SERVIZI).find((s) => x[s])
 export const collegato = (x) => !!servizio(x)
 
@@ -61,6 +61,7 @@ export async function statiVeri(dispositivi) {
 }
 
 function cambiati(x, v, k) {
+  if (k.bimby) return Object.fromEntries(Object.entries(k.bimby).filter(([n, val]) => val !== (x.stato[n] ?? null)))
   if (k.clima) {
     const nuovo = { ...k.clima, fuori: v.online === false }
     return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => val !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))))
