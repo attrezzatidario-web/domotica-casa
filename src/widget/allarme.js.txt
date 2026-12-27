@@ -103,6 +103,7 @@ function disegna(d, errore, famiglia) {
   sinistra.layoutVertically()
   sinistra.size = new Size(128, 0)
   testata(sinistra, v, rosso)
+  scritta(sinistra, "Alle " + ora(), Font.systemFont(10), rosso ? BIANCO : GRIGIO)
   riga.addSpacer(12)
   const destra = riga.addStack()
   destra.layoutVertically()
@@ -118,12 +119,12 @@ function disegna(d, errore, famiglia) {
   }
   destra.addSpacer()
   const tasto = destra.addStack()
-  tasto.backgroundColor = v.acceso ? tema("#e5e5ea", "#3a3a3c") : new Color("#0069d9")
+  tasto.backgroundColor = rosso ? BIANCO : v.acceso ? new Color("#d70015") : new Color("#0069d9")
   tasto.cornerRadius = 14
   tasto.setPadding(7, 10, 7, 10)
-  tasto.url = comando(v.acceso ? "apri" : "inserisci")
+  tasto.url = comando(v.acceso ? "disinserisci" : "inserisci")
   tasto.addSpacer()
-  scritta(tasto, v.acceso ? "Alle " + ora() : "Inserisci", Font.semiboldSystemFont(14), v.acceso ? TESTO : BIANCO)
+  scritta(tasto, v.acceso ? "Disinserisci" : "Inserisci", Font.semiboldSystemFont(14), rosso ? new Color("#d70015") : BIANCO)
   tasto.addSpacer()
   return w
 }
@@ -137,21 +138,32 @@ async function avviso(titolo, testo, azioni = []) {
   return a.presentSheet()
 }
 
-// toccando il widget: si vede lo stato e, se e' spento, si puo' inserire (con conferma)
-async function apri() {
+// dal tasto del widget arriva cosa fare; toccando altrove si vede lo stato e si sceglie.
+// Si decide sempre sullo stato letto adesso, non su quello (forse vecchio) del widget.
+async function apri(voluto) {
   let d
   try { d = await chiedi("widget") } catch (e) { return avviso("Allarme non letto", e.message) }
   const v = riassumi(d)
-  if (v.acceso) return avviso("Allarme: " + v.titolo.toLowerCase(), v.case + "\n\nPer disinserirlo apri l'app Casa.")
-  const attenzione = v.aperte.length ? "Aperte: " + v.aperte.map((s) => s.nome).join(", ") : v.case
-  const scelta = await avviso("Allarme spento", attenzione + "\nTempo per uscire: " + d.uscita + " secondi.", ["Inserisci"])
-  if (scelta !== 0) return
-  try { await chiedi("widget-inserisci") } catch (e) { return avviso("Non inserito", e.message) }
-  await avviso("Allarme inserito", "Hai " + d.uscita + " secondi per uscire.")
+  if (voluto === "inserisci" && v.acceso) return avviso("Era già inserito", v.case)
+  if (voluto === "disinserisci" && !v.acceso) return avviso("Era già spento", v.case)
+  let azione = voluto
+  if (!azione) {
+    const scelta = await avviso("Allarme: " + v.titolo.toLowerCase(), v.case, [v.acceso ? "Disinserisci" : "Inserisci"])
+    if (scelta !== 0) return
+    azione = v.acceso ? "disinserisci" : "inserisci"
+  } else if (azione === "disinserisci") {
+    if ((await avviso("Disinserire l'allarme?", v.case, ["Disinserisci"])) !== 0) return
+  }
+  try { d = await chiedi("widget-" + azione) } catch (e) { return avviso("Non riuscito", e.message) }
+  if (azione === "disinserisci") return avviso("Allarme spento", "")
+  const dopo = riassumi(d)
+  const attenzione = dopo.aperte.length ? "Attenzione, aperte: " + dopo.aperte.map((s) => s.nome).join(", ") + "\n" : ""
+  await avviso("Allarme inserito", attenzione + "Hai " + d.uscita + " secondi per uscire.")
 }
 
 if (config.runsInApp) {
-  await apri()
+  const voluto = (args.queryParameters || {}).azione
+  await apri(voluto === "inserisci" || voluto === "disinserisci" ? voluto : null)
 } else {
   let d = null, errore = null
   try { d = await chiedi("widget") } catch (e) { errore = e.message }

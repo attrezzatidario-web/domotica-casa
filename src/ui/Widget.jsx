@@ -28,7 +28,7 @@ export default function Widget({ mostra, chiudi }) {
         {script
           ? <button className="btn pieno" onClick={copia}>Copia script</button>
           : <button className="btn pieno" disabled={aspetta} onClick={prepara}>{aspetta ? 'Un momento…' : 'Prepara lo script'}</button>}
-        <p className="vuoto centro">Lo script contiene la tua chiave: non mandarlo a nessuno. Se lo rifai, quello di prima smette di funzionare.</p>
+        <p className="vuoto centro">Lo script contiene la tua chiave e può spegnere l'allarme: non mandarlo a nessuno. Se lo rifai, quello di prima smette di funzionare.</p>
       </div>
     </Finestra>
   )

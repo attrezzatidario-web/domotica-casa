@@ -143,7 +143,7 @@ async function giro() {
   for (const x of partono) await esegui(r, x.scena)
 }
 
-// il widget ha una chiave sua: puo' solo leggere l'allarme e inserirlo, mai disinserirlo
+// il widget ha una chiave sua: legge, inserisce e disinserisce l'allarme, nient'altro (chiesto da Dario)
 async function widget(chiave: string, azione: unknown) {
   const { data: k } = await db.from('widget').select('di').eq('impronta', await impronta(chiave)).maybeSingle()
   const membro = k && (await db.from('membri').select('user_id').eq('user_id', k.di).maybeSingle()).data
@@ -155,6 +155,8 @@ async function widget(chiave: string, azione: unknown) {
     if (!r.allarme.sensori.length) return rispondi({ errore: 'Scegli prima nell\'app cosa controlla l\'allarme' }, 409)
     // gia' inserito o scattato: non si riparte da capo, altrimenti si fermerebbe il conto alla rovescia
     if (st.fase === 'spento') st = await allarme(r, true)
+  } else if (azione === 'widget-disinserisci') {
+    if (st.fase !== 'spento') st = await allarme(r, false)
   } else if (azione !== 'widget') return rispondi({ errore: 'Richiesta non valida' }, 400)
   const letti = await chiama('ewelink', { azione: 'dispositivi' }).then((j) => j.dispositivi, () => null)
   return rispondi({ allarme: st, sensori: riassunto(await casa(), r.allarme.sensori, letti), uscita: r.allarme.uscita })
