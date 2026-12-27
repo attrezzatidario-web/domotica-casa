@@ -24,7 +24,7 @@ export function Finestra({ titolo, sotto, chiudi, children, larga, nascosta }) {
   useEffect(() => {
     if (nascosta) return
     const prima = document.activeElement
-    rif.current.focus()
+    rif.current.focus({ preventScroll: true })
     const tasto = (e) => {
       if (e.key === 'Escape') return via.current()
       if (e.key !== 'Tab') return

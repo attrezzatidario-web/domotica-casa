@@ -321,6 +321,16 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .telecomando { display: grid; grid-template-columns: repeat(3, 64px); gap: 12px; justify-content: center; font-size: 15px; font-weight: 600; } .telecomando .tondo { width: 64px; height: 64px; } .telecomando .tondo:disabled { opacity: .4; }
 /* porte e finestre chiuse: segno verde */
 .tessera.chiuso .cerchio, .pillola.chiuso > span:first-child, .dc-segno button.chiuso { background: #30b94f; color: #fff; }
+/* Sul tocco le molle a punti (linear) si sostituiscono con curve che Safari affida alla scheda grafica. */
+@media (pointer: coarse) {
+  :root { --molla: cubic-bezier(.32, .72, 0, 1); --scatto: cubic-bezier(.3, 1.3, .5, 1); }
+  .pannello, .foglio { will-change: transform; }
+  .pannello { transition-duration: .42s; }
+  .foglio { animation-duration: .4s; }
+  /* quasi invisibile invece che invisibile: e' gia' disegnata quando si comincia a trascinare */
+  .app:not(.instanza) .pannello:not(.aperto):not(.muove) .lista { opacity: .01; }
+  .lista { transition: none; }
+}
 /* Telefono e tablet: niente sfocature e niente attese, cosi' tutto segue il dito. */
 .dc-segno, .centra { z-index: 2; }
 @media (pointer: coarse) {

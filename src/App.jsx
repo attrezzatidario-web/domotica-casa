@@ -42,6 +42,7 @@ function Dentro({ c }) {
   const rileggi = useCallback(() => statoMotore().then(setMotore, () => {}), [])
   useEffect(() => {
     rileggi()
+    leggiRegole().catch(() => {}) // cosi' "Scene" si apre gia' piena
     const torna = () => !document.hidden && rileggi()
     document.addEventListener('visibilitychange', torna)
     const via = ascolta((d) => setMotore((m) => ({ ...m, ...d })))
@@ -68,7 +69,6 @@ function Dentro({ c }) {
     setAspetta(false)
   }
   const [fuoco, setFuoco] = useState(null)
-  const [su, setSu] = useState(false)
   const [gruppo, setGruppo] = useState(null)
   const [fatto, setFatto] = useState(null)
   const spunta = useRef()
@@ -98,7 +98,7 @@ function Dentro({ c }) {
 
         {casa.pianta && <main className="palco"><Casa3D casa={casa} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} /></main>}
 
-        <Pannello su={su} setSu={setSu}
+        <Pannello
           testa={<>
             <button className={`antifurto ${allarme.acceso ? 'armato' : ''}`} disabled={!motore?.allarme || aspetta} onClick={cambiaAllarme}>
               <Scudo className="ico" aria-hidden />

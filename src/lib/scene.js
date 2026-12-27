@@ -79,14 +79,16 @@ export function faseAllarme(a, adesso = Date.now()) {
   return { testo: manca > 0 ? `Si inserisce tra ${manca} s` : 'Inserito', acceso: true }
 }
 
+export let ultimeRegole = null
 export async function leggiRegole() {
   const { data, error } = await server.from('scene').select('dati').eq('id', 1).single()
   if (error) throw new Error('Scene non lette. Controlla la connessione.')
-  return { ...VUOTE, ...data.dati }
+  return (ultimeRegole = { ...VUOTE, ...data.dati })
 }
 export async function salvaRegole(dati) {
   const { data, error } = await server.from('scene').update({ dati }).eq('id', 1).select('id')
   if (error || !data.length) throw new Error('Modifica non salvata. Controlla la connessione.')
+  ultimeRegole = dati
 }
 
 export const statoMotore = () => motore({ azione: 'stato' })

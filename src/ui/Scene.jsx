@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BellRing, ChevronRight, Clock, DoorOpen, Hand, PersonStanding, Play, Plus, ShieldCheck, ShieldOff } from 'lucide-react'
-import { attivaAvvisi, azioneNuova, comandati, eseguiScena, faseAllarme, fraseAzioni, fraseQuando, GIORNI, idee, inserisciAllarme, leggiRegole, manca, nomeAuto, salvaRegole, sensori } from '../lib/scene.js'
+import { attivaAvvisi, azioneNuova, comandati, eseguiScena, faseAllarme, fraseAzioni, fraseQuando, GIORNI, idee, inserisciAllarme, leggiRegole, manca, nomeAuto, salvaRegole, sensori, ultimeRegole } from '../lib/scene.js'
 import { Finestra, Segmenti } from './Base.jsx'
 import { ICONE } from './Dispositivo.jsx'
 import Widget from './Widget.jsx'
@@ -22,7 +22,7 @@ const Riquadro = ({ Icona, nome, scelto, tocca }) => (
 const iconaQuando = (q, casa) => q.tipo === 'orario' ? Clock : q.tipo === 'tasto' ? Hand : casa.dispositivi.find((x) => x.id === q.id)?.tipo === 'movimento' ? PersonStanding : DoorOpen
 
 export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
-  const [regole, setRegole] = useState(null)
+  const [regole, setRegole] = useState(ultimeRegole)
   const [bozza, setBozza] = useState(null) // { scena, passo }
   const [regolaAllarme, setRegolaAllarme] = useState(false)
   const [widget, setWidget] = useState(false)
@@ -33,6 +33,7 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
   // il conto alla rovescia scorre; alla fine si chiede al server com'e' andata
   const fase = faseAllarme(motore?.allarme)
   useEffect(() => {
+    if (!['ingresso', 'inserito'].includes(motore?.allarme?.fase)) return
     const t = setInterval(() => { batti((n) => n + 1); const a = motore?.allarme; if (a?.fase === 'ingresso' && Date.now() > a.scade + 1500) rileggi() }, 1000)
     return () => clearInterval(t)
   }, [motore, rileggi])

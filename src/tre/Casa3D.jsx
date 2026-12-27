@@ -4,6 +4,11 @@ import { attivo, chiuso, descrivi, inverti } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
 import { Segmenti } from '../ui/Base.jsx'
 
+// il 3D pesa qualche istante: si aspetta che il dito sia fermo da un attimo (al massimo 3 secondi)
+let tocco = 0, giu = false
+for (const [n, v] of [['touchstart', true], ['touchmove', true], ['touchend', false], ['touchcancel', false]]) addEventListener(n, () => { giu = v; tocco = Date.now() }, { passive: true, capture: true })
+const calma = (fino = Date.now() + 3000) => new Promise((ok) => { const prova = () => (Date.now() > fino || (!giu && Date.now() - tocco > 350) ? ok() : setTimeout(prova, 100)); setTimeout(prova, 60) })
+
 export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   const { pianta } = casa
   const tela = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
@@ -27,7 +32,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
     let vivo = true, attesa = null
     const rifai = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', rifai); attesa = setTimeout(() => vivo && setVolta((v) => v + 1), 300) } }
     setVisto(false); setStato('carico') // con una pianta nuova si riparte: comandi e luci vanno rimessi a posto
-    import('./scena.js').then(({ creaScena }) => {
+    import('./scena.js').then(async ({ creaScena }) => {
+      if (vivo) await calma()
       if (!vivo) return
       scena.current = creaScena(tela.current, pianta, {
         proietta: (id, x, y, verso, lungo) => {
