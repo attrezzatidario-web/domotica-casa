@@ -68,11 +68,35 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
       posa(maglia(new THREE.BoxGeometry(x1 - x0, 0.14, z1 - z0), materiale('basamento'), (x0 + x1) / 2, -0.09, (z0 + z1) / 2))
       posa(maglia(new THREE.BoxGeometry(x1 - x0, 0.02, z1 - z0), materiale('gres'), (x0 + x1) / 2, -0.01, (z0 + z1) / 2))
     }
-    const ferro = materiale('laccato:#4a4642'), alta = 1
-    for (const [[ax, az], [bx, bz]] of balcone.ringhiera) {
-      const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), n = Math.max(1, Math.round(l / 0.13)), giro = Math.atan2(-dz, dx)
-      for (const [y, h, sp] of [[alta, 0.045, 0.06], [0.1, 0.025, 0.025]]) { const o = maglia(new THREE.BoxGeometry(l + 0.03, h, sp), ferro, (ax + bx) / 2, y, (az + bz) / 2); o.rotation.y = giro; posa(o) }
-      for (let i = 0; i <= n; i++) posa(maglia(new THREE.BoxGeometry(0.016, alta, 0.016), ferro, ax + (dx * i) / n, alta / 2, az + (dz * i) / n))
+    // parapetto in muratura: pilastri pieni e, in mezzo, tratti ribassati con mensola e corrimano scuro
+    const ferro = materiale('laccato:#3b3835'), cemento = materiale('#a29d94/0.85'), bianco = materiale('intonaco'), telaio = materiale('laccato:#2e3032')
+    // un tratto da a a b: pezzo(da, a, y0, y1, spessore, materiale, scostamento verso casa)
+    const lungo = ([[ax, az], [bx, bz]]) => {
+      const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, dentro = -uz * (W / 2 - ax) + ux * (D / 2 - az) > 0 ? 1 : -1
+      const pezzo = (s0, s1, y0, y1, sp, m, fuori = 0) => {
+        const s = (s0 + s1) / 2, o = maglia(new THREE.BoxGeometry(s1 - s0, y1 - y0, sp), m, ax + ux * s - uz * dentro * fuori, (y0 + y1) / 2, az + uz * s + ux * dentro * fuori)
+        o.rotation.y = Math.atan2(-uz, ux); posa(o)
+      }
+      return { l, pezzo }
+    }
+    for (const tratto of balcone.ringhiera) {
+      const { l, pezzo } = lungo(tratto), n = Math.max(0, Math.floor((l - 0.35) / 1.5)), vano = 1.1, pieno = (l - n * vano) / (n + 1)
+      for (let i = 0; i <= n; i++) {
+        const q = i * (pieno + vano)
+        pezzo(q, q + pieno, 0, 0.96, 0.14, bianco); pezzo(q - 0.01, q + pieno + 0.01, 0.96, 1.01, 0.2, cemento)
+        if (i === n) break
+        const v = q + pieno
+        pezzo(v, v + vano, 0, 0.66, 0.14, bianco); pezzo(v, v + vano, 0.62, 0.66, 0.2, cemento, 0.15) // mensola per i vasi
+        pezzo(v, v + vano, 0.92, 0.95, 0.09, ferro)
+      }
+    }
+    // divisorio con il vicino: muretto e due vetri satinati nel telaio scuro
+    for (const tratto of balcone.divisori ?? []) {
+      const { l, pezzo } = lungo(tratto)
+      pezzo(0, l, 0, 0.96, 0.14, bianco)
+      pezzo(0.02, l - 0.02, 1, 1.66, 0.012, materiale('#c9d2d4/0.55'))
+      for (const y of [0.96, 1.66]) pezzo(0, l, y, y + 0.05, 0.05, telaio)
+      for (const q of [0, l / 2 - 0.02, l - 0.04]) pezzo(q, q + 0.04, 0.96, 1.71, 0.05, telaio)
     }
   }
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
