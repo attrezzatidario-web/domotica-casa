@@ -62,10 +62,34 @@ function testata(dove, v, rosso) {
   scritta(dove, v.case, Font.semiboldSystemFont(13), rosso ? BIANCO : v.coloreCase, 2)
 }
 
-function disegna(d, errore, famiglia) {
+// quello che il widget deve ricordare tra un tocco e l'altro
+const MEMORIA = "allarme-casa"
+const ricorda = () => { try { return Keychain.contains(MEMORIA) ? JSON.parse(Keychain.get(MEMORIA)) : {} } catch (e) { return {} } }
+const salva = (m) => Keychain.set(MEMORIA, JSON.stringify(m))
+const ATTESA = 30000 // tempo per il secondo tocco che disinserisce
+
+// un pulsante del widget e' stato toccato: iOS esegue lo script senza aprire l'app, poi ridisegna
+async function premuto(id) {
+  const m = ricorda()
+  const confermato = id === "conferma" && Date.now() - (m.chiesto || 0) < ATTESA
+  if (id === "disinserisci") return salva({ chiesto: Date.now() })
+  const azione = id === "inserisci" ? "widget-inserisci" : confermato ? "widget-disinserisci" : null
+  if (!azione) return salva({})
+  try { salva({ letto: await chiedi(azione), quando: Date.now() }) } catch (e) { salva({ errore: e.message, quando: Date.now() }) }
+}
+
+// i pulsanti: per inserire basta un tocco, per disinserire ne servono due
+function pulsanti(dove, v, conferma) {
+  if (typeof dove.addButton !== "function") return scritta(dove, "Aggiorna Scriptable", Font.systemFont(11), GRIGIO)
+  if (!v.acceso) return dove.addButton("Inserisci", { id: "inserisci" })
+  if (conferma) return dove.addButton("Conferma spegni", { id: "conferma" })
+  dove.addButton("Disinserisci", { id: "disinserisci" })
+}
+
+function disegna(d, errore, famiglia, conferma) {
   const w = new ListWidget()
   w.backgroundColor = FONDO
-  w.refreshAfterDate = new Date(Date.now() + 5 * 60000)
+  w.refreshAfterDate = new Date(Date.now() + (conferma ? ATTESA : 5 * 60000))
   w.url = comando("apri")
   const blocco = String(famiglia).startsWith("accessory")
   if (errore) {
@@ -93,8 +117,8 @@ function disegna(d, errore, famiglia) {
   w.setPadding(14, 14, 12, 14)
   if (famiglia === "small") {
     testata(w, v, rosso)
-    w.addSpacer(4)
-    scritta(w, "Alle " + ora(), Font.systemFont(10), rosso ? BIANCO : GRIGIO)
+    w.addSpacer(6)
+    pulsanti(w, v, conferma)
     return w
   }
   const riga = w.addStack()
@@ -118,14 +142,7 @@ function disegna(d, errore, famiglia) {
     destra.addSpacer(4)
   }
   destra.addSpacer()
-  const tasto = destra.addStack()
-  tasto.backgroundColor = rosso ? BIANCO : v.acceso ? new Color("#d70015") : new Color("#0069d9")
-  tasto.cornerRadius = 14
-  tasto.setPadding(7, 10, 7, 10)
-  tasto.url = comando(v.acceso ? "disinserisci" : "inserisci")
-  tasto.addSpacer()
-  scritta(tasto, v.acceso ? "Disinserisci" : "Inserisci", Font.semiboldSystemFont(14), rosso ? new Color("#d70015") : BIANCO)
-  tasto.addSpacer()
+  pulsanti(destra, v, conferma)
   return w
 }
 
@@ -161,12 +178,17 @@ async function apri(voluto) {
   await avviso("Allarme inserito", attenzione + "Hai " + d.uscita + " secondi per uscire.")
 }
 
-if (config.runsInApp) {
+const tocco = args.widgetAction
+if (tocco) {
+  await premuto(tocco.id)
+} else if (config.runsInApp) {
   const voluto = (args.queryParameters || {}).azione
   await apri(voluto === "inserisci" || voluto === "disinserisci" ? voluto : null)
 } else {
-  let d = null, errore = null
-  try { d = await chiedi("widget") } catch (e) { errore = e.message }
-  Script.setWidget(disegna(d, errore, config.widgetFamily || "small"))
+  const m = ricorda()
+  const fresco = Date.now() - (m.quando || 0) < 15000
+  let d = fresco ? m.letto : null, errore = fresco ? m.errore || null : null
+  if (!d && !errore) try { d = await chiedi("widget") } catch (e) { errore = e.message }
+  Script.setWidget(disegna(d, errore, config.widgetFamily || "small", Date.now() - (m.chiesto || 0) < ATTESA))
 }
 Script.complete()
