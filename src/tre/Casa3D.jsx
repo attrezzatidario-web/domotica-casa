@@ -3,6 +3,7 @@ import { LocateFixed } from 'lucide-react'
 import { attivo, chiuso, descrivi, inverti } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
 import { Segmenti } from '../ui/Base.jsx'
+import { useArmadio } from '../ui/Armadio.jsx'
 
 // il 3D pesa qualche istante: si aspetta che il dito sia fermo da un attimo (al massimo 3 secondi)
 let tocco = 0, giu = false
@@ -26,6 +27,9 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
   }
   // nella vista intera si vede solo cio' che e' acceso o aperto; dentro una stanza, tutto
   const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'tv' && (attivo(x) || chiuso(x))))
+  const armadio = useArmadio(pianta, scena, fuoco, stato)
+  const azione = useRef()
+  azione.current = armadio.tocco
   tocca.current = (s) => casa.stanze.some((x) => x.id === s) && setFuoco(s)
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
         },
         tocca: (s) => tocca.current(s),
         zoomato: setVicino,
+        armadio: (c) => azione.current(c),
         apparsa: () => vivo && setVisto(true),
         persa: () => { if (!vivo) return; setVisto(false); document.addEventListener('visibilitychange', rifai); rifai() },
       })
@@ -60,7 +65,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
       <div className={`tela ${fuoco ? '' : 'intera'}`}>
         <canvas key={chiave} ref={tela} className={visto ? 'pronta' : ''} role="img" aria-label="Il tuo appartamento in 3D" />
         {!visto && <span className="attesa" role="status" aria-label="Preparo la casa" />}
-        {visto && visibili.map((x) => {
+        {visto && !armadio.aperto && visibili.map((x) => {
           const Icona = icona(x)
           const luce = x.tipo === 'luce'
           return (
@@ -72,8 +77,10 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
             </div>
           )
         })}
-        {visto && vicino && <button className="tondo vetro centra" aria-label="Rimetti al centro" onClick={() => scena.current.inquadra(fuoco)}><LocateFixed className="ico" /></button>}
+        {visto && vicino && !armadio.aperto && <button className="tondo vetro centra" aria-label="Rimetti al centro" onClick={() => scena.current.inquadra(fuoco)}><LocateFixed className="ico" /></button>}
+        {visto && armadio.tasti}
       </div>
+      {armadio.finestra}
       <Segmenti className="stanze vetro" etichetta="Stanza" scelta={fuoco} cambia={setFuoco} voci={[[null, 'Tutta'], ...casa.stanze.filter((s) => pianta.locali[s.id]).map((s) => [s.id, s.nome])]} />
     </div>
   )

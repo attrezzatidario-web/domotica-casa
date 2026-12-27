@@ -193,14 +193,28 @@ export const MOBILI = {
     g.add(d)
     return g
   },
-  // ante battenti; maniglie = numero della fessura (da sinistra) su cui sta ogni maniglia
+  // ante battenti; maniglie = numero della fessura (da sinistra) su cui sta ogni maniglia.
+  // La cassa e' vuota; le ante stanno in userData.ante (la scena le apre), le prime due sono il vano delle cravatte.
   armadio({ largo = 2.4, alto = 2.3, fondo = 0.6, ante = 5, maniglie = [1, 3, 4], colore = '#e3ded2' }) {
-    const g = new THREE.Group(), m = materiale('laccato:' + colore), ombra = tinta('#5b554c'), acciaio = materiale('inox')
-    morbida(g, m, largo, alto, fondo - 0.03, 0, 0, -0.015, 0.006)
-    const la = (largo - 0.04) / ante
-    morbida(g, ombra, largo - 0.03, alto - 0.05, 0.012, 0, 0.03, fondo / 2 - 0.028, 0.002)
-    for (let i = 0; i < ante; i++) morbida(g, m, la - 0.008, alto - 0.07, 0.022, -largo / 2 + 0.02 + la * (i + 0.5), 0.05, fondo / 2 - 0.012, 0.004)
-    for (const i of maniglie) morbida(g, acciaio, 0.018, 1.15, 0.03, -largo / 2 + 0.02 + la * i + 0.02, 0.2, fondo / 2 + 0.012, 0.005)
+    const g = new THREE.Group(), m = materiale('laccato:' + colore), dentro = tinta('#8d8172'), acciaio = materiale('inox')
+    const la = (largo - 0.04) / ante, sp = fondo - 0.03
+    morbida(g, dentro, largo - 0.04, alto - 0.04, 0.012, 0, 0.02, -fondo / 2 + 0.008, 0.002)
+    for (const x of [-largo / 2 + 0.01, largo / 2 - 0.01]) morbida(g, m, 0.02, alto, sp, x, 0, -0.015, 0.004)
+    for (const y of [0, alto - 0.04]) morbida(g, m, largo - 0.02, 0.04, sp, 0, y, -0.015, 0.004)
+    morbida(g, dentro, 0.018, alto - 0.06, sp - 0.05, -largo / 2 + 0.02 + la * 2, 0.03, -0.03, 0.002)
+    morbida(g, dentro, la * (ante - 2) - 0.02, 0.022, sp - 0.05, -largo / 2 + 0.02 + la * (ante + 2) / 2, alto / 2, -0.03, 0.002)
+    g.add(asta([-largo / 2 + 0.02, alto - 0.34, -0.03], [-largo / 2 + 0.02 + la * 2, alto - 0.34, -0.03], tubetto(0.012), acciaio))
+    g.userData.ante = Array.from({ length: ante }, (_, i) => {
+      const sinistra = -largo / 2 + 0.02 + la * i, verso = maniglie.includes(i) ? -1 : 1 // 1 = cardine a sinistra
+      const anta = new THREE.Group(), x = verso * la / 2
+      anta.position.set(verso === 1 ? sinistra : sinistra + la, 0, fondo / 2 - 0.012)
+      morbida(anta, m, la - 0.008, alto - 0.07, 0.022, x, 0.05, 0, 0.004)
+      if (verso === -1) morbida(anta, acciaio, 0.018, 1.15, 0.03, x - la / 2 + 0.02, 0.2, 0.024, 0.005)
+      anta.userData = { verso, apre: i < 2 }
+      return anta
+    })
+    g.userData.vano = { x: -largo / 2 + 0.02 + la, largo: la * 2, alto, fondo }
+    g.add(...g.userData.ante)
     return g
   },
   // paralume cilindrico di listelli piegati: entrano sopra e sotto, sul fianco fanno un arco

@@ -339,3 +339,14 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
   .vetro, .tondo.vetro, .segmenti.stanze.vetro { background: var(--carta); }
 }
 @media (pointer: coarse) and (prefers-color-scheme: dark) { .pannello, .pannello::after { background: #1c1c1e; } }
+
+/* armadio */
+.armadio-tasti { position: absolute; z-index: 2; bottom: 8px; left: 50%; translate: -50% 0; display: flex; gap: 8px; animation: compare .4s var(--scatto); }
+.pasticca { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform .35s var(--scatto); }
+.pasticca:active { transform: scale(.94); }
+.appese { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.appese figure { flex: none; width: min(46%, 200px); margin: 0; scroll-snap-align: center; text-align: center; transform-origin: 50% 0; animation: appendi .7s var(--molla) both; animation-delay: calc(var(--i) * 50ms); }
+.appese figure:only-child { margin: 0 auto; }
+.appese img, .appese figure > span { display: grid; place-items: center; width: 100%; height: min(48dvh, 420px); object-fit: contain; }
+.appese figcaption { margin-top: 6px; font-size: 14px; font-weight: 600; }
+@keyframes appendi { from { opacity: 0; transform: translateY(-14px) rotate(-4deg); } 60% { opacity: 1; transform: rotate(1.2deg); } to { opacity: 1; transform: none; } }

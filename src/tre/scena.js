@@ -20,7 +20,7 @@ const lastraTonda = (l, h, p, r) => { // rettangolo con gli angoli tondi, spesso
   return new THREE.ExtrudeGeometry(f, { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, b - p / 2)
 }
 
-export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, apparsa = () => {}, persa = () => {} }) {
+export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, zoomato = () => {}, apparsa = () => {}, persa = () => {} }) {
   const { W, D, H, locali: LOCALI, punti: PUNTI } = pianta
   const renderer = new THREE.WebGLRenderer({ canvas: tela, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor(0x000000, 0)
@@ -100,10 +100,22 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     }
   }
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
+  let guardaroba = null
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
     if (!MOBILI[tipo]) continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
+    if (tipo === 'armadio' && !guardaroba) { // le ante restano oggetti a parte, per poterle aprire
+      const radice = new THREE.Group(), { ante, vano } = o.userData
+      radice.position.copy(o.position); radice.rotation.y = gira
+      o.remove(...ante); radice.add(...ante); scena.add(radice)
+      radice.traverse((q) => { if (q.isMesh) q.receiveShadow = true })
+      radice.updateMatrixWorld(true)
+      const stanza = Object.keys(LOCALI).find((k) => LOCALI[k].pavimenti.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d))
+      const cravatte = new THREE.Group()
+      radice.add(cravatte)
+      guardaroba = { radice, ante, vano, stanza, cravatte, gira, v: 0, a: 0, t: 0 }
+    }
     posa(o, muro, !['lampadario', 'faretti'].includes(tipo)) // paralume e bracci righerebbero tutta la stanza
   }
 
@@ -210,7 +222,19 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   const vista = { x: W / 2, y: 0.6, z: D / 2, d: 20, th: 0.62, ph: PH, zoom: 1, px: 0, pz: 0 }, meta = { ...vista }
   let volo = null
   const rifai = () => Object.assign(meta, adatta(dentro, meta.th, meta.ph))
+  const chiudiArmadio = () => { if (guardaroba) guardaroba.a = 0 }
+  const apriArmadio = () => {
+    const g = guardaroba
+    if (!g) return
+    const { x, largo, alto, fondo } = g.vano, c = g.radice.localToWorld(new THREE.Vector3(x, alto - 0.86, fondo / 2)) // si guarda il bastone
+    const d = Math.max(0.95 / tan, (largo / 2 + 0.12) / (tan * (larg / alt)))
+    girata = true; g.a = 1; g.t = 0
+    Object.assign(meta, { x: c.x, y: c.y, z: c.z, d, ph: 1.3, zoom: 1, px: 0, pz: 0, th: g.gira + Math.round((meta.th - g.gira) / GIRO) * GIRO })
+    volo = fermo ? null : { da: { ...vista }, t: 0 }
+    avvia()
+  }
   const inquadra = (stanza) => {
+    chiudiArmadio()
     const l = LOCALI[stanza]
     dentro = l ? stanza : null
     girata = false
@@ -321,11 +345,19 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
 
     for (const t of Object.values(climi)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.6) || muove; t.posa() }
+    const g = guardaroba
+    if (g) {
+      if (g.v !== g.a) { muove = verso(g, 'v', g.a, passo * 0.42) || muove; let n = 0; for (const a of g.ante) if (a.userData.apre) { const q = stringi(g.v * 1.18 - n++ * 0.18, 0, 1); a.rotation.y = -a.userData.verso * q * 1.85 } }
+      if (g.a && g.t < 3 && !fermo) { g.t += dt; g.cravatte.children.forEach((c, i) => { c.rotation.z = 0.09 * Math.exp(-2.2 * g.t) * Math.sin(g.t * 9 - i * 0.55) }); muove = true }
+    }
 
     if (muove || !fatto) {
       const d = vista.d / vista.zoom, x = vista.x + vista.px, z = vista.z + vista.pz
       camera.position.set(x + d * Math.sin(vista.ph) * Math.sin(vista.th), vista.y + d * Math.cos(vista.ph), z + d * Math.sin(vista.ph) * Math.cos(vista.th))
       camera.lookAt(x, vista.y, z)
+      // davanti all'armadio aperto si toglie dalla vista cio' che sta in mezzo (letto, muri)
+      const taglio = guardaroba?.v ? 0.5 + Math.max(0, d - 1.4) * guardaroba.v ** 3 : 0.5
+      if (camera.near !== taglio) { camera.near = taglio; camera.updateProjectionMatrix() }
       camera.updateMatrixWorld()
       // se il telefono fatica, in movimento si disegna con meno punti; da ferma torna sempre nitida
       if (muove && prima && !primo) { lento = lento * 0.85 + (ora - prima) * 0.15; if (lento > 24 && resaMossa > 0.6) { resaMossa *= 0.82; lento = 16 } }
@@ -356,7 +388,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     renderer.setSize(larg, alt, false)
     camera.aspect = larg / alt
     camera.updateProjectionMatrix()
-    if (meta.zoom === 1 && !girata) inquadra(dentro); else rifai()
+    if (guardaroba?.a) apriArmadio(); else if (meta.zoom === 1 && !girata) inquadra(dentro); else rifai()
     if (!primo && !volo) for (const k of ['x', 'y', 'z', 'd']) vista[k] = meta[k]
     avvia()
   })
@@ -377,6 +409,7 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   }
   const muovi = (e) => {
     if (!dita.has(e.pointerId) || !gesto) return
+    if (guardaroba?.a) { if (Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) > 8) gesto.mosso = true; return }
     dita.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (gesto.due) {
       if (dita.size < 2) return
@@ -398,18 +431,23 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
   }
   const su = (e) => {
     if (!dita.delete(e.pointerId) || !gesto) return
+    if (guardaroba?.a) { // ad armadio aperto si guarda e basta: un tocco apre le cravatte
+      if (!dita.size) { if (gesto && !gesto.mosso && e.type === 'pointerup') armadio('vedi'); gesto = null }
+      return
+    }
     if (dita.size) return
     if (!gesto.due && gesto.mosso && !fermo && e.timeStamp - gesto.t < 60) { meta.th += stringi(gesto.vel * 160, -0.6, 0.6); rifai(); avvia() }
     if (!gesto.due && !gesto.mosso && e.type === 'pointerup') {
       const r = tela.getBoundingClientRect(), raggi = new THREE.Raycaster()
       raggi.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera)
+      if (guardaroba && dentro === guardaroba.stanza && raggi.intersectObjects(guardaroba.ante).length) { gesto = null; armadio('apri'); return }
       const colpo = raggi.intersectObjects(pavimenti)[0]
       if (colpo && meta.zoom < 1.02) tocca(colpo.object.userData.stanza)
     }
     gesto = null
   }
   const dueDita = (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault() }
-  const rotella = (e) => { if (!libera && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = tela.getBoundingClientRect(); zooma(meta.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX - r.left - larg / 2, e.clientY - r.top - alt / 2) }
+  const rotella = (e) => { if (guardaroba?.a) return; if (!libera && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = tela.getBoundingClientRect(); zooma(meta.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX - r.left - larg / 2, e.clientY - r.top - alt / 2) }
   const eventi = [['pointerdown', giu], ['pointermove', muovi], ['pointerup', su], ['pointercancel', su], ['touchstart', dueDita], ['touchmove', dueDita], ['wheel', rotella], ['webglcontextlost', () => persa()]]
   for (const [n, f] of eventi) tela.addEventListener(n, f, { passive: false })
 
@@ -423,8 +461,30 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
     setTimeout(via, 4000)
   }
 
+  const caricatore = new THREE.TextureLoader()
   return {
     inquadra,
+    apriArmadio,
+    chiudiArmadio() { chiudiArmadio(); inquadra(dentro) },
+    // le cravatte appese: immagini gia' scaricate, appoggiate su fogli trasparenti lungo il bastone
+    async vesti(immagini) {
+      const g = guardaroba
+      if (!g) return
+      const viste = immagini.slice(0, 14), mappe = await Promise.all(viste.map((u) => caricatore.loadAsync(u).catch(() => null)))
+      if (!vivo) return
+      for (const c of g.cravatte.children) { c.geometry.dispose(); c.material.map.dispose(); c.material.dispose() }
+      g.cravatte.clear()
+      const { x, largo, alto } = g.vano, buone = mappe.filter(Boolean), passo = Math.min(0.27, (largo - 0.3) / Math.max(1, buone.length - 1))
+      buone.forEach((map, i) => {
+        map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4
+        const h = 1.25, l = Math.min(0.55, (h * map.image.width) / map.image.height)
+        const foglio = new THREE.Mesh(new THREE.PlaneGeometry(l, h).translate(0, -h / 2, 0), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }))
+        foglio.position.set(x + (i - (buone.length - 1) / 2) * passo, alto - 0.3, -0.02 + i * 0.004)
+        foglio.renderOrder = 2 + i
+        g.cravatte.add(foglio)
+      })
+      g.t = 0; avvia()
+    },
     ruota: (d) => { girata = true; meta.th += d; rifai(); avvia() },
     libera: (si) => { libera = si },
     aggiorna(dispositivi, visibili = dispositivi.map((d) => d.punto)) {
