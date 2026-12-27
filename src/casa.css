@@ -273,7 +273,9 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .app:not(.instanza) .pannello:not(.aperto):not(.muove) .lista { opacity: 0; }
 @media (min-width: 1000px), (min-width: 700px) and (orientation: landscape), (orientation: landscape) and (max-height: 520px) { .app:not(.instanza) .pannello:not(.aperto):not(.muove) .lista { opacity: 1; } }
 /* in stanza la casa sfuma ai bordi invece di finire con un taglio */
-.tela canvas { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.tela::before, .tela::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; height: 28px; pointer-events: none; }
+.tela::before { top: 0; background: linear-gradient(color-mix(in srgb, var(--fondo) 88%, var(--fondo-2)), transparent); }
+.tela::after { bottom: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--fondo) 30%, var(--fondo-2))); }
 .t-movimento .tessera-testo small { white-space: normal; line-height: 1.25; }
 
 /* elenco di impostazioni, come nelle app di sistema */
@@ -319,3 +321,11 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .telecomando { display: grid; grid-template-columns: repeat(3, 64px); gap: 12px; justify-content: center; font-size: 15px; font-weight: 600; } .telecomando .tondo { width: 64px; height: 64px; } .telecomando .tondo:disabled { opacity: .4; }
 /* porte e finestre chiuse: segno verde */
 .tessera.chiuso .cerchio, .pillola.chiuso > span:first-child, .dc-segno button.chiuso { background: #30b94f; color: #fff; }
+/* Telefono e tablet: niente sfocature e niente attese, cosi' tutto segue il dito. */
+.dc-segno, .centra { z-index: 2; }
+@media (pointer: coarse) {
+  .pannello, .vetro, .tondo.vetro, .segmenti.stanze.vetro { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pannello, .pannello::after { background: var(--fondo); }
+  .vetro, .tondo.vetro, .segmenti.stanze.vetro { background: var(--carta); }
+}
+@media (pointer: coarse) and (prefers-color-scheme: dark) { .pannello, .pannello::after { background: #1c1c1e; } }

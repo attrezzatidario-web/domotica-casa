@@ -268,7 +268,10 @@ export function creaScena(tela, pianta, { proietta, tocca, zoomato = () => {}, a
       for (const k of Object.keys(vista)) vista[k] = volo.da[k] + (meta[k] - volo.da[k]) * e
       if (t === 1) volo = null
       muove = true
-    } else for (const k of Object.keys(vista)) muove = verso(vista, k, meta[k], passo) || muove
+    } else { // col dito appoggiato la casa lo segue subito, senza rincorrerlo
+      const stretto = gesto && !fermo && !primo ? 1 - Math.exp(-32 * dt) : passo
+      for (const k of Object.keys(vista)) muove = verso(vista, k, meta[k], stretto) || muove
+    }
     for (const g of gruppi) {
       // un muro interno resta basso, ma si alza quando si guarda la stanza di cui e' lo sfondo
       const lato = g.verso ?? (g.mostra?.stanza === dentro ? g.mostra.verso : null)
