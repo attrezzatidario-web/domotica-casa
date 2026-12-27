@@ -155,7 +155,7 @@ function Dentro({ c }) {
 
       {gestisci && (
         <Finestra titolo="Impostazioni" larga nascosta={!!form} chiudi={() => setGestisci(false)}>
-          <Gestisci casa={casa} modifica={setForm} esci={() => server.auth.signOut()} />
+          <Gestisci casa={casa} modifica={setForm} esci={() => server.auth.signOut({ scope: 'local' })} />
         </Finestra>
       )}
       {form?.dispositivo && (

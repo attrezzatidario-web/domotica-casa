@@ -6,6 +6,11 @@ export const server = createClient('https://xvoevsgrfhztmpwgeath.supabase.co', '
 async function chiama(funzione, richiesta) {
   const { data, error } = await server.functions.invoke(funzione, { body: richiesta })
   if (!error) return data
+  // sessione chiusa dal server (uscita fatta altrove): si torna all'accesso invece di fallire in silenzio
+  if (error.context?.status === 401) {
+    const esito = await server.auth.getUser()
+    if ([401, 403].includes(esito.error?.status) || esito.error?.name === 'AuthSessionMissingError') await server.auth.signOut({ scope: 'local' })
+  }
   const j = await error.context?.json?.().catch(() => null)
   throw new Error(j?.errore ?? 'Il server non risponde. Controlla la connessione.')
 }

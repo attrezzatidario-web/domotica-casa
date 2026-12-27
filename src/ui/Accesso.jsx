@@ -23,7 +23,7 @@ export default function Accesso({ logo, stato, riprova }) {
             <p>{stato === 'estraneo' ? 'Questo account non è tra le persone di casa.' : 'Non riesco a leggere i dati della casa. Controlla la connessione.'}</p>
             <div className="pila">
               <button className="btn pieno" onClick={riprova}>Riprova</button>
-              <button className="btn" onClick={() => server.auth.signOut()}>Esci</button>
+              <button className="btn" onClick={() => server.auth.signOut({ scope: 'local' })}>Esci</button>
             </div>
           </div>
         ) : (
