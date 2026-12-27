@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import webpush from 'npm:web-push@3.6.7'
 import { confermato, inserisci, richiesta, scaduto, scatta, sceneDellOra, sceneDelSensore, SPENTO, VUOTE, type Azione, type Regole, type Scena, type Stato } from './motore.ts'
 import { impronta, riassunto } from './widget.ts'
+import { casaMuta, segui, type Rete } from './rete.ts'
 
 const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, servizio, { auth: { persistSession: false } })
@@ -23,17 +24,17 @@ async function chiama(funzione: string, corpo: unknown) {
 const regole = async (): Promise<Regole> => ({ ...VUOTE, ...(await db.from('scene').select('dati').eq('id', 1).single()).data?.dati })
 // deno-lint-ignore no-explicit-any
 const casa = async () => ((await db.from('casa').select('dati').eq('id', 1).single()).data?.dati?.dispositivi ?? []) as any[]
-type Memoria = { allarme: Stato; fatte: Record<string, string>; visti: Record<string, number>; diario: { t: number; testo: string }[] }
+type Memoria = { allarme: Stato; fatte: Record<string, string>; visti: Record<string, number>; diario: { t: number; testo: string }[]; rete: Rete }
 async function memoria(): Promise<Memoria> {
   const d = (await db.from('motore').select('dati').eq('id', 1).single()).data?.dati ?? {}
-  return { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [] }
+  return { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [], rete: d.rete ?? {} }
 }
 // modifica la memoria solo se nessuno l'ha cambiata nel frattempo; altrimenti rilegge e riprova
 async function cambia<T>(fai: (m: Memoria) => T): Promise<T> {
   for (let giro = 0; giro < 8; giro++) {
     const { data } = await db.from('motore').select('dati, versione').eq('id', 1).single()
     const d = data!.dati ?? {}
-    const m: Memoria = { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [] }
+    const m: Memoria = { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [], rete: d.rete ?? {} }
     const esito = fai(m)
     const { data: scritto } = await db.from('motore').update({ dati: m, versione: data!.versione + 1 }).eq('id', 1).eq('versione', data!.versione).select('id')
     if (scritto?.length) return esito
@@ -135,9 +136,24 @@ async function sensore(id: string) {
   return 'ok'
 }
 
+// ogni due minuti: la casa risponde ancora? (se la lettura fallisce non si conclude nulla)
+async function rete() {
+  if (new Date().getMinutes() % 2) return
+  const letti = await chiama('ewelink', { azione: 'dispositivi' }).then((j) => j.dispositivi, () => null)
+  const muta = casaMuta(letti)
+  // deno-lint-ignore no-explicit-any
+  console.log('rete', muta, letti?.filter((x: any) => x.online !== false).length, letti?.length)
+  const cosa = await cambia((m) => { const e = segui(m.rete, muta, Date.now()); m.rete = e.stato; return e.avvisa })
+  if (!cosa) return
+  const testo = cosa === 'manca' ? 'A casa manca internet o la corrente' : 'La casa è di nuovo collegata'
+  await annota(testo)
+  await avvisa('Casa', testo)
+}
+
 // ogni minuto: scene a orario e conti alla rovescia rimasti in sospeso
 async function giro() {
   await alTermine()
+  await rete().catch((e) => console.error('rete', String(e)))
   const r = await regole()
   const partono = await cambia((m) => { const p = sceneDellOra(r, Date.now(), m.fatte, m.allarme); for (const x of p) m.fatte[x.scena.id] = x.segno; return p })
   for (const x of partono) await esegui(r, x.scena)
