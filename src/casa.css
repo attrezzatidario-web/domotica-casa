@@ -387,3 +387,10 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .scheda .elenco.piatto { padding: 0; border-radius: 0; }
 .tela canvas.pioggia { position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: none; transition: opacity .8s; }
 .tela canvas.pioggia.cade { opacity: 1; }
+
+.dati { margin: 0; display: grid; gap: 1px; }
+.dati div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; }
+.dati dt { opacity: .65; } .dati dd { margin: 0; font-weight: 600; }
+.dc-segno button.t-sirena.su { --tinta: #ff3b30; color: #fff; animation: allarma .7s steps(2, jump-none) infinite; }
+@keyframes allarma { to { box-shadow: 0 0 0 10px color-mix(in srgb, #ff3b30 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .dc-segno button.t-sirena.su { animation: none; } }

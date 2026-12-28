@@ -35,6 +35,11 @@ test('elenco dispositivi ed errori', async () => {
   await expect(finta({}).e.dispositivi({ ...k, regione: 'evil.com/' })).rejects.toThrow('sconosciuta')
 })
 
+test('la centralina dice firmware, segnale e quanti apparecchi Zigbee non rispondono', async () => {
+  const cosa = (deviceid, uiid, online, params = {}) => ({ itemType: 1, itemData: { deviceid, name: deviceid, online, extra: { uiid }, params } })
+  const [p] = await finta({ error: 0, data: { thingList: [cosa('p', 168, true, { fwVersion: '1.2.0', rssi: -51 }), cosa('a', 7003, true), cosa('b', 7056, false), cosa('c', 138, false)] } }).e.dispositivi(k)
+  expect(p.canali).toEqual([{ canale: null, centralina: { firmware: '1.2.0', segnale: -51, collegati: 2, muti: 1 } }])
+})
 test('i sensori porta dicono aperto o chiuso e non sono interruttori', async () => {
   const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
   const { e } = finta({ error: 0, data: { thingList: [s('a', { lock: 1, battery: 90 }), s('b', { lock: 0 }), s('c', { lock: 0, switch: 'on' })] } })

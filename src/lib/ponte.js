@@ -51,7 +51,8 @@ export async function statiVeri(dispositivi) {
   const modem = linea === null ? [] : dispositivi.filter((x) => x.tipo === 'modem' && x.stato.linea !== linea).map((x) => ({ id: x.id, patch: { linea } }))
   return modem.concat(esiti.flatMap((r, i) => r.status === 'rejected' ? [] : dispositivi.flatMap((x) => {
     const mio = x[usati[i]]
-    const v = mio && r.value.dispositivi.find((d) => d.id === mio.id)
+    // della centralina ce n'e' una sola: la si riconosce dal tipo, senza scriverne il codice
+    const v = mio && r.value.dispositivi.find((d) => (x.tipo === 'centralina' ? d.canali[0]?.centralina : d.id === mio.id))
     const k = v?.canali.find((c) => c.canale === mio.canale)
     if (!k) return []
     const patch = cambiati(x, v, k)
@@ -73,6 +74,7 @@ function cambiati(x, v, k) {
     return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => val !== x.stato[n]))
   }
   if (k.movimento !== undefined) return uno('movimento', v.online === false ? null : k.movimento)
+  if (k.centralina) return Object.fromEntries(Object.entries({ fuori: v.online === false, ...k.centralina }).filter(([n, val]) => val !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))))
   if (k.sirena) {
     const nuovo = { fuori: v.online === false, suona: !!k.suona, ...(k.corrente !== undefined && { corrente: k.corrente }), ...(k.impostazioni && { impostazioni: k.impostazioni }) }
     const uguale = (n, val) => (n === 'impostazioni' ? Object.keys(val).every((c) => val[c] === x.stato[n]?.[c]) : val === (x.stato[n] ?? false))

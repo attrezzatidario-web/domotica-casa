@@ -598,6 +598,22 @@ export const MOBILI = {
     spia.position.set(0, 0.148, 0.0463); g.add(spia)
     return g
   },
+  sirena() { // sirena Zigbee da appoggio: base bianca e calotta rossa in cima
+    const g = new THREE.Group()
+    morbida(g, 'laccato:#fbfbfa', 0.13, 0.06, 0.13, 0, 0, 0, 0.022)
+    const rossa = new THREE.MeshStandardMaterial({ color: '#d9534a', roughness: 0.3, emissive: '#ff1f14', emissiveIntensity: 0 })
+    const calotta = new THREE.Mesh(new THREE.SphereGeometry(0.046, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1), rossa)
+    calotta.position.y = 0.06; g.add(calotta)
+    g.userData.lente = rossa
+    return g
+  },
+  centralina() { // ponte Zigbee: scatoletta piatta con la spia
+    const g = new THREE.Group()
+    morbida(g, 'laccato:#f7f7f5', 0.12, 0.032, 0.12, 0, 0, 0, 0.014)
+    const spia = new THREE.Mesh(new THREE.CircleGeometry(0.008, 16).rotateX(-Math.PI / 2), propria('spia-ponte', () => ({ color: '#4d8dff', emissive: '#4d8dff', emissiveIntensity: 1.2 })))
+    spia.position.set(0, 0.0325, 0.035); g.add(spia)
+    return g
+  },
   sensore() {
     const g = new THREE.Group()
     morbida(g, 'laccato:#fbfbfa', 0.026, 0.09, 0.0135, 0, -0.045, 0.007, 0.004); morbida(g, 'laccato:#fbfbfa', 0.014, 0.031, 0.0065, 0.026, -0.01, 0.0035, 0.002)

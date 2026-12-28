@@ -11,6 +11,7 @@ export const TIPI = {
   sensore: { nome: 'Sensore porta o finestra', stato: { aperto: null } }, // null = non si sa, mai dato per chiuso
   movimento: { nome: 'Sensore di movimento', stato: { movimento: null } },
   sirena: { nome: 'Sirena', stato: { fuori: false } },
+  centralina: { nome: 'Centralina Zigbee', stato: { fuori: false } }, // si legge soltanto
   modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
   bimby: { nome: 'Bimby', stato: { fase: null } }, // si legge soltanto
   termometro: { nome: 'Temperatura e umidità', stato: { temp: null, um: null } },
@@ -27,12 +28,12 @@ export function bimbyFase({ fase, finisce, quando }, ora = Date.now()) {
 export const secondiBimby = ({ finisce, restano }, fase, ora = Date.now()) =>
   fase === 'cottura' && finisce ? Math.max(0, Math.round((finisce - ora) / 1000)) : fase === 'pausa' ? restano ?? null : null
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : !!stato.on) // il modem si fa notare solo se qualcosa non va
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -52,7 +53,8 @@ export function descrivi({ tipo, stato, ewelink, app, bimby }) {
   if (tipo === 'termometro') return stato.temp == null ? (ewelink ? 'Non risponde' : 'Da collegare') : `${gradi(stato.temp)} · ${Math.round(stato.um)}%`
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
-  if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : 'Pronta'
+  if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : stato.corrente === false ? 'Senza corrente' : 'Pronta'
+  if (tipo === 'centralina') return stato.fuori ? 'Non in linea' : stato.collegati == null ? 'In attesa dei dati' : stato.muti ? `${stato.muti} su ${stato.collegati} non rispondono` : 'In linea'
   if (tipo === 'modem') return stato.linea === false ? 'Internet non risulta' : stato.linea ? 'Internet funziona' : 'Wi-Fi di casa'
   if (tipo === 'tv') return stato.ip ? 'Telecomando di casa' : app === 'SmartThings' ? 'Da SmartThings' : 'Da collegare'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`

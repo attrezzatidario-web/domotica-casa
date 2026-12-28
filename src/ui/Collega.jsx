@@ -19,7 +19,7 @@ export default function Collega({ marca, casa, aggiungi }) {
     try { await fai() } catch (e) { setErrore(e.message) }
     setAttesa('')
   }
-  const voci = trovati?.flatMap((d) => d.canali.map((k, i) => ({ ...k, id: d.id, online: d.online, nome: d.canali.length > 1 ? `${d.nome} ${i + 1}` : d.nome })))
+  const voci = trovati?.flatMap((d) => d.canali.filter((k) => !k.centralina).map((k, i) => ({ ...k, id: d.id, online: d.online, nome: d.canali.length > 1 ? `${d.nome} ${i + 1}` : d.nome })))
   const gia = (v) => casa.dispositivi.some((x) => x[marca]?.id === v.id && x[marca].canale === v.canale)
   // un condizionatore trovato prende il posto gia' pronto nel 3D
   const posto = (v) => { const [id, p] = Object.entries(casa.pianta?.punti ?? {}).find(([id, p]) => ((v.clima && p.clima) || (v.movimento !== undefined && p.movimento)) && !casa.dispositivi.some((x) => x.punto === id)) ?? []; return id && { punto: id, stanza: p.stanza } }

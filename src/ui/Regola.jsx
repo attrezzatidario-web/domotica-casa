@@ -86,6 +86,18 @@ function Prova({ x, prova }) {
   )
 }
 
+function Centralina({ x }) {
+  const { fuori, collegati, muti, firmware, segnale } = x.stato
+  const voci = [['Sensori e sirena collegati', collegati], ['Che non rispondono', muti], ['Segnale Wi-Fi', segnale != null ? `${segnale} dBm` : null], ['Versione software', firmware]].filter(([, v]) => v != null)
+  return (
+    <div className="pila">
+      <p className={`grande ${fuori ? 'allerta' : ''}`}>{descrivi(x)}</p>
+      {voci.length > 0 && !fuori && <dl className="dati">{voci.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>}
+      <p className="vuoto centro">La centralina non ha una pagina propria: per abbinare nuovi sensori o aggiornarla si usa l'app eWeLink.</p>
+    </div>
+  )
+}
+
 function Sirena({ x, manda, prova }) {
   const { impostazioni: s, corrente, fuori } = x.stato
   const cambia = (cosa) => manda({ impostazioni: { ...s, ...cosa } })
@@ -101,7 +113,7 @@ function Sirena({ x, manda, prova }) {
   const min = s && Math.floor(s.durata / 60), sec = s && s.durata % 60
   return (
     <div className="pila">
-      <p className={`grande ${x.stato.suona ? 'allerta' : ''}`}>{descrivi(x)}</p>
+      <p className={`grande ${x.stato.suona || corrente === false ? 'allerta' : ''}`}>{descrivi(x)}</p>
       {s ? (
         <fieldset className="elenco" disabled={fuori}>
           {levetta('Suono', 'suono')}
@@ -222,6 +234,7 @@ function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
     </div>
   )
   if (tipo === 'modem') return <Modem x={x} manda={manda} />
+  if (tipo === 'centralina') return <Centralina x={x} />
   if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>

@@ -93,6 +93,10 @@ function Dentro({ c }) {
   if (!stanza) stato.unshift(pillolaMeteo(meteo, fuoriVero(casa)))
   const scelto = stato.find((v) => v.tipo === gruppo)
 
+  // con l'allarme scattato le sirene lampeggiano subito, senza aspettare la lettura
+  const inAllarme = motore?.allarme?.fase === 'scattato'
+  const vera = inAllarme ? { ...casa, dispositivi: casa.dispositivi.map((d) => (d.tipo === 'sirena' ? { ...d, stato: { ...d.stato, suona: true } } : d)) } : casa
+
   const sezioni = (stanza ? [stanza] : casa.stanze)
     .map((s) => ({ s, suoi: casa.dispositivi.filter((d) => d.stanza === s.id) }))
     .filter((v) => stanza || v.suoi.length)
@@ -107,7 +111,7 @@ function Dentro({ c }) {
           <Pillole key={`p${fuoco}`} lista={stato} apri={setGruppo} />
         </header>
 
-        {casa.pianta && <main className="palco"><Casa3D casa={casa} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
+        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
 
         <Pannello
           testa={<>

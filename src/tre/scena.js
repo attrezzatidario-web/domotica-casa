@@ -113,7 +113,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
   let guardaroba = null
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
-    if (!MOBILI[tipo]) continue
+    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina') continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
     if (tipo === 'armadio' && !guardaroba) { // le ante restano oggetti a parte, per poterle aprire
@@ -283,6 +283,44 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
     return { ...f, id, muro: p.muro, stanza: p.stanza, presente: false }
   })
 
+  // ---- sirena e centralina sopra la cucina: se il muro si abbassa, restano appoggiate sul taglio
+  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina').map((m) => {
+    const o = MOBILI[m.tipo](), g = gruppi[m.muro]
+    o.scale.setScalar(1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
+    o.rotation.y = m.gira ?? 0
+    scena.add(o)
+    const posa = () => {
+      const giu = g && g.h < m.y + 0.12, x = m.pos[0], z = m.pos[1]
+      o.position.set(giu && g.asse === 'z' ? g.pos + g.sp / 2 : x, giu ? g.h : m.y, giu && g.asse === 'x' ? g.pos + g.sp / 2 : z)
+    }
+    posa()
+    return { o, posa, tipo: m.tipo }
+  })
+  // l'alone rosso della sirena: lampeggia svelto se suona, piano se e' senza corrente
+  const tela2 = document.createElement('canvas'); tela2.width = tela2.height = 64
+  const t2 = tela2.getContext('2d'), g2 = t2.createRadialGradient(32, 32, 0, 32, 32, 32)
+  g2.addColorStop(0, 'rgba(255,40,25,.95)'); g2.addColorStop(0.35, 'rgba(255,40,25,.55)'); g2.addColorStop(1, 'rgba(255,40,25,0)'); t2.fillStyle = g2; t2.fillRect(0, 0, 64, 64)
+  const alone = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tela2), depthWrite: false, depthTest: false, toneMapped: false }))
+  alone.visible = false
+  const sirena = sopra.find((s) => s.tipo === 'sirena')
+  if (sirena) { alone.position.y = 0.08; sirena.o.add(alone) }
+  let ritmo = 0, giro = null, suAccesa = false
+  const lampo = (si) => {
+    suAccesa = si
+    const lente = sirena?.o.userData.lente
+    if (!lente) return
+    lente.emissiveIntensity = si ? 2.4 : 0
+    alone.visible = si; alone.scale.setScalar(ritmo === 260 ? 0.85 : 0.55)
+    avvia()
+  }
+  const allarma = (ms) => { // 0 = tutto tranquillo
+    if (ms === ritmo) return
+    ritmo = ms
+    clearInterval(giro)
+    lampo(ms > 0)
+    if (ms > 0 && !fermo) giro = setInterval(() => lampo(!suAccesa), ms)
+  }
+
   // ---- disegno
   const v3 = new THREE.Vector3()
   let usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatto = false, inVista = true, lento = 0, resaMossa = 1, densita = 1, scala = 1, pronta = false
@@ -361,7 +399,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
       const lato = g.verso ?? (g.mostra?.stanza === dentro ? g.mostra.verso : null)
       let h = !lato || Math.sin(vista.th) * lato[0] + Math.cos(vista.th) * lato[1] > 0.12 ? g.minimo : H
       if (dentro && davanti(g)) h = Math.min(h, 0.42)
-      if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa(); for (const a of Object.values(ante)) a.posa() }
+      if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa(); for (const a of Object.values(ante)) a.posa(); for (const s of sopra) s.posa() }
     }
     for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * BAGLIORE }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
@@ -529,12 +567,16 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
       }
       // aperta solo se il sensore lo dice: se tace resta chiusa
       for (const [id, a] of Object.entries(ante)) a.a = dispositivi.find((d) => d.punto === id)?.stato.aperto === true ? 1 : 0
+      for (const s of sopra) s.o.visible = dispositivi.some((d) => d.tipo === s.tipo) // si disegna solo cio' che e' davvero in casa
+      const sir = dispositivi.find((d) => d.tipo === 'sirena')?.stato
+      allarma(sir?.suona ? 260 : sir?.corrente === false ? 900 : 0)
       for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.presente = !!x; f.colora(x?.stato.movimento === true) }
       prepara(); avvia()
     },
     distruggi() {
       vivo = false
       pioggia.ferma()
+      clearInterval(giro)
       cancelAnimationFrame(raf)
       misura.disconnect(); occhio.disconnect()
       for (const [n, f] of eventi) tela.removeEventListener(n, f)

@@ -105,8 +105,17 @@ export function useCasa() {
     }
   }, [mostra])
 
+  const zitta = useRef()
   const prova = async (x, suona) => {
-    try { await provaVera(x, suona); return true } catch (e) { mostra({ testo: `Comando non riuscito. ${e.message}` }); return false }
+    try {
+      await provaVera(x, suona)
+      // la lettura dei sensori passa ogni minuto: la prova si vede subito in casa
+      const mostraSuono = (si) => setCasa((c) => applica(c, [{ id: x.id, patch: { suona: si } }]))
+      mostraSuono(suona)
+      clearTimeout(zitta.current)
+      if (suona) zitta.current = setTimeout(() => mostraSuono(false), x.stato.impostazioni.durata * 1000)
+      return true
+    } catch (e) { mostra({ testo: `Comando non riuscito. ${e.message}` }); return false }
   }
 
   const ferma = async (x) => {

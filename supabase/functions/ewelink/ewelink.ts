@@ -24,6 +24,9 @@ export const TAPPARELLE: Record<string, { pos: (v: number) => number; comando: (
 }
 const UNO = new Set([77, 78, 81, 107, 112, 128, 130, 138, 160, 190, 209, 268, 276, 277]) // dichiarano 4 uscite ma ne hanno una
 
+const CENTRALINE = new Set([66, 168, 243])
+let detto = false
+
 // deno-lint-ignore no-explicit-any
 function canali(p: any, uiid?: number) {
   const doppio = 'workMode' in p && 'currLocation' in p // relè doppio: tapparella solo in modalità motore
@@ -39,6 +42,9 @@ function canali(p: any, uiid?: number) {
       ...(a && { impostazioni: { suono: !!a.voice, luce: !!a.light, melodia: a.alertSound, volume: a.volume, durata: a.duration } }),
     }]
   }
+  // centralina Zigbee (ZBBridge): si legge e basta
+  if (CENTRALINE.has(uiid!) && !detto) console.log('voci centralina', Object.keys(p).join(' '), detto = true) // solo i nomi, una volta
+  if (CENTRALINE.has(uiid!)) return [{ canale: null, centralina: { ...(p.fwVersion && { firmware: String(p.fwVersion) }), ...(typeof p.rssi === 'number' && { segnale: p.rssi }) } }]
   // termometri: le famiglie nuove (uiid 7000 e oltre) mandano i valori in centesimi
   if (p.temperature !== undefined && p.humidity !== undefined && !p.switches && !p.switch) {
     const v = (x: unknown) => { const n = parseFloat(String(x)); return Number.isFinite(n) ? Math.round(((uiid ?? 0) >= 7000 ? n / 100 : n) * 10) / 10 : null }
@@ -89,9 +95,11 @@ export function ewelink({ appid, segreto, ritorno, rete = fetch }: Conf) {
     async dispositivi(k: Chiavi) {
       const d = await chiama(k.regione, 'GET', '/v2/device/thing?num=0', undefined, 'Bearer ' + k.at)
       const cose = (d.thingList ?? []).filter((t: any) => t.itemType === 1 || t.itemType === 2)
+      // quanti apparecchi Zigbee passano dalla centralina, e quanti di loro non rispondono
+      const zigbee = cose.map((c: any) => c.itemData).filter((x: any) => x.extra?.uiid >= 1000)
       return cose.map(({ itemData: x }: any) => ({
         id: x.deviceid, nome: x.name, marca: x.brandName, modello: x.productModel, uiid: x.extra?.uiid, online: x.online,
-        canali: canali(x.params ?? {}, x.extra?.uiid),
+        canali: canali(x.params ?? {}, x.extra?.uiid).map((c: any) => (c.centralina ? { ...c, centralina: { ...c.centralina, collegati: zigbee.length, muti: zigbee.filter((z: any) => z.online === false).length } } : c)),
         // quando un sensore e' scattato l'ultima volta
         ...(Number(x.params?.trigTime) > 0 && { scattato: Number(x.params.trigTime) }),
         ...(typeof x.params?.battery === 'number' && { batteria: Math.min(100, Math.max(0, Math.round(x.params.battery))) }),
