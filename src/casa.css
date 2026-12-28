@@ -123,7 +123,9 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .riga-batteria .batteria { font-size: 15px; }
 
 /* ---------- finestre ---------- */
-.velo { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; padding-top: calc(var(--sa-t) + 12px); background: rgba(0, 0, 0, .35); animation: sfuma .3s ease; }
+/* L'ombra sta in uno pseudo-elemento: iOS tinge la barra dell'ora col colore degli elementi "fixed" e poi resta grigia. */
+.velo { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; padding-top: calc(var(--sa-t) + 12px); animation: sfuma .3s ease; }
+.velo::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, .35); pointer-events: none; }
 .foglio { display: flex; flex-direction: column; width: 100%; max-height: 100%; border-radius: 30px 30px 0 0; background: var(--fondo); outline: none; animation: sale .55s var(--molla); transition: transform .4s var(--molla); }
 @media (prefers-color-scheme: dark) { .foglio { background: #1c1c1e; } }
 .foglio-testa { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; touch-action: none; }
