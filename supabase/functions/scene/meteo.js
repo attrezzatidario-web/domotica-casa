@@ -36,6 +36,15 @@ export function rugiada(t, um) {
   return (243.12 * g) / (17.62 - g)
 }
 
+// Le pareti verso fuori sono piu' fredde dell'aria: li' l'umidita' sale e nasce la muffa.
+// 0.7 e' il valore prudente per un muro poco isolato: e' una stima, non una misura.
+const saturazione = (t) => Math.exp((17.62 * t) / (243.12 + t))
+export function muro({ temp, um }, fuori, isolamento = 0.7) {
+  const t = fuori + isolamento * (temp - fuori)
+  return { temp: Math.round(t * 10) / 10, um: Math.min(100, Math.round((um * saturazione(temp)) / saturazione(t))) }
+}
+export const rischioMuffa = (s, fuori) => s.um >= 70 || (typeof fuori === 'number' && fuori < s.temp && muro(s, fuori).um >= 80)
+
 export function benessere({ temp, um }) {
   if (um >= 70) return { testo: 'Molto umido', livello: 2 }
   if (um > 60) return { testo: 'Umido', livello: 1 }
@@ -60,8 +69,10 @@ export function consigli({ prev, stanze = [], fuori, aperte = [], adesso }) {
   if (piove && aperte.length) lista.push({ id: 'pioggia', urgente: true, titolo: 'Sta per piovere', testo: `${piove.t <= adesso ? 'Pioggia adesso' : `Pioggia verso le ${ora(piove.t)}`}: chiudi ${aperte.join(', ')}.` })
   for (const s of stanze.filter(misura)) {
     const piuSecca = esterno && acqua(s.temp, s.um) - acqua(esterno.temp, esterno.um) > 1.5
-    if (s.um > 65) lista.push({ id: `umido-${s.id}`, urgente: s.um >= 70, titolo: s.um >= 70 ? `${s.nome}: rischio muffa` : `${s.nome}: umidità alta`,
-      testo: `Umidità ${Math.round(s.um)}%. ${piuSecca && !(piove && piove.t <= adesso) ? 'Fuori l\'aria è più secca: apri 10 minuti.' : 'Aprire non aiuta adesso: usa il clima o il deumidificatore.'}` })
+    const freddo = esterno && esterno.temp < s.temp ? muro(s, esterno.temp) : null
+    const muffa = rischioMuffa(s, esterno?.temp)
+    if (muffa || s.um > 65) lista.push({ id: `umido-${s.id}`, urgente: muffa, titolo: muffa ? `${s.nome}: rischio muffa` : `${s.nome}: umidità alta`,
+      testo: `Umidità ${Math.round(s.um)}%${freddo?.um >= 80 ? `, sui muri freddi circa ${freddo.um}%` : ''}. ${piuSecca && !(piove && piove.t <= adesso) ? 'Fuori l\'aria è più secca: apri 10 minuti.' : 'Aprire non aiuta adesso: usa il clima o il deumidificatore.'}` })
     else if (s.um < 35) lista.push({ id: `secco-${s.id}`, titolo: `${s.nome}: aria secca`, testo: `Umidità ${Math.round(s.um)}%.` })
     if (esterno && s.temp >= 25 && s.temp - esterno.temp >= 2 && !piove) lista.push({ id: `fresco-${s.id}`, titolo: `${s.nome}: fuori è più fresco`, testo: `${gradi(esterno.temp)} fuori, ${gradi(s.temp)} dentro: apri per rinfrescare.` })
   }
@@ -83,5 +94,5 @@ export function scarto(letture) {
 // quali consigli mandare sul telefono: solo quelli urgenti, di giorno, e senza ripetersi
 export function daAvvisare(lista, mandati, adesso, oraLocale) {
   if (oraLocale < 8 || oraLocale >= 22) return []
-  return lista.filter((c) => c.urgente && adesso - (mandati[c.id] ?? 0) > (c.id === 'pioggia' ? 3 : 12) * 3600000)
+  return lista.filter((c) => c.urgente && adesso - (mandati[c.id] ?? 0) > (c.id === 'pioggia' ? 3 : c.id.startsWith('allerta') ? 48 : 12) * 3600000)
 }

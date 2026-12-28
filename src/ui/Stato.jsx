@@ -2,12 +2,15 @@ import { Blinds, CookingPot, DoorClosed, DoorOpen, Lightbulb, Router, Thermomete
 import { attivo, descrivi, gradi } from '../lib/casa.js'
 import { cielo } from '../../supabase/functions/scene/meteo.js'
 import { CIELO } from './Meteo.jsx'
-import { CloudSun } from 'lucide-react'
+import { CloudSun, TriangleAlert } from 'lucide-react'
+import { COLORI, perGiorni } from '../../supabase/functions/scene/allerta.js'
 
 // Le pillole sotto il titolo: cosa succede adesso. Toccandone una si aprono quei dispositivi.
 export function pillolaMeteo(meteo, fuori) {
   const temp = fuori?.temp ?? meteo?.ora.temp
   const Icona = meteo ? CIELO[cielo(meteo.ora.codice).tipo] : CloudSun
+  const a = perGiorni(meteo?.allerta, Date.now())[0]
+  if (a) return { tipo: 'meteo', nome: `Allerta ${COLORI[a.livello]}`, Icona: TriangleAlert, su: false, classe: `allerta l${a.livello}`, testo: a.quando === 'oggi' ? 'Oggi' : 'Domani', voci: [] }
   return { tipo: 'meteo', nome: 'Meteo', Icona, su: false, testo: temp == null ? 'Imposta' : `${gradi(Math.round(temp))} fuori`, voci: [] }
 }
 
@@ -36,8 +39,8 @@ export function pillole(dispositivi) {
 export function Pillole({ lista, apri }) {
   return (
     <div className="pillole">
-      {lista.map(({ tipo, nome, Icona, su, testo, chiuso }) => (
-        <button key={tipo} className={`pillola vetro t-${tipo} ${su ? 'su' : ''} ${chiuso ? 'chiuso' : ''}`} onClick={() => apri(tipo)} aria-label={`${nome}: ${testo}`}>
+      {lista.map(({ tipo, nome, Icona, su, testo, chiuso, classe = '' }) => (
+        <button key={tipo} className={`pillola vetro t-${tipo} ${su ? 'su' : ''} ${chiuso ? 'chiuso' : ''} ${classe}`} onClick={() => apri(tipo)} aria-label={`${nome}: ${testo}`}>
           <span><Icona className="ico" aria-hidden /></span>
           <span><b>{nome}</b><small key={testo}>{testo}</small></span>
         </button>

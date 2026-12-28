@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, LocateFixed, Sun } from 'lucide-react'
-import { benessere, cielo, consigli, ESTERNO, previsioni, scarto, urlPrevisioni } from '../../supabase/functions/scene/meteo.js'
+import { benessere, cielo, consigli, ESTERNO, muro, previsioni, rischioMuffa, scarto, urlPrevisioni } from '../../supabase/functions/scene/meteo.js'
+import { COLORI, perGiorni } from '../../supabase/functions/scene/allerta.js'
 import { gradi } from '../lib/casa.js'
 import { server } from '../lib/server.js'
 import { Finestra } from './Base.jsx'
@@ -20,7 +21,11 @@ export function useMeteo(luogo) {
       if (document.hidden || Date.now() - ultima < 10 * 60000) return
       try {
         const p = previsioni(await (await fetch(urlPrevisioni(luogo))).json(), Date.now())
-        if (vivo && p) { ultima = Date.now(); setMeteo(p) }
+        if (vivo && p) { ultima = Date.now(); setMeteo((v) => ({ ...p, allerta: v?.allerta })) }
+        // l'allerta la prepara il server, che legge il bollettino
+        const { data } = await server.from('letture').select('dati').order('t', { ascending: false }).limit(1)
+        const d = data?.[0]?.dati?.allerta
+        if (vivo && d?.punto === `${luogo.lat},${luogo.lon}`) setMeteo((v) => v && { ...v, allerta: d })
       } catch { /* senza rete resta l'ultima */ }
     }
     leggi()
@@ -82,6 +87,12 @@ function Posizione({ salva }) {
   )
 }
 
+// comfort della stanza e, se fuori fa piu' freddo, quanto e' umido sui muri
+function giudizio(stato, esterna) {
+  const muffa = rischioMuffa(stato, esterna), b = muffa ? { testo: 'Rischio muffa', livello: 2 } : benessere(stato)
+  return <small className={`livello${b.livello}`}>{b.testo}{esterna < stato.temp ? ` · muri freddi ${muro(stato, esterna).um}%` : ''}</small>
+}
+
 export default function Meteo({ casa, meteo, salva, chiudi }) {
   const luogo = casa.meteo
   const [cambia, setCambia] = useState(false)
@@ -97,6 +108,8 @@ export default function Meteo({ casa, meteo, salva, chiudi }) {
   const aperte = casa.dispositivi.filter((x) => x.tipo === 'sensore' && x.stato.aperto === true).map((x) => x.nome)
   const avvisi = meteo ? consigli({ prev: meteo, stanze, fuori, aperte, adesso: Date.now() }) : []
   const delta = scarto(letture)
+  const allerte = perGiorni(meteo?.allerta, Date.now())
+  const esterna = fuori?.temp ?? meteo?.ora.temp
   const Icona = meteo ? CIELO[cielo(meteo.ora.codice).tipo] : CloudSun
   return (
     <Finestra titolo="Meteo" sotto={luogo.luogo} chiudi={chiudi} larga>
@@ -108,13 +121,18 @@ export default function Meteo({ casa, meteo, salva, chiudi }) {
             <p>{fuori && `Previsione ${g1(meteo.ora.temp)} · `}Percepita {g1(meteo.ora.percepita)} · Umidità {Math.round(fuori?.um ?? meteo.ora.um)}% · Vento {Math.round(meteo.ora.vento)} km/h</p>
           </div>
 
+          {allerte.map((a) => <div key={a.quando} className={`scheda allerta-dpc l${a.livello}`} role="alert">
+            <b>Allerta {COLORI[a.livello]} {a.quando}</b><p>Protezione Civile · {a.zona}{a.rischi.length ? ` · rischio ${a.rischi.join(', ')}` : ''}</p>
+          </div>)}
+          {!allerte.length && meteo.allerta?.oggi && <p className="vuoto centro">Protezione Civile: nessuna allerta ({meteo.allerta.oggi.zona}).</p>}
+
           {avvisi.length > 0 && <div className="consigli" role="list">{avvisi.map((a) => <div key={a.id} role="listitem" className={`scheda ${a.urgente ? 'urgente' : ''}`}><b>{a.titolo}</b><p>{a.testo}</p></div>)}</div>}
 
           <section>
             <div className="sez"><h2>In casa e fuori</h2></div>
             {suoi.length ? <div className="elenco">{suoi.map((x) => (
               <div key={x.id}>
-                <span>{x.nome}{x.stato.temp != null && !ESTERNO.test(x.nome) && <small className={`livello${benessere(x.stato).livello}`}>{benessere(x.stato).testo}</small>}</span>
+                <span>{x.nome}{x.stato.temp != null && !ESTERNO.test(x.nome) && giudizio(x.stato, esterna)}</span>
                 <span className="misure">{x.stato.temp == null ? 'Non risponde' : <>{g1(x.stato.temp)} <Droplets aria-hidden />{Math.round(x.stato.um)}%</>}</span>
               </div>
             ))}</div> : <p className="vuoto">Quando aggiungi i sensori (Impostazioni, Sonoff, Cerca dispositivi) qui vedi le temperature vere. Chiama "Esterno" quello che metti fuori.</p>}

@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import webpush from 'npm:web-push@3.6.7'
 import { consigli, daAvvisare, ESTERNO, previsioni, urlPrevisioni } from '../scene/meteo.js'
+import { BASE, COLORI, leggiZona, nomeUltimo, perGiorni } from '../scene/allerta.js'
 
 const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, servizio, { auth: { persistSession: false } })
@@ -15,6 +16,25 @@ async function avvisa(titolo: string, testo: string) {
   webpush.setVapidDetails(APP + '/domotica-casa/', k.publicKey, k.privateKey)
   const { data } = await db.from('telefoni').select('dati')
   await Promise.allSettled((data ?? []).map((t: Q) => webpush.sendNotification(t.dati, JSON.stringify({ titolo, testo }), { TTL: 3600 })))
+}
+
+// il bollettino (5 MB) si scarica solo quando ne esce uno nuovo
+async function allerta(luogo: Q, vecchia: Q) {
+  try {
+    const punto = `${luogo.lat},${luogo.lon}`
+    const coda = await (await fetch(BASE + 'all/latest_all.zip', { headers: { Range: 'bytes=-4000' }, signal: AbortSignal.timeout(20000) })).text()
+    const nome = nomeUltimo(coda)
+    if (!nome || (vecchia?.bollettino === nome && vecchia.punto === punto)) return vecchia ?? null
+    const zona = async (g: string) => {
+      const r = await fetch(`${BASE}geojson/${nome}_${g}.json`, { signal: AbortSignal.timeout(30000) })
+      if (!r.ok) throw new Error(`bollettino ${r.status}`)
+      return leggiZona(await r.json(), luogo)
+    }
+    return { bollettino: nome, punto, oggi: await zona('today'), domani: await zona('tomorrow') }
+  } catch (e) {
+    console.error('allerta', String(e))
+    return vecchia ?? null
+  }
 }
 
 async function giro() {
@@ -46,9 +66,13 @@ async function giro() {
 
   const mandati: Record<string, number> = { ...ultima?.dati?.mandati }
   const oraLocale = Number(new Intl.DateTimeFormat('it-IT', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(adesso))
-  const nuovi = daAvvisare(consigli({ prev, stanze, fuori, aperte, adesso }), mandati, adesso, oraLocale)
+  const dpc = await allerta(dati.meteo, ultima?.dati?.allerta)
+  // un avviso per bollettino e colore, anche se non si ripete ogni giro
+  const allerte = perGiorni(dpc, adesso).map((a: Q) => ({ id: `allerta-${dpc.bollettino.slice(0, 8)}-${a.quando}-${a.livello}`, urgente: true,
+    titolo: `Allerta ${COLORI[a.livello]} ${a.quando}`, testo: `Protezione Civile, zona ${a.zona}${a.rischi.length ? `: rischio ${a.rischi.join(', ')}` : ''}.` }))
+  const nuovi = daAvvisare([...allerte, ...consigli({ prev, stanze, fuori, aperte, adesso })], mandati, adesso, oraLocale)
   for (const c of nuovi) mandati[c.id] = adesso
-  const { error } = await db.from('letture').insert({ dati: { prev: { temp: prev.ora.temp, um: prev.ora.um }, fuori, sensori, mandati } })
+  const { error } = await db.from('letture').insert({ dati: { prev: { temp: prev.ora.temp, um: prev.ora.um }, fuori, sensori, mandati, allerta: dpc } })
   if (error) throw new Error(error.message)
   for (const c of nuovi) await avvisa(c.titolo, c.testo)
   await db.from('letture').delete().lt('t', new Date(adesso - 30 * 864e5).toISOString())

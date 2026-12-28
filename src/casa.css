@@ -373,3 +373,8 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .grafico polyline { fill: none; stroke: var(--blu); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .grafico polyline.previsto { stroke: var(--testo-2); stroke-dasharray: 4 4; }
 .dc-segno button b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.pillola.t-meteo.allerta.l1 > span:first-child { background: #ffd60a; color: #3a2e00; }
+.pillola.t-meteo.allerta.l2 > span:first-child { background: #e8590c; color: #fff; }
+.pillola.t-meteo.allerta.l3 > span:first-child { background: #d70015; color: #fff; }
+.scheda.allerta-dpc { gap: 2px; padding: 12px 16px; } .allerta-dpc p { font-size: 14px; }
+.scheda.allerta-dpc.l1 { background: #ffd60a; color: #3a2e00; } .scheda.allerta-dpc.l2 { background: #c2410c; color: #fff; } .scheda.allerta-dpc.l3 { background: #d70015; color: #fff; }
