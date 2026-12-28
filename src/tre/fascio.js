@@ -2,9 +2,10 @@
 // E' un disegno per far capire dove sta: l'ampiezza non e' misurata.
 import * as THREE from 'three'
 
-const RAGGIO = 2.3, APERTURA = (110 * Math.PI) / 180, SPICCHI = 40, SUOLO = 0.03
+const SPICCHI = 40, SUOLO = 0.03
 
-export function fascio([x, y, z], gira, W, D) {
+export function fascio([x, y, z], gira, W, D, RAGGIO = 1.15, gradi = 64) {
+  const APERTURA = (gradi * Math.PI) / 180
   // i punti dell'arco, fermati prima dei muri di casa
   const arco = (quota) => Array.from({ length: SPICCHI + 1 }, (_, i) => {
     const a = gira + (i / SPICCHI - 0.5) * APERTURA, sx = Math.sin(a), sz = Math.cos(a)

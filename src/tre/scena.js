@@ -265,10 +265,12 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
   // ---- la zona dei sensori di movimento
   const fasci = Object.entries(PUNTI).filter(([, p]) => p.movimento).map(([id, p]) => {
     const m = (pianta.mobili ?? []).find((q) => q.tipo === 'movimento' && Math.hypot(q.pos[0] - p.pos[0], q.pos[1] - p.pos[2]) < 0.3)
-    const f = fascio(p.pos, m?.gira ?? 0, W, D)
+    // "guarda" e' il punto a terra verso cui e' rivolto
+    const gira = p.guarda ? Math.atan2(p.guarda[0] - p.pos[0], p.guarda[1] - p.pos[2]) : m?.gira ?? 0
+    const f = fascio(p.pos, gira, W, D, p.raggio, p.apertura)
     f.radice.visible = false
     scena.add(f.radice)
-    return { ...f, id, muro: p.muro }
+    return { ...f, id, muro: p.muro, stanza: p.stanza, presente: false }
   })
 
   // ---- disegno
@@ -362,6 +364,8 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
     }
 
     // se il muro che regge il sensore e' tagliato, il fascio parte dal taglio
+    // il fascio si vede solo dentro la sua stanza
+    for (const f of fasci) f.radice.visible = f.presente && dentro === f.stanza
     for (const f of fasci) f.radice.scale.y = Math.min(1, (gruppi[f.muro]?.h ?? H) / f.alto)
 
     if (muove || !fatto) {
@@ -510,7 +514,7 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
         t.m.color.set(tinta)
         t.led.material.color.set(k?.on ? tinta : '#e6e6e3')
       }
-      for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.radice.visible = !!x; f.colora(x?.stato.movimento === true) }
+      for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.presente = !!x; f.colora(x?.stato.movimento === true) }
       prepara(); avvia()
     },
     distruggi() {
