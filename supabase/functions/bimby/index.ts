@@ -132,6 +132,10 @@ async function registra(m: Memoria) {
 
 // le credenziali da "telefono" per le notifiche di Google
 async function credenziali(m: Memoria) {
+  // il database riordina i campi e la libreria li confronta come testo: senza rimetterli in ordine
+  // si registrerebbe da capo ogni minuto, finche' Google non rifiuta
+  const c = m.push?.config
+  if (c) m.push.config = { bundleId: c.bundleId, projectId: c.projectId, vapidKey: c.vapidKey }
   const r = new PushReceiver({ firebase: FIREBASE, credentials: m.push, debug: false })
   r.onCredentialsChanged(({ newCredentials }: Q) => { m.push = newCredentials })
   await r.registerIfNeeded()
@@ -215,7 +219,7 @@ async function giro() {
     const testo = e instanceof Error ? e.message : String(e)
     console.error('bimby', testo)
     s.collegato = false; s.errore = testo
-    if (/Accesso|password|Pagina/.test(testo)) m.dopo = Date.now() + 30 * 60000
+    if (/Accesso|password|Pagina|regist/.test(testo)) m.dopo = Date.now() + 30 * 60000
     await scrivi({ stato: s })
   }
   await scrivi({ memoria: m })
