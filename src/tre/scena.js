@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fascio } from './fascio.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -261,6 +262,15 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
     meta.px = stringi(meta.px - dx * c - k * s, -W * 0.7, W * 0.7); meta.pz = stringi(meta.pz + dx * s - k * c, -D * 0.7, D * 0.7)
   }
 
+  // ---- la zona dei sensori di movimento
+  const fasci = Object.entries(PUNTI).filter(([, p]) => p.movimento).map(([id, p]) => {
+    const m = (pianta.mobili ?? []).find((q) => q.tipo === 'movimento' && Math.hypot(q.pos[0] - p.pos[0], q.pos[1] - p.pos[2]) < 0.3)
+    const f = fascio(p.pos, m?.gira ?? 0, W, D)
+    f.radice.visible = false
+    scena.add(f.radice)
+    return { ...f, id, muro: p.muro }
+  })
+
   // ---- disegno
   const v3 = new THREE.Vector3()
   let usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatto = false, inVista = true, lento = 0, resaMossa = 1, densita = 1, scala = 1, pronta = false
@@ -350,6 +360,9 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
       if (g.v !== g.a) { muove = verso(g, 'v', g.a, passo * 0.42) || muove; let n = 0; for (const a of g.ante) if (a.userData.apre) { const q = stringi(g.v * 1.18 - n++ * 0.18, 0, 1); a.rotation.y = -a.userData.verso * q * 1.85 } }
       if (g.a && g.t < 3 && !fermo) { g.t += dt; g.cravatte.children.forEach((c, i) => { c.rotation.z = 0.09 * Math.exp(-2.2 * g.t) * Math.sin(g.t * 9 - i * 0.55) }); muove = true }
     }
+
+    // se il muro che regge il sensore e' tagliato, il fascio parte dal taglio
+    for (const f of fasci) f.radice.scale.y = Math.min(1, (gruppi[f.muro]?.h ?? H) / f.alto)
 
     if (muove || !fatto) {
       const d = vista.d / vista.zoom, x = vista.x + vista.px, z = vista.z + vista.pz
@@ -497,6 +510,7 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
         t.m.color.set(tinta)
         t.led.material.color.set(k?.on ? tinta : '#e6e6e3')
       }
+      for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.radice.visible = !!x; f.colora(x?.stato.movimento === true) }
       prepara(); avvia()
     },
     distruggi() {
