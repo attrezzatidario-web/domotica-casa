@@ -25,6 +25,8 @@ export function quandoScatta(q, casa) {
   return !x ? 'Sensore da scegliere' : x.tipo === 'movimento' ? `Movimento: ${x.nome}` : `Si apre: ${x.nome}`
 }
 
+export const fraseFascia = (f) => `${f.tranne ? 'Tranne' : 'Solo'} ${f.dalle === f.alle ? 'tutto il giorno' : `dalle ${f.dalle} alle ${f.alle}`}, ${quantiGiorni(f.giorni)}`
+
 // la scena detta a parole: "Quando apri Porta d'ingresso" + "accendi Entrata"
 const nome = (casa, id) => casa.dispositivi.find((d) => d.id === id)?.nome ?? '?'
 export function fraseQuando(q, casa) {
@@ -67,6 +69,7 @@ export function idee(casa) {
 export function manca(s) {
   if (!s.nome.trim()) return 'Dai un nome alla scena'
   if (s.quando.tipo === 'orario' && (!s.quando.ora || !s.quando.giorni.length)) return 'Scegli ora e giorni'
+  if (s.fascia && (!s.fascia.dalle || !s.fascia.alle || !s.fascia.giorni.length)) return 'Scegli orari e giorni'
   if (!s.azioni.length) return 'Aggiungi almeno un\'azione'
   return ''
 }

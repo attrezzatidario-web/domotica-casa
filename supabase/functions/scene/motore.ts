@@ -1,12 +1,13 @@
 // Regole di scene e allarme: funzioni pure, senza rete.
 import { alModulo } from './corsa.js'
+import { inFascia } from './fascia.js'
 export type Quando = { tipo: 'sensore'; id: string } | { tipo: 'orario'; ora: string; giorni: number[] } | { tipo: 'tasto' }
 export type Azione =
   | { tipo: 'dispositivo'; id: string; patch: Record<string, unknown> }
   | { tipo: 'sirena'; id: string }
   | { tipo: 'notifica'; testo: string }
   | { tipo: 'allarme'; inserito: boolean }
-export type Scena = { id: string; nome: string; attiva: boolean; quando: Quando; solo?: 'inserito' | 'spento'; azioni: Azione[] }
+export type Scena = { id: string; nome: string; attiva: boolean; quando: Quando; solo?: 'inserito' | 'spento'; fascia?: { dalle: string; alle: string; giorni: number[]; tranne?: boolean }; azioni: Azione[] }
 export type Allarme = { sensori: string[]; sirene: string[]; uscita: number; ingresso: number }
 export type Regole = { scene: Scena[]; allarme: Allarme }
 export type Stato = { fase: 'spento' | 'inserito' | 'ingresso' | 'scattato'; dal?: number; scade?: number; causa?: string; suonata?: number }
@@ -20,7 +21,7 @@ export function oraDiRoma(quando: number) {
 }
 
 const vale = (s: Scena, st: Stato) => s.attiva && (!s.solo || (s.solo === 'inserito') === (st.fase !== 'spento'))
-export const sceneDelSensore = (r: Regole, id: string, st: Stato) => r.scene.filter((s) => vale(s, st) && s.quando.tipo === 'sensore' && s.quando.id === id)
+export const sceneDelSensore = (r: Regole, id: string, st: Stato, adesso = Date.now()) => r.scene.filter((s) => vale(s, st) && inFascia(s.fascia, adesso) && s.quando.tipo === 'sensore' && s.quando.id === id)
 
 // le scene a orario che partono in questo minuto e non sono ancora partite
 export function sceneDellOra(r: Regole, adesso: number, fatte: Record<string, string>, st: Stato) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BellRing, ChevronRight, Clock, DoorOpen, Hand, PersonStanding, Play, Plus, ShieldCheck, ShieldOff } from 'lucide-react'
-import { attivaAvvisi, azioneNuova, comandati, eseguiScena, faseAllarme, fraseAzioni, fraseQuando, GIORNI, idee, inserisciAllarme, leggiRegole, manca, nomeAuto, salvaRegole, sensori, ultimeRegole } from '../lib/scene.js'
+import { attivaAvvisi, azioneNuova, comandati, eseguiScena, faseAllarme, fraseAzioni, fraseFascia, fraseQuando, GIORNI, idee, inserisciAllarme, leggiRegole, manca, nomeAuto, salvaRegole, sensori, ultimeRegole } from '../lib/scene.js'
+import { inFascia } from '../../supabase/functions/scene/fascia.js'
 import { Finestra, Segmenti } from './Base.jsx'
 import { ICONE } from './Dispositivo.jsx'
 import Widget from './Widget.jsx'
@@ -18,6 +19,11 @@ const Scelta = ({ nome, valore, voci, cambia }) => (
 // riquadro grande da toccare: un'icona, un nome, acceso quando e' scelto
 const Riquadro = ({ Icona, nome, scelto, tocca }) => (
   <button className="riquadro" aria-pressed={!!scelto} onClick={tocca}><Icona className="ico" aria-hidden /><b>{nome}</b></button>
+)
+const Giorni = ({ scelti, cambia }) => (
+  <div className="giorni" role="group" aria-label="Giorni">
+    {GIORNI.map((g, i) => <button key={i} aria-pressed={scelti.includes(i + 1)} onClick={() => cambia(scelti.includes(i + 1) ? scelti.filter((n) => n !== i + 1) : [...scelti, i + 1].sort())}>{g}</button>)}
+  </div>
 )
 const iconaQuando = (q, casa) => q.tipo === 'orario' ? Clock : q.tipo === 'tasto' ? Hand : casa.dispositivi.find((x) => x.id === q.id)?.tipo === 'movimento' ? PersonStanding : DoorOpen
 
@@ -85,7 +91,8 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
                   <div key={s.id} className={`carta-scena ${s.attiva ? '' : 'spenta'}`}>
                     <button className="carta-testo" onClick={() => setBozza({ scena: s, passo: 3 })}>
                       <Icona className="ico" aria-hidden />
-                      <span><b>{s.nome}</b><small>{fraseQuando(s.quando, casa)} → {fraseAzioni(s.azioni, casa)}</small></span>
+                      <span><b>{s.nome}</b><small>{fraseQuando(s.quando, casa)} → {fraseAzioni(s.azioni, casa)}</small>
+                        {s.fascia && <small>{fraseFascia(s.fascia)}{s.attiva && !inFascia(s.fascia, Date.now()) ? ' · ora in pausa' : ''}</small>}</span>
                     </button>
                     <button className="tondo piccolo" aria-label={`Avvia ora ${s.nome}`} disabled={aspetta} onClick={() => avvia(s)}><Play className="ico" aria-hidden /></button>
                     <input type="checkbox" role="switch" className="levetta" aria-label={`${s.nome} attiva`} checked={s.attiva} onChange={(e) => metteScena({ ...s, attiva: e.target.checked })} />
@@ -150,7 +157,9 @@ function Passi({ casa, scena: s, passo, cambia, salva, elimina }) {
   const rif = useRef()
   useEffect(() => { rif.current.closest('.foglio-corpo').scrollTop = 0 }, [passo])
   const q = s.quando
-  const quando = (quando) => cambia({ ...s, quando, ...(quando.tipo === 'tasto' && { solo: undefined }) })
+  const quando = (quando) => cambia({ ...s, quando, ...(quando.tipo === 'tasto' && { solo: undefined }), ...(quando.tipo !== 'sensore' && { fascia: undefined }) })
+  const f = s.fascia
+  const fascia = (cosa) => cambia({ ...s, fascia: cosa && { dalle: '22:00', alle: '06:00', giorni: [1, 2, 3, 4, 5, 6, 7], ...f, ...cosa } })
   const porte = sensori(casa).filter((x) => x.tipo === 'sensore'), passaggi = sensori(casa).filter((x) => x.tipo === 'movimento')
   const scelto = q?.tipo === 'sensore' ? casa.dispositivi.find((x) => x.id === q.id)?.tipo : q?.tipo
   const lista = scelto === 'sensore' ? porte : scelto === 'movimento' ? passaggi : []
@@ -178,9 +187,7 @@ function Passi({ casa, scena: s, passo, cambia, salva, elimina }) {
         {q?.tipo === 'orario' && (
           <div className="elenco">
             <label><span>Ora</span><input type="time" value={q.ora} onChange={(e) => quando({ ...q, ora: e.target.value })} /></label>
-            <div className="giorni" role="group" aria-label="Giorni">
-              {GIORNI.map((g, i) => <button key={i} aria-pressed={q.giorni.includes(i + 1)} onClick={() => quando({ ...q, giorni: q.giorni.includes(i + 1) ? q.giorni.filter((n) => n !== i + 1) : [...q.giorni, i + 1].sort() })}>{g}</button>)}
-            </div>
+            <Giorni scelti={q.giorni} cambia={(giorni) => quando({ ...q, giorni })} />
           </div>
         )}
         <button className="btn pieno" disabled={!prontoQuando} onClick={() => cambia(s, s.azioni.length ? 3 : 2)}>Avanti</button>
@@ -205,6 +212,14 @@ function Passi({ casa, scena: s, passo, cambia, salva, elimina }) {
           <button className="riga idea" onClick={() => cambia(s, 2)}><span><small>Succede</small><b>{fraseAzioni(s.azioni, casa) || 'Scegli cosa'}</b></span><ChevronRight className="ico freccia" aria-hidden /></button>
         </div>
         {q.tipo !== 'tasto' && <Segmenti etichetta="Quando vale" scelta={s.solo ?? ''} cambia={(v) => cambia({ ...s, solo: v || undefined })} voci={[['', 'Sempre'], ['inserito', 'Se allarme on'], ['spento', 'Se allarme off']]} />}
+        {q.tipo === 'sensore' && <>
+          <Segmenti etichetta="In quali orari" scelta={!f ? '' : f.tranne ? 'tranne' : 'solo'} cambia={(v) => fascia(v ? { tranne: v === 'tranne' } : undefined)} voci={[['', 'Ogni ora'], ['solo', 'Solo tra'], ['tranne', 'Tranne tra']]} />
+          {f && <div className="elenco">
+            <label><span>Dalle</span><input type="time" value={f.dalle} onChange={(e) => fascia({ dalle: e.target.value })} /></label>
+            <label><span>Alle</span><input type="time" value={f.alle} onChange={(e) => fascia({ alle: e.target.value })} /></label>
+            <Giorni scelti={f.giorni} cambia={(giorni) => fascia({ giorni })} />
+          </div>}
+        </>}
         <label className="campo"><small>Nome</small><input maxLength={30} placeholder={nomeAuto(s, casa)} value={s.nome} onChange={(e) => cambia({ ...s, nome: e.target.value })} /></label>
         <button className="btn pieno" disabled={!!manca({ ...s, nome })} onClick={() => salva({ ...s, nome })}>Salva scena</button>
         {elimina && <button className="btn rosso" onClick={() => (sicuro ? elimina() : setSicuro(true))}>{sicuro ? 'Tocca ancora per eliminare' : 'Elimina scena'}</button>}
