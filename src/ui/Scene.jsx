@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BellRing, ChevronRight, Clock, DoorOpen, Hand, PersonStanding, Play, Plus, ShieldCheck, ShieldOff } from 'lucide-react'
+import { BellRing, ChevronRight, Clock, DoorOpen, Hand, PersonStanding, Play, Plus, ShieldCheck, Lightbulb, ShieldOff } from 'lucide-react'
 import { attivaAvvisi, azioneNuova, comandati, eseguiScena, faseAllarme, fraseAzioni, fraseFascia, fraseQuando, GIORNI, idee, inserisciAllarme, leggiRegole, manca, nomeAuto, salvaRegole, sensori, ultimeRegole } from '../lib/scene.js'
 import { inFascia } from '../../supabase/functions/scene/fascia.js'
 import { Finestra, Segmenti } from './Base.jsx'
@@ -62,6 +62,8 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
   })
   const esempi = regole ? idee(casa).filter((i) => !regole.scene.some((s) => s.nome === i.nome)) : []
   const Scudo = fase.acceso ? ShieldCheck : ShieldOff
+  const luci = casa.dispositivi.filter((x) => x.tipo === 'luce' && (x.tuya || x.ewelink))
+  const scelte = a?.luci ?? luci.map((x) => x.id)
 
   return (
     <>
@@ -80,6 +82,13 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
               </button>
               <button className="btn" onClick={() => setRegolaAllarme(true)}>Cosa controlla</button>
               <button className="btn" onClick={() => setWidget(true)}>Widget per iPhone</button>
+            </section>
+
+            <section className="scheda">
+              <div className="elenco piatto"><Levetta nome="Modalità vacanza" acceso={!!a.vacanza} cambia={(si) => metti({ vacanza: si })} /></div>
+              <p className="vuoto">{!a.vacanza ? 'Con l\'allarme inserito, la sera accende le luci a turno come se fossi a casa.'
+                : fase.acceso ? 'Attiva: la sera le luci vanno a turno.' : 'Pronta: parte quando inserisci l\'allarme.'}</p>
+              {a.vacanza && <div className="riquadri">{luci.map((x) => <Riquadro key={x.id} Icona={Lightbulb} nome={x.nome} scelto={scelte.includes(x.id)} tocca={() => metti({ luci: gira(scelte, x.id, !scelte.includes(x.id)) })} />)}</div>}
             </section>
 
             <section className="pila">

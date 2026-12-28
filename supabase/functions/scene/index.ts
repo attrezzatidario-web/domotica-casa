@@ -4,6 +4,7 @@ import webpush from 'npm:web-push@3.6.7'
 import { confermato, inserisci, richiesta, scaduto, scatta, sceneDellOra, sceneDelSensore, SPENTO, VUOTE, type Azione, type Regole, type Scena, type Stato } from './motore.ts'
 import { impronta, riassunto } from './widget.ts'
 import { casaMuta, segui, type Rete } from './rete.ts'
+import { accese } from './vacanza.js'
 
 const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, servizio, { auth: { persistSession: false } })
@@ -24,17 +25,17 @@ async function chiama(funzione: string, corpo: unknown) {
 const regole = async (): Promise<Regole> => ({ ...VUOTE, ...(await db.from('scene').select('dati').eq('id', 1).single()).data?.dati })
 // deno-lint-ignore no-explicit-any
 const casa = async () => ((await db.from('casa').select('dati').eq('id', 1).single()).data?.dati?.dispositivi ?? []) as any[]
-type Memoria = { allarme: Stato; fatte: Record<string, string>; visti: Record<string, number>; diario: { t: number; testo: string }[]; rete: Rete }
+type Memoria = { allarme: Stato; fatte: Record<string, string>; visti: Record<string, number>; diario: { t: number; testo: string }[]; rete: Rete; vacanza: string[] }
 async function memoria(): Promise<Memoria> {
   const d = (await db.from('motore').select('dati').eq('id', 1).single()).data?.dati ?? {}
-  return { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [], rete: d.rete ?? {} }
+  return { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [], rete: d.rete ?? {}, vacanza: d.vacanza ?? [] }
 }
 // modifica la memoria solo se nessuno l'ha cambiata nel frattempo; altrimenti rilegge e riprova
 async function cambia<T>(fai: (m: Memoria) => T): Promise<T> {
   for (let giro = 0; giro < 8; giro++) {
     const { data } = await db.from('motore').select('dati, versione').eq('id', 1).single()
     const d = data!.dati ?? {}
-    const m: Memoria = { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [], rete: d.rete ?? {} }
+    const m: Memoria = { allarme: d.allarme ?? SPENTO, fatte: d.fatte ?? {}, visti: d.visti ?? {}, diario: d.diario ?? [], rete: d.rete ?? {}, vacanza: d.vacanza ?? [] }
     const esito = fai(m)
     const { data: scritto } = await db.from('motore').update({ dati: m, versione: data!.versione + 1 }).eq('id', 1).eq('versione', data!.versione).select('id')
     if (scritto?.length) return esito
@@ -150,6 +151,32 @@ async function rete() {
   await avvisa('Casa', testo)
 }
 
+// modalita' vacanza: con l'allarme inserito la sera le luci vanno a turno, come se ci fosse qualcuno
+async function vacanza(r: Regole) {
+  const m = await memoria()
+  // tornati a casa: le luci restano come sono, si dimentica solo quali aveva acceso
+  if (m.allarme.fase === 'spento') { if (m.vacanza.length) await cambia((x) => { x.vacanza = [] }); return }
+  if (!r.allarme.vacanza && !m.vacanza.length) return
+  const dati = (await db.from('casa').select('dati').eq('id', 1).single()).data?.dati
+  // deno-lint-ignore no-explicit-any
+  const luci = (dati?.dispositivi ?? []).filter((x: any) => x.tipo === 'luce' && (x.tuya || x.ewelink) && (!r.allarme.luci || r.allarme.luci.includes(x.id)))
+  // deno-lint-ignore no-explicit-any
+  const voluta: string[] = r.allarme.vacanza ? accese(luci.map((x: any) => x.id), Date.now(), dati?.meteo?.lat, dati?.meteo?.lon) : []
+  const ora = new Set(m.vacanza)
+  for (const id of new Set([...m.vacanza, ...voluta])) {
+    const on = voluta.includes(id)
+    if (on === ora.has(id)) continue
+    // deno-lint-ignore no-explicit-any
+    const x = (dati?.dispositivi ?? []).find((y: any) => y.id === id), q = x && richiesta(x, { on })
+    try {
+      if (q) await chiama(q.funzione, q.corpo)
+      if (on) ora.add(id); else ora.delete(id)
+      if (x) await annota(`Vacanza: ${on ? 'accendo' : 'spengo'} ${x.nome}`)
+    } catch (e) { console.error('vacanza', String(e)) } // si riprova al giro dopo
+  }
+  await cambia((x) => { x.vacanza = x.allarme.fase === 'spento' ? [] : [...ora] })
+}
+
 // ogni minuto: scene a orario e conti alla rovescia rimasti in sospeso
 async function giro() {
   await alTermine()
@@ -157,6 +184,7 @@ async function giro() {
   const r = await regole()
   const partono = await cambia((m) => { const p = sceneDellOra(r, Date.now(), m.fatte, m.allarme); for (const x of p) m.fatte[x.scena.id] = x.segno; return p })
   for (const x of partono) await esegui(r, x.scena)
+  await vacanza(r)
 }
 
 // il widget ha una chiave sua: legge, inserisce e disinserisce l'allarme, nient'altro (chiesto da Dario)
