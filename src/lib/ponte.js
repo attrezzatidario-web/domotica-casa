@@ -68,6 +68,10 @@ function cambiati(x, v, k) {
     return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => val !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))))
   }
   const uno = (nome, valore) => (valore === x.stato[nome] ? {} : { [nome]: valore })
+  if (k.aria) {
+    const nuovo = v.online === false ? { temp: null, um: null } : k.aria
+    return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => val !== x.stato[n]))
+  }
   if (k.movimento !== undefined) return uno('movimento', v.online === false ? null : k.movimento)
   if (k.sirena) {
     const nuovo = { fuori: v.online === false, suona: !!k.suona, ...(k.corrente !== undefined && { corrente: k.corrente }), ...(k.impostazioni && { impostazioni: k.impostazioni }) }

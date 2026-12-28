@@ -13,6 +13,7 @@ export const TIPI = {
   sirena: { nome: 'Sirena', stato: { fuori: false } },
   modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
   bimby: { nome: 'Bimby', stato: { fase: null } }, // si legge soltanto
+  termometro: { nome: 'Temperatura e umidità', stato: { temp: null, um: null } },
 }
 
 // Cosa sta facendo il Bimby adesso. Le notifiche possono perdersi: una cottura vecchia non resta accesa per sempre.
@@ -26,12 +27,12 @@ export function bimbyFase({ fase, finisce, quando }, ora = Date.now()) {
 export const secondiBimby = ({ finisce, restano }, fase, ora = Date.now()) =>
   fase === 'cottura' && finisce ? Math.max(0, Math.round((finisce - ora) / 1000)) : fase === 'pausa' ? restano ?? null : null
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : !!stato.on) // il modem si fa notare solo se qualcosa non va
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -48,6 +49,7 @@ export function descrivi({ tipo, stato, ewelink, app, bimby }) {
     if (fase === 'cottura') return [s != null && `${Math.ceil(s / 60)} min`, stato.temperatura != null && gradi(stato.temperatura)].filter(Boolean).join(' · ') || 'Sta cucinando'
     return fase === 'pausa' ? 'In pausa' : fase === 'finito' ? 'Pronto' : stato.collegato === false ? 'Non in ascolto' : 'Fermo'
   }
+  if (tipo === 'termometro') return stato.temp == null ? (ewelink ? 'Non risponde' : 'Da collegare') : `${gradi(stato.temp)} · ${Math.round(stato.um)}%`
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'
   if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : 'Pronta'

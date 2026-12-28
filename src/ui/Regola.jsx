@@ -1,3 +1,4 @@
+import { benessere, rugiada } from '../../supabase/functions/scene/meteo.js'
 import { useEffect, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import qrcode from 'qrcode-generator'
@@ -214,6 +215,12 @@ function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
       </div>
     )
   if (tipo === 'bimby') return <Bimby x={x} />
+  if (tipo === 'termometro') return stato.temp == null ? <p className="vuoto centro">Il sensore non risponde.</p> : (
+    <div className="pila">
+      <p className="grande">{gradi(stato.temp)} · {Math.round(stato.um)}%</p>
+      <p className="vuoto centro">{benessere(stato).testo} · punto di rugiada {gradi(Math.round(rugiada(stato.temp, stato.um) * 10) / 10)}</p>
+    </div>
+  )
   if (tipo === 'modem') return <Modem x={x} manda={manda} />
   if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')

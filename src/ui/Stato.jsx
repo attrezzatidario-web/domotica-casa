@@ -1,7 +1,16 @@
 import { Blinds, CookingPot, DoorClosed, DoorOpen, Lightbulb, Router, Thermometer } from 'lucide-react'
 import { attivo, descrivi, gradi } from '../lib/casa.js'
+import { cielo } from '../../supabase/functions/scene/meteo.js'
+import { CIELO } from './Meteo.jsx'
+import { CloudSun } from 'lucide-react'
 
 // Le pillole sotto il titolo: cosa succede adesso. Toccandone una si aprono quei dispositivi.
+export function pillolaMeteo(meteo, fuori) {
+  const temp = fuori?.temp ?? meteo?.ora.temp
+  const Icona = meteo ? CIELO[cielo(meteo.ora.codice).tipo] : CloudSun
+  return { tipo: 'meteo', nome: 'Meteo', Icona, su: false, testo: temp == null ? 'Imposta' : `${gradi(Math.round(temp))} fuori`, voci: [] }
+}
+
 export function pillole(dispositivi) {
   const di = (tipo) => dispositivi.filter((x) => x.tipo === tipo)
   const lista = []

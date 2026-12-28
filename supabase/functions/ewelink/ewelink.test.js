@@ -80,3 +80,10 @@ test('sirena: legge le impostazioni e non la fa mai suonare', async () => {
   await e.sirena(k, 's', impostazioni, true)
   expect(JSON.parse(viste[1].body).params.alarmSetting.test).toBe(true)
 })
+
+test('termometri: valori in centesimi sui modelli nuovi, decimali sui vecchi', async () => {
+  const cosa = (id, uiid, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, extra: { uiid }, params } })
+  const { e } = finta({ error: 0, data: { thingList: [cosa('a', 7052, { temperature: 2570, humidity: 4810, battery: 100 }), cosa('b', 7014, { temperature: '2210', humidity: '4600' }), cosa('c', 1770, { temperature: '19.5', humidity: '55' })] } })
+  const [a, b, c] = await e.dispositivi(k)
+  expect([a.canali[0].aria, b.canali[0].aria, c.canali[0].aria]).toEqual([{ temp: 25.7, um: 48.1 }, { temp: 22.1, um: 46 }, { temp: 19.5, um: 55 }])
+})

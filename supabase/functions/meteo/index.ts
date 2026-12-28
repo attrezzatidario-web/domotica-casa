@@ -1,0 +1,64 @@
+// Ogni 15 minuti: legge sensori e previsioni, li salva per i grafici e avvisa se serve. Gira anche con l'app chiusa.
+import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
+import webpush from 'npm:web-push@3.6.7'
+import { consigli, daAvvisare, ESTERNO, previsioni, urlPrevisioni } from '../scene/meteo.js'
+
+const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const db = createClient(url, servizio, { auth: { persistSession: false } })
+const APP = 'https://attrezzatidario-web.github.io'
+// deno-lint-ignore no-explicit-any
+type Q = any
+
+async function avvisa(titolo: string, testo: string) {
+  const k = (await db.from('segreti').select('dati').eq('id', 1).single()).data?.dati
+  if (!k?.publicKey) return
+  webpush.setVapidDetails(APP + '/domotica-casa/', k.publicKey, k.privateKey)
+  const { data } = await db.from('telefoni').select('dati')
+  await Promise.allSettled((data ?? []).map((t: Q) => webpush.sendNotification(t.dati, JSON.stringify({ titolo, testo }), { TTL: 3600 })))
+}
+
+async function giro() {
+  const dati = (await db.from('casa').select('dati').eq('id', 1).single()).data?.dati
+  if (!dati?.meteo) return
+  const { data: ultima } = await db.from('letture').select('t, dati').order('t', { ascending: false }).limit(1).maybeSingle()
+  if (ultima && Date.now() - Date.parse(ultima.t) < 14 * 60000) return
+  const adesso = Date.now()
+  const prev = previsioni(await (await fetch(urlPrevisioni(dati.meteo), { signal: AbortSignal.timeout(20000) })).json(), adesso)
+  if (!prev) throw new Error('previsioni non leggibili')
+
+  const usati = dati.dispositivi.filter((x: Q) => x.ewelink && ['termometro', 'sensore'].includes(x.tipo))
+  let letti: Q[] = []
+  if (usati.length) {
+    const r = await fetch(`${url}/functions/v1/ewelink`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-interno': servizio }, body: '{"azione":"dispositivi"}', signal: AbortSignal.timeout(30000) })
+    if (r.ok) letti = (await r.json()).dispositivi
+  }
+  const canale = (x: Q) => { const v = letti.find((d) => d.id === x.ewelink.id); return v && v.online !== false ? v.canali.find((c: Q) => c.canale === x.ewelink.canale) : null }
+  const sensori: Record<string, { temp: number; um: number }> = {}, stanze: Q[] = [], aperte: string[] = []
+  let fuori: { temp: number; um: number } | null = null
+  for (const x of usati) {
+    const k = canale(x)
+    if (x.tipo === 'sensore') { if (k?.aperto === true) aperte.push(x.nome); continue }
+    if (typeof k?.aria?.temp !== 'number') continue
+    sensori[x.id] = k.aria
+    if (ESTERNO.test(x.nome)) fuori = k.aria
+    else stanze.push({ id: x.id, nome: x.nome, ...k.aria })
+  }
+
+  const mandati: Record<string, number> = { ...ultima?.dati?.mandati }
+  const oraLocale = Number(new Intl.DateTimeFormat('it-IT', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(adesso))
+  const nuovi = daAvvisare(consigli({ prev, stanze, fuori, aperte, adesso }), mandati, adesso, oraLocale)
+  for (const c of nuovi) mandati[c.id] = adesso
+  const { error } = await db.from('letture').insert({ dati: { prev: { temp: prev.ora.temp, um: prev.ora.um }, fuori, sensori, mandati } })
+  if (error) throw new Error(error.message)
+  for (const c of nuovi) await avvisa(c.titolo, c.testo)
+  await db.from('letture').delete().lt('t', new Date(adesso - 30 * 864e5).toISOString())
+  console.log('meteo ok', Object.keys(sensori).length, nuovi.length)
+}
+
+// Lo chiama solo l'orologio del server: non restituisce nulla e non fa nulla se ha appena girato.
+Deno.serve((req) => {
+  if (req.method !== 'POST') return new Response(null, { status: 405 })
+  // deno-lint-ignore no-explicit-any
+  ;(globalThis as any).EdgeRuntime.waitUntil(giro().catch((e) => console.error('meteo', String(e))))
+  return Response.json({ ok: true })
+})

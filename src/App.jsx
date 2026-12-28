@@ -4,7 +4,8 @@ import { attivo, SCENARI } from './lib/casa.js'
 import { useCasa } from './lib/useCasa.js'
 import { Finestra } from './ui/Base.jsx'
 import Dispositivo from './ui/Dispositivo.jsx'
-import { Pillole, pillole } from './ui/Stato.jsx'
+import { Pillole, pillolaMeteo, pillole } from './ui/Stato.jsx'
+import Meteo, { fuoriVero, useMeteo } from './ui/Meteo.jsx'
 import Regola from './ui/Regola.jsx'
 import Pannello from './ui/Pannello.jsx'
 import Gestisci, { FormDispositivo, FormStanza } from './ui/Gestisci.jsx'
@@ -79,7 +80,9 @@ function Dentro({ c }) {
   const x = casa.dispositivi.find((d) => d.id === aperto)
   const stanza = casa.stanze.find((s) => s.id === fuoco)
   const nomeStanza = (id) => casa.stanze.find((s) => s.id === id)?.nome
+  const meteo = useMeteo(casa.meteo)
   const stato = pillole(stanza ? casa.dispositivi.filter((d) => d.stanza === fuoco) : casa.dispositivi)
+  if (!stanza) stato.unshift(pillolaMeteo(meteo, fuoriVero(casa)))
   const scelto = stato.find((v) => v.tipo === gruppo)
 
   const sezioni = (stanza ? [stanza] : casa.stanze)
@@ -140,7 +143,9 @@ function Dentro({ c }) {
         )}
       </div>
 
-      {scelto && !x && (
+      {gruppo === 'meteo' && !x && <Meteo casa={casa} meteo={meteo} salva={c.salvaMeteo} chiudi={() => setGruppo(null)} />}
+
+      {scelto && gruppo !== 'meteo' && !x && (
         <Finestra titolo={scelto.nome} sotto={stanza?.nome ?? 'Tutta la casa'} chiudi={() => setGruppo(null)}>
           <div className="pila">
             <div className="tessere">{scelto.voci.map((d) => <Dispositivo key={d.id} x={d} comanda={c.comanda} apri={setAperto} />)}</div>

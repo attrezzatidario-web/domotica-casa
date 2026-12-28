@@ -586,6 +586,11 @@ export const MOBILI = {
     morbida(g, 'laccato:#fbfbfa', 0.05, 0.07, 0.022, 0, -0.035, 0.011, 0.01); morbida(g, 'laccato:#dcdcda', 0.03, 0.03, 0.012, 0, -0.015, 0.024, 0.006)
     return g
   },
+  termometro() { // termometro Zigbee: quadratino con il piccolo schermo
+    const g = new THREE.Group()
+    morbida(g, 'laccato:#fbfbfa', 0.055, 0.055, 0.018, 0, -0.027, 0.009, 0.008); morbida(g, 'laccato:#c9d3cf', 0.042, 0.03, 0.004, 0, -0.01, 0.018, 0.002)
+    return g
+  },
   modem({ colore = '#222326' }) { // scatola scura fissata al muro, con la spia
     const g = new THREE.Group(), m = materiale(`laccato:${colore}`)
     morbida(g, m, 0.17, 0.21, 0.045, 0, 0, 0.023, 0.014)

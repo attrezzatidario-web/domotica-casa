@@ -26,7 +26,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
     e.style.transform = u[0]; e.style.setProperty('--verso', u[1]); e.style.setProperty('--lungo', u[2])
   }
   // nella vista intera si vede solo cio' che e' acceso o aperto; dentro una stanza, tutto
-  const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'tv' && (attivo(x) || chiuso(x))))
+  const visibili = casa.dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : x.tipo !== 'tv' && (attivo(x) || chiuso(x) || (x.tipo === 'termometro' && x.stato.temp != null))))
   const armadio = useArmadio(pianta, scena, fuoco, stato)
   const azione = useRef()
   azione.current = armadio.tocco
@@ -72,7 +72,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
             <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
               <i className="dc-filo" aria-hidden />
               <button className={`t-${x.tipo} ${x.tipo === 'sensore' && x.stato.aperto === null ? 'ignoto' : attivo(x) ? 'su' : chiuso(x) ? 'chiuso' : ''}`} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
-                <Icona className="ico" aria-hidden />
+                {x.tipo === 'termometro' && x.stato.temp != null ? <b>{Math.round(x.stato.temp)}°</b> : <Icona className="ico" aria-hidden />}
               </button>
             </div>
           )

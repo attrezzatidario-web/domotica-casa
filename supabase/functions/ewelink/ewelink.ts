@@ -39,6 +39,11 @@ function canali(p: any, uiid?: number) {
       ...(a && { impostazioni: { suono: !!a.voice, luce: !!a.light, melodia: a.alertSound, volume: a.volume, durata: a.duration } }),
     }]
   }
+  // termometri: le famiglie nuove (uiid 7000 e oltre) mandano i valori in centesimi
+  if (p.temperature !== undefined && p.humidity !== undefined && !p.switches && !p.switch) {
+    const v = (x: unknown) => { const n = parseFloat(String(x)); return Number.isFinite(n) ? Math.round(((uiid ?? 0) >= 7000 ? n / 100 : n) * 10) / 10 : null }
+    return [{ canale: null, aria: { temp: v(p.temperature), um: v(p.humidity) } }]
+  }
   if (uiid === 102) return [{ canale: null, aperto: p.switch === 'on' }] // sensore porta Wi-Fi
   if (typeof p.lock === 'number' && !p.switches && !p.switch) return [{ canale: null, aperto: p.lock === 1 }] // 1 = aperta, 0 = chiusa
   // deno-lint-ignore no-explicit-any
