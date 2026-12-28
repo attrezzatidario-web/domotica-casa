@@ -385,3 +385,5 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .scheda.allerta-dpc { gap: 2px; padding: 12px 16px; } .allerta-dpc p { font-size: 14px; }
 .scheda.allerta-dpc.l1 { background: #ffd60a; color: #3a2e00; } .scheda.allerta-dpc.l2 { background: #c2410c; color: #fff; } .scheda.allerta-dpc.l3 { background: #d70015; color: #fff; }
 .scheda .elenco.piatto { padding: 0; border-radius: 0; }
+.tela canvas.pioggia { position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: none; transition: opacity .8s; }
+.tela canvas.pioggia.cade { opacity: 1; }

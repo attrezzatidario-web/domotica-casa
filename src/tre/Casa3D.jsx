@@ -10,9 +10,9 @@ let tocco = 0, giu = false
 for (const [n, v] of [['touchstart', true], ['touchmove', true], ['touchend', false], ['touchcancel', false]]) addEventListener(n, () => { giu = v; tocco = Date.now() }, { passive: true, capture: true })
 const calma = (fino = Date.now() + 3000) => new Promise((ok) => { const prova = () => (Date.now() > fino || (!giu && Date.now() - tocco > 350) ? ok() : setTimeout(prova, 100)); setTimeout(prova, 60) })
 
-export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
+export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove }) {
   const { pianta } = casa
-  const tela = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
+  const tela = useRef(), velo = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
   const [stato, setStato] = useState('carico')
   const [vicino, setVicino] = useState(false)
   const [visto, setVisto] = useState(false)
@@ -40,6 +40,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
       if (vivo) await calma()
       if (!vivo) return
       scena.current = creaScena(tela.current, pianta, {
+        velo: velo.current,
         proietta: (id, x, y, verso, lungo) => {
           ultimi.current[id] = [`translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, `${verso.toFixed(3)}rad`, `${lungo.toFixed(1)}px`]
           metti(id)
@@ -51,11 +52,12 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
         persa: () => { if (!vivo) return; setVisto(false); document.addEventListener('visibilitychange', rifai); rifai() },
       })
       setStato('pronto')
-    }).catch(() => vivo && setStato('errore'))
+    }).catch((e) => { console.error('3D', e.stack); vivo && setStato('errore') })
     return () => { vivo = false; clearTimeout(attesa); document.removeEventListener('visibilitychange', rifai); scena.current?.distruggi(); scena.current = null }
   }, [chiave])
   useEffect(() => { scena.current?.aggiorna(casa.dispositivi, visibili.map((x) => x.punto)) }, [casa.dispositivi, stato, fuoco])
   useEffect(() => { scena.current?.inquadra(fuoco) }, [fuoco, stato])
+  useEffect(() => { scena.current?.pioggia(piove) }, [piove, stato])
 
   useEffect(() => { scena.current?.libera(true) }, [stato])
 
@@ -64,6 +66,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri }) {
     <div className="casa3d">
       <div className={`tela ${fuoco ? '' : 'intera'}`}>
         <canvas key={chiave} ref={tela} className={visto ? 'pronta' : ''} role="img" aria-label="Il tuo appartamento in 3D" />
+        <canvas ref={velo} className="pioggia" aria-hidden />
         {!visto && <span className="attesa" role="status" aria-label="Preparo la casa" />}
         {visto && !armadio.aperto && visibili.map((x) => {
           const Icona = icona(x)

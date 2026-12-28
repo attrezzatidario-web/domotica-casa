@@ -7,6 +7,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import { materiale, stendi } from './materiali.js'
 import { MOBILI, teste4 } from './mobili.js'
 import { disponi } from './segni.js'
+import { creaPioggia } from './pioggia.js'
 import { creaStruttura } from './struttura.js'
 
 const BAGLIORE = 1.5 // quanto si vede una lampada accesa sopra la luce del giorno
@@ -22,7 +23,7 @@ const lastraTonda = (l, h, p, r) => { // rettangolo con gli angoli tondi, spesso
   return new THREE.ExtrudeGeometry(f, { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, b - p / 2)
 }
 
-export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, zoomato = () => {}, apparsa = () => {}, persa = () => {} }) {
+export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () => {}, zoomato = () => {}, apparsa = () => {}, persa = () => {} }) {
   const { W, D, H, locali: LOCALI, punti: PUNTI } = pianta
   const renderer = new THREE.WebGLRenderer({ canvas: tela, alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor(0x000000, 0)
@@ -44,7 +45,7 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
   scena.add(ambiente)
 
   const struttura = creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
-  const { gruppi, pavimenti, tapparelle } = struttura
+  const { gruppi, pavimenti, tapparelle, ante } = struttura
 
   // Gli arredi fermi si fondono per materiale: pochi oggetti da disegnare, telefono leggero.
   const cesti = new Map()
@@ -360,10 +361,11 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
       const lato = g.verso ?? (g.mostra?.stanza === dentro ? g.mostra.verso : null)
       let h = !lato || Math.sin(vista.th) * lato[0] + Math.cos(vista.th) * lato[1] > 0.12 ? g.minimo : H
       if (dentro && davanti(g)) h = Math.min(h, 0.42)
-      if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa() }
+      if (g.h !== h) { muove = verso(g, 'h', h, passo) || muove; struttura.altezza(g); for (const t of Object.values(tapparelle)) t.posa(); for (const a of Object.values(ante)) a.posa() }
     }
     for (const l of Object.values(lampade)) if (l.v !== l.a) { muove = verso(l, 'v', l.a, passo) || muove; l.m.emissiveIntensity = l.v * 2.2; l.luce.intensity = l.v * l.forza * BAGLIORE }
     for (const t of Object.values(tapparelle)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.45) || muove; t.posa() }
+    for (const t of Object.values(ante)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.5) || muove; t.posa() }
 
     for (const t of Object.values(climi)) if (t.v !== t.a || primo) { muove = verso(t, 'v', t.a, passo * 0.6) || muove; t.posa() }
     const g = guardaroba
@@ -488,9 +490,11 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
   }
 
   const caricatore = new THREE.TextureLoader()
+  const pioggia = creaPioggia(velo, camera, pianta.balcone?.pavimenti ?? [], Object.values(pianta.locali).flatMap((l) => l.pavimenti))
   return {
     inquadra,
     apriArmadio,
+    pioggia: (si) => pioggia.accendi(si),
     chiudiArmadio() { chiudiArmadio(); inquadra(dentro) },
     // le cravatte appese: immagini gia' scaricate, appoggiate su fogli trasparenti lungo il bastone
     async vesti(immagini) {
@@ -523,11 +527,14 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
         t.m.color.set(tinta)
         t.led.material.color.set(k?.on ? tinta : '#e6e6e3')
       }
+      // aperta solo se il sensore lo dice: se tace resta chiusa
+      for (const [id, a] of Object.entries(ante)) a.a = dispositivi.find((d) => d.punto === id)?.stato.aperto === true ? 1 : 0
       for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.presente = !!x; f.colora(x?.stato.movimento === true) }
       prepara(); avvia()
     },
     distruggi() {
       vivo = false
+      pioggia.ferma()
       cancelAnimationFrame(raf)
       misura.disconnect(); occhio.disconnect()
       for (const [n, f] of eventi) tela.removeEventListener(n, f)
