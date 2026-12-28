@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { fascio } from './fascio.js'
+import { area, contorno } from './contorno.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -61,12 +62,20 @@ export function creaScena(tela, pianta, { proietta, tocca, armadio = () => {}, z
     })
   }
   const maglia = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o }
-  for (const [x0, z0, x1, z1] of pianta.basi ?? [[0, 0, W, D]]) posa(maglia(new RoundedBoxGeometry(x1 - x0 + 0.72, 0.16, z1 - z0 + 0.72, 3, 0.05), materiale('basamento'), (x0 + x1) / 2, -0.081, (z0 + z1) / 2))
-  // balcone esterno: soletta, piastrelle e ringhiera
+  // basamento in un pezzo solo, a filo dei muri di casa e del balcone
+  const impronte = [
+    ...(pianta.basi ?? [[0, 0, W, D]]), ...(pianta.balcone?.pavimenti ?? []),
+    ...(pianta.muri ?? []).filter((m) => !m.h).map((m) => (m.asse === 'x' ? [m.da, m.pos, m.a, m.pos + m.sp] : [m.pos, m.da, m.pos + m.sp, m.a])),
+  ]
+  const giri = contorno(impronte), forma = (g, Tipo) => new Tipo(g.map(([x, z]) => new THREE.Vector2(x, -z)))
+  const sagome = giri.filter((g) => area(g) > 0).map((g) => forma(g, THREE.Shape))
+  if (sagome[0]) sagome[0].holes = giri.filter((g) => area(g) < 0).map((g) => forma(g, THREE.Path))
+  const b = 0.012
+  posa(maglia(new THREE.ExtrudeGeometry(sagome, { depth: 0.158 - 2 * b, bevelThickness: b, bevelSize: b, bevelSegments: 2 }).rotateX(-Math.PI / 2), materiale('basamento'), 0, -0.16 + b, 0))
+  // balcone esterno: piastrelle e ringhiera
   const balcone = pianta.balcone
   if (balcone) {
     for (const [x0, z0, x1, z1] of balcone.pavimenti) {
-      posa(maglia(new THREE.BoxGeometry(x1 - x0, 0.14, z1 - z0), materiale('basamento'), (x0 + x1) / 2, -0.09, (z0 + z1) / 2))
       posa(maglia(new THREE.BoxGeometry(x1 - x0, 0.02, z1 - z0), materiale('gres'), (x0 + x1) / 2, -0.01, (z0 + z1) / 2))
     }
     // parapetto in muratura: pilastri pieni e, in mezzo, tratti ribassati con mensola e corrimano scuro
