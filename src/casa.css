@@ -394,3 +394,4 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .dc-segno button.t-sirena.su { --tinta: #ff3b30; color: #fff; animation: allarma .7s steps(2, jump-none) infinite; }
 @keyframes allarma { to { box-shadow: 0 0 0 10px color-mix(in srgb, #ff3b30 45%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .dc-segno button.t-sirena.su { animation: none; } }
+.dc-segno button.t-termometro.esterno { background: #0a84ff; color: #fff; }

@@ -113,7 +113,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
   let guardaroba = null
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
-    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina') continue
+    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina' || tipo === 'termometro') continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
     if (tipo === 'armadio' && !guardaroba) { // le ante restano oggetti a parte, per poterle aprire
@@ -284,9 +284,9 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   })
 
   // ---- sirena e centralina sopra la cucina: se il muro si abbassa, restano appoggiate sul taglio
-  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina').map((m) => {
+  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina' || m.tipo === 'termometro').map((m) => {
     const o = MOBILI[m.tipo](), g = gruppi[m.muro]
-    o.scale.setScalar(1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
+    o.scale.setScalar(m.tipo === 'termometro' ? 2 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
     o.rotation.y = m.gira ?? 0
     scena.add(o)
     const posa = () => {
@@ -294,7 +294,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
       o.position.set(giu && g.asse === 'z' ? g.pos + g.sp / 2 : x, giu ? g.h : m.y, giu && g.asse === 'x' ? g.pos + g.sp / 2 : z)
     }
     posa()
-    return { o, posa, tipo: m.tipo }
+    return { o, posa, tipo: m.tipo, punto: m.punto }
   })
   // l'alone rosso della sirena: lampeggia svelto se suona, piano se e' senza corrente
   const tela2 = document.createElement('canvas'); tela2.width = tela2.height = 64
@@ -567,7 +567,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
       }
       // aperta solo se il sensore lo dice: se tace resta chiusa
       for (const [id, a] of Object.entries(ante)) a.a = dispositivi.find((d) => d.punto === id)?.stato.aperto === true ? 1 : 0
-      for (const s of sopra) s.o.visible = dispositivi.some((d) => d.tipo === s.tipo) // si disegna solo cio' che e' davvero in casa
+      for (const s of sopra) s.o.visible = dispositivi.some((d) => d.tipo === s.tipo && (!s.punto || d.punto === s.punto)) // si disegna solo cio' che e' davvero in casa
       const sir = dispositivi.find((d) => d.tipo === 'sirena')?.stato
       allarma(sir?.suona ? 260 : sir?.corrente === false ? 900 : 0)
       for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.presente = !!x; f.colora(x?.stato.movimento === true) }

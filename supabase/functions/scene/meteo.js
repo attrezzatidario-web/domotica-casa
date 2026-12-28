@@ -1,5 +1,7 @@
 // Meteo e sensori di temperatura: funzioni pure, usate dall'app e dal server.
 export const ESTERNO = /estern|balcon|terraz|fuori|giardin/i
+// un termometro e' quello di fuori se sta nel posto "Esterno", o se lo dice il nome
+export const eFuori = (x) => x.stanza === 'esterna' || ESTERNO.test(x.nome)
 
 export const urlPrevisioni = ({ lat, lon }) => 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({
   latitude: lat, longitude: lon, timezone: 'auto', timeformat: 'unixtime', forecast_days: 6,

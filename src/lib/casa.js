@@ -91,6 +91,12 @@ export const applica = (casa, comandi) => {
 
 // Un interruttore a muro comanda una luce: si capisce dal nome. Se nella sua stanza c'e' una luce
 // ancora da collegare ne prende il posto, cosi' resta anche nel 3D.
+// la stanza che il nome lascia capire, per chi arriva da "Cerca dispositivi"
+export function stanzaDalNome(nome, casa) {
+  const id = /estern|balcon|terraz|fuori|giardin/i.test(nome) ? 'esterna' : STANZE.find(([r]) => r.test(nome))?.[1]
+  return casa.stanze.find((s) => s.id === id)?.id
+}
+
 const STANZE = [[/camera|letto/i, 'camera'], [/bagno/i, 'bagno'], [/salott|soggiorn|sala/i, 'soggiorno']]
 export function accogli(nome, casa) {
   const cerca = STANZE.find(([r]) => r.test(nome))?.[1]

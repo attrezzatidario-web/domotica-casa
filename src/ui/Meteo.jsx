@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Droplets, LocateFixed, Sun } from 'lucide-react'
-import { benessere, cielo, consigli, ESTERNO, muro, previsioni, rischioMuffa, scarto, urlPrevisioni } from '../../supabase/functions/scene/meteo.js'
+import { benessere, cielo, consigli, eFuori, muro, previsioni, rischioMuffa, scarto, urlPrevisioni } from '../../supabase/functions/scene/meteo.js'
 import { COLORI, perGiorni } from '../../supabase/functions/scene/allerta.js'
 import { gradi } from '../lib/casa.js'
 import { server } from '../lib/server.js'
@@ -9,7 +9,7 @@ import { Finestra } from './Base.jsx'
 export const CIELO = { sole: Sun, velato: CloudSun, nuvole: Cloud, nebbia: CloudFog, pioggia: CloudRain, neve: CloudSnow, temporale: CloudLightning }
 
 const termometri = (casa) => casa.dispositivi.filter((x) => x.tipo === 'termometro')
-export const fuoriVero = (casa) => termometri(casa).find((x) => ESTERNO.test(x.nome) && x.stato.temp != null)?.stato ?? null
+export const fuoriVero = (casa) => termometri(casa).find((x) => eFuori(x) && x.stato.temp != null)?.stato ?? null
 
 // le previsioni si chiedono quando si apre l'app, tornandoci e ogni 15 minuti
 export function useMeteo(luogo) {
@@ -104,7 +104,7 @@ export default function Meteo({ casa, meteo, salva, chiudi }) {
   if (!luogo || cambia) return <Finestra titolo="Meteo di casa" chiudi={chiudi}><Posizione salva={(v) => { salva(v); setCambia(false) }} /></Finestra>
 
   const suoi = termometri(casa), fuori = fuoriVero(casa)
-  const stanze = suoi.filter((x) => !ESTERNO.test(x.nome)).map((x) => ({ id: x.id, nome: x.nome, ...x.stato }))
+  const stanze = suoi.filter((x) => !eFuori(x)).map((x) => ({ id: x.id, nome: x.nome, ...x.stato }))
   const aperte = casa.dispositivi.filter((x) => x.tipo === 'sensore' && x.stato.aperto === true).map((x) => x.nome)
   const avvisi = meteo ? consigli({ prev: meteo, stanze, fuori, aperte, adesso: Date.now() }) : []
   const delta = scarto(letture)
@@ -132,10 +132,10 @@ export default function Meteo({ casa, meteo, salva, chiudi }) {
             <div className="sez"><h2>In casa e fuori</h2></div>
             {suoi.length ? <div className="elenco">{suoi.map((x) => (
               <div key={x.id}>
-                <span>{x.nome}{x.stato.temp != null && !ESTERNO.test(x.nome) && giudizio(x.stato, esterna)}</span>
+                <span>{x.nome}{x.stato.temp != null && !eFuori(x) && giudizio(x.stato, esterna)}</span>
                 <span className="misure">{x.stato.temp == null ? 'Non risponde' : <>{g1(x.stato.temp)} <Droplets aria-hidden />{Math.round(x.stato.um)}%</>}</span>
               </div>
-            ))}</div> : <p className="vuoto">Quando aggiungi i sensori (Impostazioni, Sonoff, Cerca dispositivi) qui vedi le temperature vere. Chiama "Esterno" quello che metti fuori.</p>}
+            ))}</div> : <p className="vuoto">Quando aggiungi i sensori (Impostazioni, Sonoff, Cerca dispositivi) qui vedi le temperature vere. Quello che metti fuori assegnalo a "Esterno".</p>}
           </section>
 
           <section>
@@ -154,7 +154,7 @@ export default function Meteo({ casa, meteo, salva, chiudi }) {
           </section>
         </>}
 
-        {suoi.map((x) => <Grafico key={x.id} nome={x.nome} punti={letture.flatMap((l) => (l.sensori?.[x.id]?.temp != null ? [{ t: l.t, a: l.sensori[x.id].temp, b: ESTERNO.test(x.nome) ? l.prev?.temp : null }] : []))} />)}
+        {suoi.map((x) => <Grafico key={x.id} nome={x.nome} punti={letture.flatMap((l) => (l.sensori?.[x.id]?.temp != null ? [{ t: l.t, a: l.sensori[x.id].temp, b: eFuori(x) ? l.prev?.temp : null }] : []))} />)}
 
         <button className="btn" onClick={() => setCambia(true)}>Cambia posizione</button>
         <p className="vuoto centro">Previsioni: <a href="https://open-meteo.com" target="_blank" rel="noreferrer">Open-Meteo.com</a></p>

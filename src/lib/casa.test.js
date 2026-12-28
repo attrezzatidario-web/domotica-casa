@@ -1,5 +1,5 @@
 import { expect, test, it } from 'vitest'
-import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza, testoWifi, lineaDi, bimbyFase } from './casa.js'
+import { accogli, fuori, postiLiberi, comandabile, applica, comandiScenario, descrivi, inverti, riepilogo, SCENARI, statoStanza, testoWifi, lineaDi, bimbyFase, stanzaDalNome } from './casa.js'
 
 const d = (id, tipo, stato, stanza = 'soggiorno') => ({ id, nome: id, tipo, stanza, stato })
 const casaEsempio = () => ({
@@ -98,4 +98,9 @@ it('il Bimby non resta acceso se la notifica di fine si perde', () => {
   expect(bimbyFase(s, 700000)).toBe('finito')
   expect(bimbyFase(s, 600000 + 16 * 60000)).toBe('fermo')
   expect(bimbyFase({ fase: null }, 0)).toBe('fermo')
+})
+
+test('dal nome si capisce la stanza, e quello di fuori va in Esterno', () => {
+  const casa = { stanze: ['soggiorno', 'bagno', 'camera', 'esterna'].map((id) => ({ id, nome: id })) }
+  expect(['Sensore Salotto', 'Sensore Bagno', 'Sensore esterno', 'Balcone', 'Boh'].map((n) => stanzaDalNome(n, casa))).toEqual(['soggiorno', 'bagno', 'esterna', 'esterna', undefined])
 })

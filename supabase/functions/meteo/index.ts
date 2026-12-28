@@ -1,7 +1,7 @@
 // Ogni 15 minuti: legge sensori e previsioni, li salva per i grafici e avvisa se serve. Gira anche con l'app chiusa.
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import webpush from 'npm:web-push@3.6.7'
-import { consigli, daAvvisare, ESTERNO, previsioni, urlPrevisioni } from '../scene/meteo.js'
+import { consigli, daAvvisare, eFuori, previsioni, urlPrevisioni } from '../scene/meteo.js'
 import { BASE, COLORI, leggiZona, nomeUltimo, perGiorni } from '../scene/allerta.js'
 
 const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -60,7 +60,7 @@ async function giro() {
     if (x.tipo === 'sensore') { if (k?.aperto === true) aperte.push(x.nome); continue }
     if (typeof k?.aria?.temp !== 'number') continue
     sensori[x.id] = k.aria
-    if (ESTERNO.test(x.nome)) fuori = k.aria
+    if (eFuori(x)) fuori = k.aria
     else stanze.push({ id: x.id, nome: x.nome, ...k.aria })
   }
 
