@@ -79,12 +79,18 @@ h1, h2, h3, p { margin: 0; }
 .pannello-testa { flex: none; touch-action: none; }
 .maniglia { display: grid; place-items: center; width: 100%; height: 24px; }
 .maniglia i { width: 36px; height: 5px; border-radius: 3px; background: var(--riempi-2); }
-.antifurto { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); height: 52px; margin: 0 16px 10px; padding: 0 8px 0 16px; border-radius: 999px; background: var(--carta); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); text-align: left; transition: transform .35s var(--scatto), background-color .25s; }
+.antifurto { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 52px; padding: 0 8px 0 16px; border-radius: 999px; background: var(--carta); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); text-align: left; transition: transform .35s var(--scatto), background-color .25s; }
 .antifurto b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .antifurto .ico { flex: none; color: var(--testo-2); }
 .antifurto span { display: grid; place-items: center; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--blu); color: #fff; font-size: 14px; font-weight: 600; }
 .antifurto.armato { background: #d70015; color: #fff; } .antifurto.armato .ico { color: #fff; } .antifurto.armato span { background: #fff; color: #d70015; }
 .antifurto:active:not(:disabled) { transform: scale(.97); }
+.riga-allarme { display: flex; gap: 8px; margin: 0 16px 10px; }
+.panico { position: relative; overflow: hidden; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--carta); color: #d70015; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .25s var(--scatto); }
+.panico::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #d70015; transform: scale(0); transition: transform .2s ease-out; }
+.panico .ico { position: relative; }
+.panico.premuto { transform: scale(1.08); color: #fff; transition: transform .25s var(--scatto), color .2s calc(var(--tieni) * .4); }
+.panico.premuto::before { transform: scale(1); transition: transform var(--tieni) linear; }
 .scenari { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 12px 10px; }
 .scena { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
 .scena span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--carta); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transition: transform .35s var(--scatto); }
@@ -184,7 +190,7 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
   .palco { right: calc(var(--col) + var(--bordo) * 2 + var(--sa-r)); bottom: var(--sa-b); }
   .pannello, .pannello.aperto { --trascina: 0; left: auto; right: calc(var(--bordo) + var(--sa-r)); top: calc(var(--bordo) + var(--sa-t)); bottom: calc(var(--bordo) + var(--sa-b)); width: var(--col); height: auto; border-radius: 30px; transform: none; touch-action: auto; box-shadow: inset 0 0 0 .5px var(--linea), 0 12px 40px rgba(0, 0, 0, .14); animation-name: entra-lato; }
   .pannello::after, .maniglia { display: none; }
-  .antifurto { margin: 16px 16px 0; }
+  .riga-allarme { margin: 16px 16px 0; }
   .scenari { padding-top: 18px; }
   .pannello .lista { overflow-y: auto; touch-action: pan-y; padding-bottom: 20px; }
   .app.senza3d { --col: min(720px, calc(100% - 24px)); }
@@ -198,7 +204,7 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .app { --testa: 58px; } .testata h1 { font-size: 26px; } .testata p { font-size: 13px; }
-  .antifurto { height: 40px; margin-top: 8px; gap: 6px; padding-left: 10px; } .antifurto b { font-size: 13px; } .antifurto span { height: 30px; padding: 0 10px; font-size: 13px; } .scenari { padding-top: 8px; } .scena span { width: 44px; height: 44px; } .segmenti.stanze { margin-bottom: 6px; }
+  .riga-allarme { margin-top: 8px; } .panico { width: 40px; height: 40px; } .antifurto { height: 40px; gap: 6px; padding-left: 10px; } .antifurto b { font-size: 13px; } .antifurto span { height: 30px; padding: 0 10px; font-size: 13px; } .scenari { padding-top: 8px; } .scena span { width: 44px; height: 44px; } .segmenti.stanze { margin-bottom: 6px; }
   .leva { height: 160px; } .quadrante { width: 170px; }
 }
 @media (hover: hover) and (pointer: fine) {

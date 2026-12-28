@@ -96,6 +96,7 @@ export async function salvaRegole(dati) {
 
 export const statoMotore = () => motore({ azione: 'stato' })
 export const inserisciAllarme = (inserito) => motore({ azione: 'allarme', inserito })
+export const panico = () => motore({ azione: 'panico' })
 export const eseguiScena = (id) => motore({ azione: 'esegui', id })
 
 export function ascolta(aggiorna) {

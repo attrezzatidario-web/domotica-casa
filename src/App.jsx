@@ -12,7 +12,8 @@ import Gestisci, { FormDispositivo, FormStanza } from './ui/Gestisci.jsx'
 import Accesso from './ui/Accesso.jsx'
 import { server } from './lib/server.js'
 import Scene from './ui/Scene.jsx'
-import { ascolta, faseAllarme, inserisciAllarme, leggiRegole, statoMotore } from './lib/scene.js'
+import { ascolta, faseAllarme, inserisciAllarme, leggiRegole, panico, statoMotore } from './lib/scene.js'
+import Panico from './ui/Panico.jsx'
 import Casa3D from './tre/Casa3D.jsx'
 import logo from '../public/icona-192.png?inline'
 
@@ -69,6 +70,12 @@ function Dentro({ c }) {
     } catch (e) { c.mostra({ testo: e.message }) }
     setAspetta(false)
   }
+  const lanciaPanico = async () => {
+    try {
+      const { falliti } = await panico()
+      c.mostra({ testo: falliti.length ? `Panico: ${falliti.join('; ')}` : 'Panico: sirena e luci attivate' }); await rileggi()
+    } catch (e) { c.mostra({ testo: e.message }) }
+  }
   const [fuoco, setFuoco] = useState(null)
   const [gruppo, setGruppo] = useState(null)
   const [fatto, setFatto] = useState(null)
@@ -103,11 +110,14 @@ function Dentro({ c }) {
 
         <Pannello
           testa={<>
+            <div className="riga-allarme">
             <button className={`antifurto ${allarme.acceso ? 'armato' : ''}`} disabled={!motore?.allarme || aspetta} onClick={cambiaAllarme}>
               <Scudo className="ico" aria-hidden />
               <b aria-live="polite">{allarme.urgente || allarme.testo.startsWith('Si ') ? allarme.testo : allarme.acceso ? 'Allarme inserito' : 'Allarme spento'}</b>
               <span>{allarme.acceso ? 'Disinserisci' : 'Inserisci'}</span>
             </button>
+            <Panico parte={lanciaPanico} avvisa={(testo) => c.mostra({ testo })} />
+            </div>
             <div className="scenari" role="group" aria-label="Scenari">
               {SCENARI.map((s) => { const Icona = SCENE[s.id]; const ok = fatto === s.id; return <button key={s.id} className={`scena ${s.id} ${ok ? 'fatto' : ''}`} onClick={() => lancia(s)}><span>{ok ? <Check className="ico" aria-hidden /> : <Icona className="ico" aria-hidden />}</span>{s.nome}</button> })}
             </div>

@@ -77,11 +77,32 @@ async function sirene(r: Regole, suona: boolean) {
   for (const e of esiti) if (e.status === 'rejected') await annota(`Sirena non riuscita: ${e.reason.message}`)
 }
 
+// deno-lint-ignore no-explicit-any
+const tutteLeSirene = async (): Promise<string[]> => (await casa()).filter((x: any) => x.tipo === 'sirena').map((x: any) => x.id)
+
+// tasto panico: subito tutte le sirene, tutte le luci e l'avviso. Si ferma con "Disinserisci"
+async function panico(r: Regole) {
+  await cambia((m) => { m.allarme = { fase: 'scattato', causa: 'panico', suonata: Date.now() } })
+  await annota('PANICO premuto')
+  const d = await casa()
+  const lavori = d.flatMap((x) => {
+    if (x.tipo === 'sirena') return [{ nome: x.nome, fai: () => (x.stato?.impostazioni ? sirena(x, true) : Promise.reject(new Error('apri le sue impostazioni nell\'app'))) }]
+    const q = x.tipo === 'luce' && richiesta(x, { on: true, lum: 100 })
+    return q ? [{ nome: x.nome, fai: () => chiama(q.funzione, q.corpo) }] : []
+  })
+  const [, ...esiti] = await Promise.allSettled([avvisa('PANICO', 'Tasto panico premuto in casa'), ...lavori.map((l) => l.fai())])
+  const falliti = esiti.flatMap((e, i) => (e.status === 'rejected' ? [`${lavori[i].nome}: ${e.reason.message}`] : []))
+  if (!d.some((x) => x.tipo === 'sirena')) falliti.push('nessuna sirena collegata')
+  if (falliti.length) await annota(`Panico: ${falliti.join('; ')}`)
+  return falliti
+}
+
 async function allarme(r: Regole, inserito: boolean) {
   const nuovo = inserito ? inserisci(r.allarme, Date.now()) : SPENTO
   const prima = await cambia((m) => { const p = m.allarme; m.allarme = nuovo; return p })
   await annota(inserito ? 'Allarme inserito' : 'Allarme disinserito')
-  if (!inserito && (prima.fase === 'scattato' || prima.fase === 'ingresso')) await sirene(r, false)
+  // dopo il panico vanno zittite tutte, anche quelle che l'allarme non usa
+  if (!inserito && (prima.fase === 'scattato' || prima.fase === 'ingresso')) await sirene(prima.causa === 'panico' ? { ...r, allarme: { ...r.allarme, sirene: await tutteLeSirene() } } : r, false)
   return nuovo
 }
 
@@ -154,6 +175,7 @@ async function rete() {
 // modalita' vacanza: con l'allarme inserito la sera le luci vanno a turno, come se ci fosse qualcuno
 async function vacanza(r: Regole) {
   const m = await memoria()
+  if (m.allarme.fase === 'scattato') return // durante un allarme le luci non si toccano
   // tornati a casa: le luci restano come sono, si dimentica solo quali aveva acceso
   if (m.allarme.fase === 'spento') { if (m.vacanza.length) await cambia((x) => { x.vacanza = [] }); return }
   if (!r.allarme.vacanza && !m.vacanza.length) return
@@ -232,6 +254,7 @@ Deno.serve(async (req) => {
       return rispondi({ chiave })
     }
     if (q.azione === 'allarme' && typeof q.inserito === 'boolean') return rispondi({ allarme: await allarme(await regole(), q.inserito) })
+    if (q.azione === 'panico') return rispondi({ falliti: await panico(await regole()) })
     if (q.azione === 'esegui') {
       const r = await regole(), scena = r.scene.find((x) => x.id === q.id)
       if (!scena) return rispondi({ errore: 'Scena non trovata' }, 404)
