@@ -598,13 +598,36 @@ export const MOBILI = {
     spia.position.set(0, 0.148, 0.0463); g.add(spia)
     return g
   },
-  sirena() { // sirena Zigbee da appoggio: base bianca e calotta rossa in cima
-    const g = new THREE.Group()
-    morbida(g, 'laccato:#fbfbfa', 0.13, 0.06, 0.13, 0, 0, 0, 0.022)
-    const rossa = new THREE.MeshStandardMaterial({ color: '#d9534a', roughness: 0.3, emissive: '#ff1f14', emissiveIntensity: 0 })
-    const calotta = new THREE.Mesh(new THREE.SphereGeometry(0.046, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1), rossa)
-    calotta.position.y = 0.06; g.add(calotta)
-    g.userData.lente = rossa
+  sirena() { // sirena Zigbee tonda, 81 x 81 x 35 mm, in piedi e rivolta verso +z
+    const g = new THREE.Group(), R = 0.0405, c = new THREE.Group()
+    c.position.y = R; g.add(c)
+    const bianco = materiale('laccato:#f6f6f4')
+    const rosso = () => new THREE.MeshStandardMaterial({ color: '#a8171d', roughness: 0.14, emissive: '#ff1f14', emissiveIntensity: 0 })
+    const scuro = propria('sirena-fori', () => ({ color: '#4a4a4e', roughness: 0.6 }))
+    const tornito = (punti, m) => { const o = new THREE.Mesh(new THREE.LatheGeometry(punti.map(([r, y]) => new THREE.Vector2(r, y)), 72).rotateX(Math.PI / 2), m); c.add(o) }
+    tornito([[0, -0.0175], [0.0372, -0.0175], [0.0397, -0.0162], [R, -0.0138], [R, 0.0138], [0.0398, 0.0163], [0.0386, 0.0175], [0.0371, 0.0175]], bianco) // corpo
+    const anello = rosso() // l'anello rosso lucido: e' quello che lampeggia
+    tornito([[0.0371, 0.0174], [0.036, 0.0187], [0.0335, 0.0194], [0.0305, 0.0192], [0.0285, 0.0184]], anello)
+    tornito([[0.0285, 0.0184], [0, 0.0184]], bianco) // corona forata
+    const fori = []
+    for (const [r, n] of [[0.025, 52], [0.0223, 46], [0.0196, 40]]) for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      fori.push(new THREE.CircleGeometry(0.00072, 8).translate(Math.cos(a) * r, Math.sin(a) * r, 0.01848))
+    }
+    for (const [dentro, fuori, z] of [[0.037, 0.03735, 0.01765], [0.02825, 0.02865, 0.0187], [0.01645, 0.0168, 0.01865]]) fori.push(new THREE.RingGeometry(dentro, fuori, 72).translate(0, 0, z)) // fughe
+    c.add(new THREE.Mesh(mergeGeometries(fori), scuro))
+    tornito([[0.0165, 0.0184], [0.016, 0.0192], [0.012, 0.0196], [0, 0.0197]], rosso()) // disco centrale
+    // sotto: tasto, presa USB e interruttore
+    const giu = (x) => -Math.sqrt(R * R - x * x)
+    const tasto = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.002, 16), bianco)
+    tasto.position.set(-0.019, giu(-0.019), 0); c.add(tasto)
+    const presa = new THREE.Mesh(new RoundedBoxGeometry(0.0098, 0.0016, 0.0038, 2, 0.0007), scuro)
+    presa.position.set(0, -R, 0); c.add(presa)
+    const sede = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.0012, 0.0042), scuro)
+    sede.position.set(0.018, giu(0.018) - 0.0002, 0); c.add(sede)
+    const leva = new THREE.Mesh(new RoundedBoxGeometry(0.0045, 0.003, 0.0036, 2, 0.001), bianco)
+    leva.position.set(0.02, giu(0.02) - 0.0008, 0); c.add(leva)
+    g.userData.lente = anello
     return g
   },
   centralina() { // ponte Zigbee: scatoletta piatta con la spia

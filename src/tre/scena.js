@@ -286,7 +286,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   // ---- sirena e centralina sopra la cucina: se il muro si abbassa, restano appoggiate sul taglio
   const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina' || m.tipo === 'termometro').map((m) => {
     const o = MOBILI[m.tipo](), g = gruppi[m.muro]
-    o.scale.setScalar(m.tipo === 'termometro' ? 2 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
+    o.scale.setScalar(m.tipo === 'termometro' ? 2 : m.tipo === 'sirena' ? 1.8 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
     o.rotation.y = m.gira ?? 0
     scena.add(o)
     const posa = () => {
@@ -303,7 +303,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   const alone = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(tela2), depthWrite: false, depthTest: false, toneMapped: false }))
   alone.visible = false
   const sirena = sopra.find((s) => s.tipo === 'sirena')
-  if (sirena) { alone.position.y = 0.08; sirena.o.add(alone) }
+  if (sirena) { alone.position.set(0, 0.0405, 0.024); sirena.o.add(alone) }
   let ritmo = 0, giro = null, suAccesa = false
   const lampo = (si) => {
     suAccesa = si
