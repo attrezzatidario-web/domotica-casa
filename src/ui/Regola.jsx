@@ -238,7 +238,7 @@ function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
   if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>
-  if (tipo === 'tv') return <Tv x={x} manda={manda} />
+  if (tipo === 'tv') return <Tv x={x} />
   const acceso = <Segmenti etichetta="Acceso o spento" voci={tipo === 'clima' ? [[false, 'Spento'], [true, 'Acceso']] : [[false, 'Spenta'], [true, 'Accesa']]} scelta={stato.on} cambia={(on) => manda({ on })} />
 
   if (tipo === 'luce')
