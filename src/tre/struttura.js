@@ -97,13 +97,18 @@ export function creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
     const t = 0.045, n = f.ante ?? 2, la = (L - 2 * t) / n, st = 0.062
     const suo = sensori.find((q) => Math.abs((f.asse === 'x' ? q.z : q.x) - f.pos) < 0.3 && (f.asse === 'x' ? q.x : q.z) > f.da - 0.1 && (f.asse === 'x' ? q.x : q.z) < f.a + 0.1)
     let apribile = null
-    if (suo) { // si apre verso casa l'anta dove sta il sensore, col cardine sul lato esterno
+    if (suo) { // si apre verso casa l'anta del sensore; se li' c'e' il letto, quella laterale libera
       const lx = new THREE.Vector3(suo.x, 0, suo.z).applyMatrix4(mt.clone().invert()).x
-      qualeAnta = Math.min(n - 1, Math.max(0, Math.floor((lx + L / 2 - t) / la)))
-      const sinistra = qualeAnta < n / 2, cardine = -L / 2 + t + la * (qualeAnta + (sinistra ? 0 : 1))
-      const h = new THREE.Vector3(cardine, 0, -0.04).applyMatrix4(mt)
-      const lungo = new THREE.Vector3(sinistra ? 1 : -1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), fuori)
-      apribile = anta(suo.id, g, h.x, h.z, apertura(h, lungo, la, sinistra ? 1 : -1))
+      const delSensore = Math.min(n - 1, Math.max(0, Math.floor((lx + L / 2 - t) / la)))
+      const prova = (i) => {
+        const sinistra = i < n / 2, cardine = -L / 2 + t + la * (i + (sinistra ? 0 : 1))
+        const h = new THREE.Vector3(cardine, 0, -0.04).applyMatrix4(mt), lungo = new THREE.Vector3(sinistra ? 1 : -1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), fuori)
+        return { i, cardine, h, angolo: apertura(h, lungo, la, sinistra ? 1 : -1) }
+      }
+      const scelta = [delSensore, 0, n - 1].map(prova).find((c) => Math.abs(c.angolo) >= 1) ?? prova(delSensore)
+      const { h, angolo } = scelta
+      qualeAnta = scelta.i
+      apribile = anta(suo.id, g, h.x, h.z, angolo)
       apribile.matrice = new THREE.Matrix4().makeTranslation(-h.x, 0, -h.z).multiply(mt)
     }
     s(legno, -L / 2, -L / 2 + t, 0, A, 0.1); s(legno, L / 2 - t, L / 2, 0, A, 0.1); s(legno, -L / 2 + t, L / 2 - t, A - t, A, 0.1); s(legno, -L / 2 + t, L / 2 - t, 0, 0.03, 0.1)

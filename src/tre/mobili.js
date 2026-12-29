@@ -104,16 +104,20 @@ const cuciture = () => trama(512, 1024, (g) => {
   for (let k = 0; k < 14; k++) riga(0, confine(0) + k * 74, 512, confine(512) + k * 74)
 })
 
-// piumino: una superficie con pieghe leggere che scende sui tre lati liberi
-function piumino(l, p, cade) {
-  const geo = new THREE.PlaneGeometry(1, 1, 64, 64).rotateX(-Math.PI / 2), q = geo.attributes.position
-  const L = l + 2 * cade, P = p + cade
+// piumino trapuntato: riquadri gonfi, bordo tondo e falde morbide sui lati liberi
+function piumino(l, p, cade, { quadro = 0.36, gonfio = 0.048, falde = 0.016, capo = 0 } = {}) {
+  const geo = new THREE.PlaneGeometry(1, 1, 128, 128).rotateX(-Math.PI / 2), q = geo.attributes.position
+  const L = l + 2 * cade, P = p + (capo ? 0 : cade), R = 0.055
+  const curva = (oltre) => (oltre < (R * Math.PI) / 2 ? [R * Math.sin(oltre / R), R * (1 - Math.cos(oltre / R))] : [R, R + oltre - (R * Math.PI) / 2])
+  const cucito = (v) => Math.abs(Math.sin((Math.PI * v) / quadro)) ** 0.42
   for (let i = 0; i < q.count; i++) {
     const a = q.getX(i) * L, b = (q.getZ(i) + 0.5) * P
-    const fx = Math.max(0, Math.abs(a) - l / 2), fz = Math.max(0, b - p), giu = Math.min(cade, Math.hypot(fx, fz))
-    const pieghe = 0.012 * Math.sin(a * 5 + b * 7) + 0.009 * Math.sin(b * 11 - a * 4) + 0.006 * Math.sin(a * 17 + b * 3)
-    const svaso = 0.05 * Math.sin((Math.min(1, giu / 0.1) * Math.PI) / 2) + 0.012 * Math.sin((a + b) * 14) * Math.min(1, giu / 0.1)
-    q.setXYZ(i, Math.sign(a) * (Math.min(Math.abs(a), l / 2) + (fx ? svaso : 0)), pieghe * (giu ? 0.3 : 1) - giu, Math.min(b, p) + (fz ? svaso : 0))
+    const fx = Math.max(0, Math.abs(a) - l / 2), fz = capo ? 0 : Math.max(0, b - p), oltre = Math.min(cade, Math.hypot(fx, fz))
+    const [fuori, giu] = curva(oltre), giro = Math.min(1, giu / cade)
+    const onda = falde * Math.sin((fz > fx ? a : b) * 15) * giro + falde * 0.5 * Math.sin((fz > fx ? a : b) * 6.5 + 1.3) * giro
+    const su = gonfio * cucito(a + quadro / 2) * cucito(b) * (1 - giro * 0.7) + 0.004 * Math.sin(a * 9 + b * 13) * Math.sin(b * 7 - a * 5)
+    const k = oltre ? (fuori + onda) / Math.hypot(fx, fz) : 0
+    q.setXYZ(i, Math.sign(a) * (Math.min(Math.abs(a), l / 2) + fx * k), su - giu, Math.min(b, capo ? b : p) + fz * k)
   }
   geo.computeVertexNormals()
   return geo
@@ -181,16 +185,19 @@ export const MOBILI = {
     morbida(g, stoffa, lt, 0.05, 0.12, 0, ht - 0.05, 0.02, 0.022)
     const lp = (lt - 0.09) / 3, hp = 0.29
     for (let r = 0; r < 4; r++) for (let c = -1; c < 2; c++) morbida(g, stoffa, lp - 0.005, hp - 0.005, 0.075, c * lp, ht - 0.045 - hp * (r + 1), 0.035, 0.03)
-    for (const x of [-1, 1]) {
-      const c = morbida(g, bianco, largo / 2 - 0.1, 0.15, 0.46, x * largo * 0.245, 0.56, 0.36, 0.07)
-      c.rotation.x = 0.16
-      const o = asta([x * largo * 0.245 - 0.26, 0.72, 0.55], [x * largo * 0.245 + 0.26, 0.72, 0.55], (l) => new THREE.CapsuleGeometry(0.075, l - 0.1, 8, 20), rullo)
+    const lino = (tinta, chiave) => una('p:' + chiave + tinta, () => { const k = materiale('tessuto:' + tinta).clone(); k.side = THREE.DoubleSide; k.userData = { passo: 0.12 }; return k })
+    const tela = lino(lenzuola, 'piumino')
+    const stendo = (geo, m, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(0, y, z); g.add(o); return o }
+    for (const x of [-1, 1]) { // due guanciali gonfi appoggiati alla testata, e davanti i rulli
+      const c = stendo(cuscino(1, 0.34).scale(largo / 2 - 0.09, 0.5, 0.5).rotateX(-Math.PI / 2), tela, 0.645, 0.36)
+      c.position.x = x * largo * 0.245; c.rotation.x = 0.22
+      const o = asta([x * largo * 0.245 - 0.26, 0.69, 0.6], [x * largo * 0.245 + 0.26, 0.69, 0.6], (l) => new THREE.CapsuleGeometry(0.07, l - 0.1, 10, 24), rullo)
       g.add(o)
     }
-    const m = propria('piumino' + lenzuola, () => ({ color: lenzuola, roughness: 0.95, side: THREE.DoubleSide }))
-    const d = new THREE.Mesh(piumino(largo + 0.02, lungo - 0.66, 0.36), m)
-    d.position.set(0, 0.6, 0.68)
-    g.add(d)
+    stendo(piumino(largo + 0.02, lungo - 0.66, 0.36), tela, 0.585, 0.68)
+    // il risvolto del lenzuolo in cima e una coperta piegata ai piedi
+    stendo(piumino(largo + 0.05, 0.2, 0.34, { quadro: 9, gonfio: 0.012, falde: 0.012, capo: 1 }), lino('#fbfaf7', 'risvolto'), 0.648, 0.68)
+    stendo(piumino(largo + 0.07, 0.46, 0.34, { quadro: 0.115, gonfio: 0.006, falde: 0.014, capo: 1 }), lino('#c3b29c', 'plaid'), 0.646, lungo - 0.52)
     return g
   },
   // ante battenti; maniglie = numero della fessura (da sinistra) su cui sta ogni maniglia.
