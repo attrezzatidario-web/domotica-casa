@@ -111,11 +111,12 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
     }
   }
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
-  let guardaroba = null
+  let guardaroba = null, schermoTv = null
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
     if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina' || tipo === 'termometro') continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
+    if (tipo === 'tv') schermoTv = o.userData.schermo
     if (tipo === 'armadio' && !guardaroba) { // le ante restano oggetti a parte, per poterle aprire
       const radice = new THREE.Group(), { ante, vano } = o.userData
       radice.position.copy(o.position); radice.rotation.y = gira
@@ -555,6 +556,11 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
     },
     ruota: (d) => { girata = true; meta.th += d; rifai(); avvia() },
     libera: (si) => { libera = si },
+    tv(accesa) {
+      if (!schermoTv) return
+      schermoTv.emissiveIntensity = accesa ? 0.95 : 0
+      fatto = false; avvia()
+    },
     aggiorna(dispositivi, visibili = dispositivi.map((d) => d.punto)) {
       usati = new Set(visibili)
       for (const [id, l] of Object.entries(lampade)) { const x = dispositivi.find((d) => d.punto === id); l.a = x?.stato.on ? 0.25 + ((x.stato.lum ?? 100) / 100) * 0.75 : 0 }

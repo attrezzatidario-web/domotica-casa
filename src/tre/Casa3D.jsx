@@ -10,7 +10,7 @@ let tocco = 0, giu = false
 for (const [n, v] of [['touchstart', true], ['touchmove', true], ['touchend', false], ['touchcancel', false]]) addEventListener(n, () => { giu = v; tocco = Date.now() }, { passive: true, capture: true })
 const calma = (fino = Date.now() + 3000) => new Promise((ok) => { const prova = () => (Date.now() > fino || (!giu && Date.now() - tocco > 350) ? ok() : setTimeout(prova, 100)); setTimeout(prova, 60) })
 
-export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove }) {
+export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tvAccesa }) {
   const { pianta } = casa
   const tela = useRef(), velo = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
   const [stato, setStato] = useState('carico')
@@ -60,6 +60,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove }) 
   useEffect(() => { scena.current?.aggiorna(dispositivi, visibili.map((x) => x.punto)) }, [casa.dispositivi, stato, fuoco])
   useEffect(() => { scena.current?.inquadra(fuoco) }, [fuoco, stato])
   useEffect(() => { scena.current?.pioggia(piove) }, [piove, stato])
+  useEffect(() => { scena.current?.tv(tvAccesa) }, [tvAccesa, stato])
 
   useEffect(() => { scena.current?.libera(true) }, [stato])
 

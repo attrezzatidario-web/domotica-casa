@@ -448,7 +448,19 @@ export const MOBILI = {
   tv({ largo = 1.24, alto = 0.71 }) {
     const g = new THREE.Group()
     morbida(g, 'ferro', largo * 0.5, alto * 0.5, 0.04, 0, alto * 0.25, 0.02, 0.01); morbida(g, 'ferro', largo, alto, 0.026, 0, 0, 0.05, 0.006)
-    morbida(g, 'schermo', largo - 0.018, alto - 0.026, 0.003, 0, 0.018, 0.0638, 0.001); morbida(g, 'cromo', 0.05, 0.004, 0.002, 0, 0.006, 0.064, 0.001)
+    // lo schermo ha un materiale suo: si illumina quando la TV vera e' accesa (immagine inventata, senza marchi)
+    const vetro = una('p:tv', () => new THREE.MeshStandardMaterial({ color: '#08090a', roughness: 0.12, metalness: 0.2, emissive: '#ffffff', emissiveIntensity: 0, emissiveMap: trama(512, 288, (t, L, A) => {
+      const cielo = t.createLinearGradient(0, 0, L * 0.3, A)
+      cielo.addColorStop(0, '#1d3b72'); cielo.addColorStop(0.55, '#5b6fb5'); cielo.addColorStop(1, '#f0a875')
+      t.fillStyle = cielo; t.fillRect(0, 0, L, A)
+      for (const [y, colore] of [[0.66, '#3c3f6e'], [0.8, '#1f2245']]) {
+        t.fillStyle = colore; t.beginPath(); t.moveTo(0, A)
+        for (let x = 0; x <= L; x += 16) t.lineTo(x, A * y + Math.sin(x / 70 + y * 9) * A * 0.07)
+        t.lineTo(L, A); t.fill()
+      }
+    }) }))
+    g.userData.schermo = vetro
+    morbida(g, vetro, largo - 0.018, alto - 0.026, 0.003, 0, 0.018, 0.0638, 0.001); morbida(g, 'cromo', 0.05, 0.004, 0.002, 0, 0.006, 0.064, 0.001)
     return g
   },
   doghe({ largo = 1.92, alto = 2.57, colore = '#cfa977' }) {

@@ -15,6 +15,7 @@ import Scene from './ui/Scene.jsx'
 import { ascolta, faseAllarme, inserisciAllarme, leggiRegole, panico, statoMotore } from './lib/scene.js'
 import Panico from './ui/Panico.jsx'
 import Casa3D from './tre/Casa3D.jsx'
+import useTv from './lib/useTv.js'
 import { cielo } from '../supabase/functions/scene/meteo.js'
 import logo from '../public/icona-192.png?inline'
 
@@ -78,6 +79,7 @@ function Dentro({ c }) {
     } catch (e) { c.mostra({ testo: e.message }) }
   }
   const [fuoco, setFuoco] = useState(null)
+  const tvAccesa = useTv(!!c.casa?.dispositivi.some((x) => x.tipo === 'tv'))
   const [gruppo, setGruppo] = useState(null)
   const [fatto, setFatto] = useState(null)
   const spunta = useRef()
@@ -111,7 +113,7 @@ function Dentro({ c }) {
           <Pillole key={`p${fuoco}`} lista={stato} apri={setGruppo} />
         </header>
 
-        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
+        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} tvAccesa={tvAccesa} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
 
         <Pannello
           testa={<>
