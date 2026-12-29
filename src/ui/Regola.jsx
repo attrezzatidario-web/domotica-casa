@@ -261,6 +261,6 @@ function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
       </div>
     )
   }
-  if (tipo === 'elettrodomestico') return <p className="grande">{stato.fase}</p>
+  if (tipo === 'elettrodomestico') return <><p className="grande">{stato.fase}</p><Fuori x={x} className="btn pieno">Comanda con {x.app}</Fuori></>
   return <div className="pila">{acceso}</div>
 }

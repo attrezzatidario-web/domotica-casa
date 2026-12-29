@@ -36,7 +36,7 @@ export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto ==
 export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
-export const fuori = (x, telefono) => (x.tipo !== 'tv' || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
+export const fuori = (x, telefono) => (!['tv', 'elettrodomestico'].includes(x.tipo) || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
 
 export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 ? 0 : 100 } : { on: !x.stato.on })
 

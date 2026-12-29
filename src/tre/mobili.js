@@ -326,14 +326,24 @@ export const MOBILI = {
     g.add(asta([0, 0, 0.09], [0, -0.12, 0.09], tubetto(0.02), c), asta([0, -0.12, 0.09], [0, -0.17, 0], tubetto(0.02), c))
     return g
   },
-  lavatrice({ largo = 0.6, alto = 0.85, fondo = 0.52 }) {
-    const g = new THREE.Group(), m = tinta('#f4f4f3', 0.35), grigio = tinta('#cfd1d2', 0.4), f = fondo / 2
-    morbida(g, m, largo, alto, fondo, 0, 0, 0, 0.02)
-    morbida(g, grigio, largo - 0.03, 0.11, 0.012, 0, alto - 0.14, f, 0.005)
-    const oblo = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.028, 14, 44), m); oblo.position.set(0, 0.42, f + 0.008)
-    const vetro = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 16), tinta('#2a2e33', 0.15)); vetro.scale.z = 0.22; vetro.position.set(0, 0.42, f)
-    g.add(oblo, vetro)
-    for (const [x, r] of [[0.05, 0.028], [0.15, 0.016], [0.21, 0.016]]) g.add(asta([x, alto - 0.085, f], [x, alto - 0.085, f + 0.03], tubetto(r), m))
+  // lavasciuga nera slim (60 x 85 x 48): frontale a vetro, manopola al centro, display, grande oblo' scuro; senza marchi
+  lavatrice({ largo = 0.6, alto = 0.85, fondo = 0.48 }) {
+    const g = new THREE.Group(), f = fondo / 2
+    const nero = tinta('#1d1e21', 0.32), lucido = tinta('#08090b', 0.08), filo = tinta('#4a4c51', 0.3), chiaro = tinta('#aeb4bd', 0.4)
+    morbida(g, nero, largo, alto, fondo, 0, 0, 0, 0.018)
+    // fascia dei comandi
+    morbida(g, lucido, largo - 0.016, 0.125, 0.01, 0, alto - 0.14, f, 0.004)
+    morbida(g, filo, 0.165, 0.085, 0.004, -0.19, alto - 0.12, f + 0.005, 0.002)
+    morbida(g, nero, 0.159, 0.079, 0.004, -0.19, alto - 0.117, f + 0.0065, 0.002)
+    g.add(asta([0, alto - 0.078, f], [0, alto - 0.078, f + 0.035], tubetto(0.036), cromo()), asta([0, alto - 0.078, f + 0.033], [0, alto - 0.078, f + 0.039], tubetto(0.029), lucido))
+    for (const [x, y, l] of [[0.15, -0.055, 0.1], [0.125, -0.085, 0.05], [0.19, -0.085, 0.05], [0.235, -0.055, 0.025]]) morbida(g, chiaro, l, 0.008, 0.002, x, alto + y, f + 0.006, 0.001)
+    // oblo': ghiera nera, filo cromato, vetro scuro bombato e maniglia a destra
+    const cerchio = (raggio, spesso, m, z) => { const o = new THREE.Mesh(new THREE.TorusGeometry(raggio, spesso, 16, 56), m); o.position.set(0, 0.385, f + z); g.add(o) }
+    cerchio(0.205, 0.028, lucido, 0.012); cerchio(0.232, 0.006, materiale('cromo'), 0.012); cerchio(0.162, 0.008, filo, 0.026)
+    const vetro = new THREE.Mesh(new THREE.SphereGeometry(0.185, 36, 20), tinta('#15181d', 0.05)); vetro.scale.z = 0.26; vetro.position.set(0, 0.385, f)
+    g.add(vetro)
+    morbida(g, 'cromo', 0.022, 0.11, 0.018, 0.222, 0.33, f + 0.032, 0.008)
+    morbida(g, lucido, largo - 0.03, 0.006, 0.004, 0, 0.085, f, 0.001)
     return g
   },
   // box doccia ad angolo: muri dietro (-z) e a destra (+x)
