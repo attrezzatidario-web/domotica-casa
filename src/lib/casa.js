@@ -56,7 +56,7 @@ export function descrivi({ tipo, stato, ewelink, app, bimby }) {
   if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : stato.corrente === false ? 'Senza corrente' : 'Pronta'
   if (tipo === 'centralina') return stato.fuori ? 'Non in linea' : stato.collegati == null ? 'In attesa dei dati' : stato.muti ? `${stato.muti} su ${stato.collegati} non rispondono` : 'In linea'
   if (tipo === 'modem') return stato.linea === false ? 'Internet non risulta' : stato.linea ? 'Internet funziona' : 'Wi-Fi di casa'
-  if (tipo === 'tv') return 'Telecomando'
+  if (tipo === 'tv') return 'Stato della TV'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase
   if (tipo === 'clima' && stato.fuori) return 'Non in linea'
