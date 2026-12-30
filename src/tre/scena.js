@@ -66,7 +66,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   // basamento in un pezzo solo, a filo dei muri di casa e del balcone
   const impronte = [
     ...(pianta.basi ?? [[0, 0, W, D]]), ...(pianta.balcone?.pavimenti ?? []),
-    ...(pianta.muri ?? []).filter((m) => !m.h).map((m) => (m.asse === 'x' ? [m.da, m.pos, m.a, m.pos + m.sp] : [m.pos, m.da, m.pos + m.sp, m.a])),
+    ...(pianta.muri ?? []).map((m) => (m.asse === 'x' ? [m.da, m.pos, m.a, m.pos + m.sp] : [m.pos, m.da, m.pos + m.sp, m.a])),
   ]
   const giri = contorno(impronte), forma = (g, Tipo) => new Tipo(g.map(([x, z]) => new THREE.Vector2(x, -z)))
   const sagome = giri.filter((g) => area(g) > 0).map((g) => forma(g, THREE.Shape))

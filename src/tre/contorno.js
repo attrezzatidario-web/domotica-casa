@@ -37,3 +37,34 @@ export function contorno(rettangoli) {
 }
 // positivo = bordo esterno, negativo = buco
 export const area = (g) => g.reduce((s, [x, z], i) => { const [a, b] = g[(i + 1) % g.length]; return s + x * b - a * z }, 0) / 2
+
+// I battiscopa come rettangoli [x0, z0, x1, z1]: seguono il contorno dei muri (senza i vani fino a terra),
+// girano gli angoli sporgenti e stanno solo dal lato dove c'e' un pavimento di casa.
+export function battiscopa({ muri, locali }, sp = 0.012) {
+  const pieni = muri.flatMap((m) => {
+    const parti = []
+    let q = m.da
+    for (const [a, b] of m.aperture.filter((v) => v[2] <= 0.1)) { parti.push([q, a]); q = b }
+    parti.push([q, m.a])
+    return parti.filter(([a, b]) => b - a > 0.001).map(([a, b]) => (m.asse === 'x' ? [a, m.pos, b, m.pos + m.sp] : [m.pos, a, m.pos + m.sp, b]))
+  })
+  const pavimenti = Object.values(locali).flatMap((l) => l.pavimenti)
+  const inCasa = (x, z) => pavimenti.some(([a, b, c, d]) => x > a && x < c && z > b && z < d)
+  const pezzi = []
+  for (const giro of contorno(pieni)) giro.forEach(([ax, az], i) => {
+    const [bx, bz] = giro[(i + 1) % giro.length], l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l
+    const nx = uz, nz = -ux // verso fuori dal muro
+    const davanti = (s) => inCasa(ax + ux * s + nx * 0.02, az + uz * s + nz * 0.02)
+    // si spezza dove cambia il pavimento
+    const tagli = [0, l, ...pavimenti.flatMap(([a, b, c, d]) => (ux ? [(a - ax) / ux, (c - ax) / ux] : [(b - az) / uz, (d - az) / uz])).filter((s) => s > 0 && s < l)].sort((a, b) => a - b)
+    for (let k = 0; k < tagli.length - 1; k++) {
+      let [s0, s1] = [tagli[k], tagli[k + 1]]
+      if (s1 - s0 < 0.001 || !davanti((s0 + s1) / 2)) continue
+      if (s0 === 0 && davanti(-0.02)) s0 = -sp
+      if (s1 === l && davanti(l + 0.02)) s1 = l + sp
+      const xs = [ax + ux * s0, ax + ux * s1 + nx * sp, ax + ux * s0 + nx * sp, ax + ux * s1], zs = [az + uz * s0, az + uz * s1 + nz * sp, az + uz * s0 + nz * sp, az + uz * s1]
+      pezzi.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)])
+    }
+  })
+  return pezzi
+}

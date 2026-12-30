@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, stendi } from './materiali.js'
+import { battiscopa } from './contorno.js'
 
 const VERTICE = `vec3 transformed = vec3(position);
   if (basso > uTaglio - .004) transformed = vec3(0., -60., 0.); else transformed.y = min(transformed.y, uTaglio);`
@@ -38,14 +39,11 @@ export function creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
     const tratto = (m, a, b, y0, y1, sp = g.sp, fuori = 0, o) => (x ? pezzo(g, m, b - a, sp, (a + b) / 2, c + fuori, y0, y1, o) : pezzo(g, m, sp, b - a, c + fuori, (a + b) / 2, y0, y1, o))
     const muro = (a, b, y0, y1) => tratto('intonaco', a, b, y0, y1, g.sp, 0, { sopra: 'taglio' })
     const dentro = g.verso ? -(x ? g.verso[1] : g.verso[0]) : 0
-    const zoccolo = (a, b) => { for (const lato of dentro ? [dentro] : [-1, 1]) tratto('zoccolo', a, b, 0, 0.075, 0.012, lato * (g.sp / 2 + 0.006)) }
     let q = g.da
     for (const [a, b, y0, y1] of [...g.aperture, [g.a, g.a, 0, H]]) {
       muro(q, a, 0, H)
-      zoccolo(q, a)
       if (b > a) {
         muro(a, b, 0, y0); muro(a, b, y1, H)
-        if (y0 > 0.1) zoccolo(a, b)
         // coprifili delle porte interne
         if (!dentro && y0 === 0) {
           const s = 0.065, sp = g.sp + 0.036, legno = 'legno:#7a4a28'
@@ -58,6 +56,9 @@ export function creaStruttura(scena, pianta, { basso: BASSO, interno: INTERNO })
       tratto('intonaco', g.da, g.a, H - 0.05, H - 0.004, 0.05, dentro * (g.sp / 2 + 0.025)); tratto('intonaco', g.da, g.a, H - 0.085, H - 0.05, 0.026, dentro * (g.sp / 2 + 0.013))
     }
   }
+
+  // battiscopa: un giro continuo lungo tutti i muri, solo dove davanti c'e' un pavimento
+  for (const [x0, z0, x1, z1] of battiscopa(pianta)) pezzo(gruppi[0], 'zoccolo', x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, 0, 0.075)
 
   // porte e finestre con un sensore: quell'anta resta un oggetto a parte, per poterla aprire
   const ante = {}
