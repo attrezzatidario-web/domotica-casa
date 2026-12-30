@@ -396,3 +396,9 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 /* TV accesa: segno rosso, come la porta aperta */
 .dc-segno button.t-tv.su { --tinta: #ff3b30; color: #fff; }
 .dc-segno button.t-termometro.esterno { background: #0a84ff; color: #fff; }
+
+/* TV: icona generica del tipo di programma (niente loghi di marca) */
+.tv-stato { display: grid; justify-items: center; gap: 10px; padding: 8px 0 4px; }
+.tv-cerchio { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--riempi); color: var(--debole); transition: background-color .25s, color .25s; }
+.tv-cerchio.su { background: color-mix(in srgb, var(--tinta-tv, #5e5ce6) 16%, transparent); color: var(--tinta-tv, #5e5ce6); }
+.tv-cerchio .ico { width: 30px; height: 30px; }
