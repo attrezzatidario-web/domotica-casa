@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aggiorna, comandiTv, correggi, esito, frase, millanta, parla, racconto, soloNome } from './alexa.js'
+import { aggiorna, chiedeAllarme, comandiTv, correggi, esito, frase, millanta, parla, racconto, soloNome } from './alexa.js'
 import modello from '../../../alexa/modello.it-IT.json'
 
 const luce = { id: 'l', nome: 'Lampadario', tipo: 'luce', stanza: 's', stato: { on: false, lum: 10 }, tuya: { id: 'T', canale: 'a' } }
@@ -28,7 +28,9 @@ test('non dice di aver fatto cio\' che non ha fatto, e nomina le parti saltate',
   expect(millanta({ risposta: "Ho spento la luce dell'entrata." })).toBe(true)
   expect(millanta({ risposta: "Ho spento la luce.", apparecchi: [{ id: 'l', on: false }] })).toBe(false)
   expect(millanta({ risposta: 'La luce è accesa.' })).toBe(false)
-  expect(esito({ risposta: 'Volume a 45.', tv: { volume: 45 }, non_fatto: 'accendere le due lampade.' })).toBe('Volume a 45. Però non ho potuto accendere le due lampade.')
+  expect(esito({ risposta: 'Volume a 45.', tv: { volume: 45 }, non_fatto: 'non ho trovato la cantina.' })).toBe('Volume a 45. Non ho trovato la cantina.')
+  expect(['inserisci l\'allarme', 'attiva allarme', 'disinserisci l\'allarme', 'disattiva l\'antifurto', 'non inserire l\'allarme', 'spegni le luci'].map((d) => chiedeAllarme(d))).toEqual([true, true, false, false, false, false])
+  expect([chiedeAllarme('sì', [{ role: 'user', content: 'metti l\'allarme' }]), chiedeAllarme('sì', [{ role: 'user', content: 'togli l\'allarme' }])]).toEqual([true, false])
   expect(esito({ risposta: 'Fatto.', tv: { volume: 45 } }, ['la TV'])).toBe('Non sono riuscito con la TV.')
   expect([soloNome('apri casa nostra'), soloNome('casa nostra'), soloNome('apri la tapparella')]).toEqual([true, true, false])
 })

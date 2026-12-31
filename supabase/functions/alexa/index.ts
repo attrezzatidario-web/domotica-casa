@@ -1,7 +1,7 @@
 // Alexa -> Claude -> casa. Risponde solo a richieste firmate da Amazon per la nostra skill.
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import forge from 'npm:node-forge@1.3.1'
-import { aggiorna, comandiTv, correggi, esito, frase, ISTRUZIONI, millanta, parla, racconto, soloNome, STRUMENTO } from './alexa.js'
+import { aggiorna, chiedeAllarme, comandiTv, correggi, esito, frase, ISTRUZIONI, millanta, parla, racconto, soloNome, STRUMENTO } from './alexa.js'
 import { controlla } from './firma.js'
 import { daModulo } from '../scene/corsa.js'
 import { richiesta } from '../scene/comanda.js'
@@ -82,6 +82,7 @@ async function rispondi(domanda: string, ricordi: D[], asciutto = false): Promis
     q = await claude([...ricordi, { role: 'user', content: `${domanda}\n\n(Nota di sistema: metti davvero i comandi in "apparecchi", "tv" o "inserisci_allarme"; senza comando non dire di averlo fatto.)` }], casa)
     if (millanta(q)) q = { risposta: 'Non ho mandato nessun comando. Mi ripeti quale apparecchio?' }
   }
+  if (q.inserisci_allarme && !chiedeAllarme(domanda, ricordi)) { delete q.inserisci_allarme; console.log('allarme non richiesto: ignorato') }
   const falliti = asciutto ? [] : await agisci(q, s)
   return { risposta: esito(q, falliti), q }
 }

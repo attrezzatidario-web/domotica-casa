@@ -72,7 +72,7 @@ export function racconto({ dispositivi, stanze, allarme, tv, meteo, adesso }) {
   return [
     `Adesso sono le ${new Date(adesso).toLocaleString('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`,
     ...righe,
-    `- TV: ${tv?.accesa ? 'accesa' + (tv.app ? ` su ${tv.app}` : '') : 'spenta o non raggiungibile'}`,
+    `- TV: ${tv?.accesa ? 'accesa' + (tv.app ? ` su ${tv.app}` : '') : 'stato non noto, forse spenta: i comandi si mandano comunque'}`,
     `- Allarme di casa: ${allarme === 'spento' ? 'disinserito' : allarme === 'inserito' ? 'inserito' : 'in corso'}`,
     ...(meteo ? [`- Previsione fuori adesso: ${meteo.temp} gradi`] : []),
   ].join('\n')
@@ -84,7 +84,7 @@ Ogni apparecchio può avere altri nomi, indicati con "detto anche": valgono come
 Una richiesta può avere più parti: per ognuna metti il comando, oppure scrivila in "non_fatto". Non saltarne mai una in silenzio. Se non è chiaro quale apparecchio intende, chiedilo in "risposta".
 In "risposta" va solo ciò che si pronuncia. Puoi dire di aver acceso, spento o cambiato qualcosa solo se in questa stessa chiamata c'è il comando. Se un apparecchio è già come richiesto manda comunque il comando.
 Per lo stato della casa usa solo i dati qui sotto; se un dato manca dillo.
-La lavasciuga si può solo guardare. L'allarme a voce si può solo inserire: per disinserirlo, per la sirena o il tasto panico rispondi che si fa dall'app.
+La lavasciuga si può solo guardare. Porte e finestre hanno solo un sensore: non si aprono né a voce né dall'app. L'allarme a voce si può solo inserire: per disinserirlo, per la sirena o il tasto panico rispondi che si fa dall'app, senza mettere "inserisci_allarme".
 Non hai internet: per notizie, risultati o prezzi di oggi dillo in una frase.`
 
 export const STRUMENTO = {
@@ -99,7 +99,7 @@ export const STRUMENTO = {
         pos: { type: 'integer', description: 'tapparella: 0 chiusa, 50 metà, 100 aperta' }, target: { type: 'integer', description: 'clima, gradi 16-30' }, modo: { type: 'string', enum: ['Caldo', 'Freddo', 'Auto', 'Secco', 'Aria'] } } } },
       tv: { type: 'object', properties: { accesa: { type: 'boolean' }, muto: { type: 'boolean' }, volume: { type: 'integer', description: 'volume preciso 0-60' }, app: { type: 'string', enum: ['Netflix', 'YouTube', 'Prime Video', 'Disney+'] }, tasto: { type: 'string', enum: ['HOME', 'BACK', 'PLAY_BACK', 'CHUP', 'CHDOWN', 'VOLUP', 'VOLDOWN'] } } },
       inserisci_allarme: { type: 'boolean' },
-      non_fatto: { type: 'string', description: 'Le parti che non hai potuto fare o capire, dette come "accendere la lampada in cucina". Vuoto se hai fatto tutto' },
+      non_fatto: { type: 'string', description: 'Solo se salti una parte: una frase completa da pronunciare che comincia con "Non", per esempio "Non ho trovato la luce della cantina". Altrimenti lascia vuoto' },
       risposta: { type: 'string', description: 'La frase da pronunciare, in italiano, valida se i comandi riescono' },
     },
   },
@@ -112,9 +112,18 @@ export const millanta = (q) => !comanda(q) && /\b(?:ho|abbiamo) (?:\w+ )?(?:acce
 // cio' che si pronuncia: prima gli errori veri, poi le parti saltate
 export function esito(q, falliti = []) {
   const manca = (q?.non_fatto ?? '').trim().replace(/[.\s]+$/, '')
-  if (falliti.length) return `Non sono riuscito con ${falliti.join(' e ')}.${manca ? ` E non ho potuto ${manca}.` : ''}`
+  const aggiunta = manca && (/^non\b/i.test(manca) ? ` ${manca[0].toUpperCase()}${manca.slice(1)}.` : ` Non ho fatto questa parte: ${manca}.`)
+  if (falliti.length) return `Non sono riuscito con ${falliti.join(' e ')}.${aggiunta}`
   const detto = (q?.risposta ?? '').trim() || (comanda(q) ? 'Fatto.' : 'Non ho capito, puoi ripetere?')
-  return manca && comanda(q) && !/\bnon\b/i.test(detto) ? `${detto} Però non ho potuto ${manca}.` : detto
+  return manca && comanda(q) && !/\bnon\b/i.test(detto) ? detto + aggiunta : detto
+}
+// l'allarme si inserisce solo se lo si e' chiesto davvero: "disinserisci" non deve mai inserirlo
+export const chiedeAllarme = (domanda, ricordi = []) => {
+  const nega = /\b(?:disins|disatt|disarm|spegn|spent|togli|tolt|leva|ferma|non )/i, parla = /allarme|antifurto/i
+  if (nega.test(domanda)) return false
+  if (parla.test(domanda)) return true
+  const prima = ricordi.filter((r) => r.role === 'user').at(-1)?.content ?? ''
+  return /^(?:s[iì]|ok|va bene|certo|conferm)/i.test(domanda.trim()) && parla.test(prima) && !nega.test(prima)
 }
 export const soloNome = (t) => /^(?:apri|chiama|avvia|lancia)?\s*casa nostra$/i.test(t.trim())
 
