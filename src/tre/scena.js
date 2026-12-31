@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { materiale, stendi } from './materiali.js'
 import { MOBILI, teste4 } from './mobili.js'
-import { disponi } from './segni.js'
+import { bordo, disponi } from './segni.js'
 import { bagnato, creaPioggia } from './pioggia.js'
 import { creaStruttura } from './struttura.js'
 
@@ -332,7 +332,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
 
   // ---- disegno
   const v3 = new THREE.Vector3()
-  let usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatto = false, inVista = true, lento = 0, resaMossa = 1, densita = 1, scala = 1, pronta = false
+  let larghi = {}, usati = new Set(), raf = 0, vivo = true, primo = true, prima = 0, fatto = false, inVista = true, lento = 0, resaMossa = 1, densita = 1, scala = 1, pronta = false
   const verso = (o, k, a, passo) => { const d = a - o[k]; if (Math.abs(d) < 0.0015) { o[k] = a; return false } o[k] += d * passo; return true }
   // ingombro di ogni oggetto comandato (e di cio' che e' bello lasciare in vista), con il muro che lo regge
   const vicino = (x, z) => (pianta.mobili ?? []).find((m) => m.tipo === 'sensore' && Math.hypot(m.pos[0] - x, m.pos[1] - z) < 0.3)?.muro
@@ -362,13 +362,25 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
     }
     return r
   }
+  // una temperatura sta dalla parte della sua stanza; quella di fuori, verso l'esterno della casa
+  const versoStanza = Object.fromEntries(Object.entries(PUNTI).filter(([id]) => id.startsWith('temp-')).map(([id, p]) => {
+    const q = LOCALI[p.stanza]?.pavimenti, media = (f) => q.reduce((s, r) => s + f(r), 0) / q.length
+    return [id, q ? [media((r) => (r[0] + r[2]) / 2) - p.pos[0], media((r) => (r[1] + r[3]) / 2) - p.pos[2]] : [p.pos[0] - pianta.W / 2, p.pos[2] - pianta.D / 2]]
+  }))
+  const lato = (id) => {
+    const v = versoStanza[id]
+    if (!v) return undefined
+    const p = PUNTI[id].pos, a = v3.set(p[0], p[1], p[2]).project(camera), ax = a.x * larg, ay = -a.y * alt, n = Math.hypot(...v) || 1
+    const b = v3.set(p[0] + v[0] / n, p[1], p[2] + v[1] / n).project(camera), dx = b.x * larg - ax, dy = -b.y * alt - ay, d = Math.hypot(dx, dy) || 1
+    return [dx / d, dy / d]
+  }
   let posti = new Map(), scivola = false
   const segna = (passo) => {
-    const raggio = !dentro ? 14 : innerWidth <= 560 ? 18 : 20, tutti = ingombri.map(([id, q]) => ({ id, r: riquadro(q) })), oggetti = tutti.filter((o) => usati.has(o.id))
+    const raggio = !dentro ? 14 : innerWidth <= 560 ? 18 : 20, tutti = ingombri.map(([id, q]) => ({ id, r: riquadro(q) })), oggetti = tutti.filter((o) => usati.has(o.id)).map((o) => ({ ...o, lato: lato(o.id), e: Math.max(0, (larghi[o.id] ?? 0) / 2 - raggio) }))
     const pulsanti = [larg - 64, 0, larg, 64] // il tasto per rimettere al centro
     const nuovi = disponi(oggetti, { larg, alt, raggio, vietati: [...oggetti.map((o) => o.r), pulsanti], deboli: [...tutti.filter((o) => !usati.has(o.id)).map((o) => o.r), ...belli.map(riquadro)], prima: posti })
     scivola = false
-    for (const { id, r } of oggetti) {
+    for (const { id, r, e } of oggetti) {
       const n = nuovi.get(id), v = posti.get(id), dx = n.x - n.cx, dy = n.y - n.cy
       n.dx = v ? v.dx + (dx - v.dx) * passo : dx; n.dy = v ? v.dy + (dy - v.dy) * passo : dy
       if (Math.hypot(n.dx - dx, n.dy - dy) < 0.4) { n.dx = dx; n.dy = dy } else scivola = true
@@ -379,7 +391,8 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
         const d = Math.hypot(n.dx, n.dy) || 1, k = Math.max(0, d - Math.min(r[2] - r[0], r[3] - r[1]) * 0.42 - m) / d
         tx = -n.dx * k; ty = -n.dy * k
       }
-      proietta(id, x, y, Math.atan2(ty, tx), Math.max(0, Math.hypot(tx, ty) - raggio))
+      const da = bordo(tx, ty, raggio, e)
+      proietta(id, x, y, Math.atan2(ty, tx), Math.max(0, Math.hypot(tx, ty) - da), da)
     }
     posti = nuovi
   }
@@ -574,8 +587,8 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
       schermoTv.emissiveIntensity = accesa ? 0.95 : 0
       fatto = false; avvia()
     },
-    aggiorna(dispositivi, visibili = dispositivi.map((d) => d.punto)) {
-      usati = new Set(visibili)
+    aggiorna(dispositivi, visibili = dispositivi.map((d) => d.punto), larghezze = {}) { // larghezze: quanto occupa ogni segno con la sua scritta
+      usati = new Set(visibili); larghi = larghezze
       for (const [id, l] of Object.entries(lampade)) { const x = dispositivi.find((d) => d.punto === id); l.a = x?.stato.on ? 0.25 + ((x.stato.lum ?? 100) / 100) * 0.75 : 0 }
       for (const [id, t] of Object.entries(tapparelle)) { const x = dispositivi.find((d) => d.punto === id); t.a = x ? x.stato.pos / 100 : 1 }
       for (const [id, t] of Object.entries(climi)) {

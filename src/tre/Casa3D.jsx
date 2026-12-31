@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LocateFixed } from 'lucide-react'
-import { attivo, chiuso, descrivi, inverti } from '../lib/casa.js'
+import { attivo, chiuso, descrivi, inverti, scritta } from '../lib/casa.js'
 import { icona } from '../ui/Dispositivo.jsx'
 import { Segmenti } from '../ui/Base.jsx'
 import { useArmadio } from '../ui/Armadio.jsx'
@@ -23,13 +23,15 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tv
   const metti = (id) => {
     const e = segni.current[id], u = ultimi.current[id]
     if (!e || !u) return
-    e.style.transform = u[0]; e.style.setProperty('--verso', u[1]); e.style.setProperty('--lungo', u[2])
+    e.style.transform = u[0]; e.style.setProperty('--verso', u[1]); e.style.setProperty('--lungo', u[2]); e.style.setProperty('--da', u[3])
   }
   // nella vista intera si vede solo cio' che e' acceso o aperto; dentro una stanza, tutto
   // un termometro non ha un posto suo: sta in quello della sua stanza ("temp-esterna" e' sul balcone)
   const dispositivi = casa.dispositivi.map((x) => (x.tipo === 'termometro' && !x.punto ? { ...x, punto: `temp-${x.stanza}` } : x))
   const accesa = (x) => x.tipo === 'tv' && tvAccesa
   const visibili = dispositivi.filter((x) => pianta.punti[x.punto] && (fuoco ? pianta.punti[x.punto].stanza === fuoco : (accesa(x) || attivo(x) || chiuso(x) || (x.tipo === 'termometro' && x.stato.temp != null)))).filter((x, i, l) => l.findIndex((y) => y.punto === x.punto) === i)
+  // quanto e' largo il segno: serve a non farlo finire sugli altri
+  const largo = (x) => { const s = scritta(x, tvAccesa); return s ? s.length * (fuoco ? 8.4 : 7.6) + (x.tipo === 'termometro' ? 4 : fuoco ? 28 : 24) : 0 }
   const armadio = useArmadio(pianta, scena, fuoco, stato)
   const azione = useRef()
   azione.current = armadio.tocco
@@ -44,8 +46,8 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tv
       if (!vivo) return
       scena.current = creaScena(tela.current, pianta, {
         velo: velo.current,
-        proietta: (id, x, y, verso, lungo) => {
-          ultimi.current[id] = [`translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, `${verso.toFixed(3)}rad`, `${lungo.toFixed(1)}px`]
+        proietta: (id, x, y, verso, lungo, da) => {
+          ultimi.current[id] = [`translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`, `${verso.toFixed(3)}rad`, `${lungo.toFixed(1)}px`, `${da.toFixed(1)}px`]
           metti(id)
         },
         tocca: (s) => tocca.current(s),
@@ -58,7 +60,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tv
     }).catch((e) => { console.error('3D', e.stack); vivo && setStato('errore') })
     return () => { vivo = false; clearTimeout(attesa); document.removeEventListener('visibilitychange', rifai); scena.current?.distruggi(); scena.current = null }
   }, [chiave])
-  useEffect(() => { scena.current?.aggiorna(dispositivi, visibili.map((x) => x.punto)) }, [casa.dispositivi, stato, fuoco, tvAccesa])
+  useEffect(() => { scena.current?.aggiorna(dispositivi, visibili.map((x) => x.punto), Object.fromEntries(visibili.map((x) => [x.punto, largo(x)]))) }, [casa.dispositivi, stato, fuoco, tvAccesa])
   useEffect(() => { scena.current?.inquadra(fuoco) }, [fuoco, stato])
   useEffect(() => { scena.current?.pioggia(piove) }, [piove, stato])
   useEffect(() => { scena.current?.tv(tvAccesa) }, [tvAccesa, stato])
@@ -74,12 +76,13 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tv
         {!visto && <span className="attesa" role="status" aria-label="Preparo la casa" />}
         {visto && !armadio.aperto && visibili.map((x) => {
           const Icona = icona(x)
-          const luce = x.tipo === 'luce'
+          const luce = x.tipo === 'luce', testo = scritta(x, tvAccesa)
           return (
             <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
               <i className="dc-filo" aria-hidden />
               <button className={`t-${x.tipo} ${x.tipo === 'termometro' && x.stanza === 'esterna' ? 'esterno ' : ''}${x.tipo === 'sensore' && x.stato.aperto === null ? 'ignoto' : accesa(x) || attivo(x) ? 'su' : chiuso(x) ? 'chiuso' : ''}`} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${accesa(x) ? 'accesa' : descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
-                {x.tipo === 'contatore' && x.stato.w != null ? <b className="watt">{x.stato.w < 1000 ? Math.round(x.stato.w) : (x.stato.w / 1000).toFixed(1).replace('.', ',')}<small>{x.stato.w < 1000 ? 'W' : 'kW'}</small></b> : x.tipo === 'termometro' && x.stato.temp != null ? <b>{Math.round(x.stato.temp)}°</b> : <Icona className="ico" aria-hidden />}
+                {!(x.tipo === 'termometro' && testo) && <span className="dc-ico" aria-hidden><Icona className="ico orlo" /><Icona className="ico" /></span>}
+                {testo && <b>{testo}</b>}
               </button>
             </div>
           )

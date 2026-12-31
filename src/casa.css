@@ -60,15 +60,30 @@ h1, h2, h3, p { margin: 0; }
 .segmenti.stanze > i { background: var(--cursore); }
 
 /* icone sul 3D */
-.dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.dc-segno button { position: absolute; left: -20px; top: -20px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--carta); box-shadow: inset 0 0 0 .5px var(--linea), 0 4px 14px rgba(0, 0, 0, .25); transition: transform .35s var(--scatto), background-color .25s; animation: compare .45s var(--scatto); }
-.dc-segno button::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+.dc-segno { position: absolute; left: 0; top: 0; width: 0; height: 0; --orlo: rgba(255, 255, 255, .92); --segno: #1c1c1e; }
+/* niente sfondo: solo segno e scritta, con un orlo che li stacca da pavimento e muri */
+.dc-segno button { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: 4px; height: 40px; min-width: 40px; translate: -50% -50%; background: none; color: var(--segno); white-space: nowrap; transition: transform .35s var(--scatto), color .25s; animation: compare .45s var(--scatto); }
+.dc-segno button::after { content: ''; position: absolute; inset: -4px; }
 .dc-segno button:active { transform: scale(.86); }
-.dc-segno .ico { width: 20px; height: 20px; }
-.dc-segno button.su { background: var(--tinta); color: var(--su-tinta, #fff); }
+.dc-segno .dc-ico { display: grid; } .dc-segno .dc-ico > * { grid-area: 1 / 1; overflow: visible; }
+.dc-segno .ico { width: 21px; height: 21px; stroke-width: 2.3; }
+.dc-segno .ico.orlo { color: var(--orlo); stroke-width: 6.5; }
+.dc-segno b { font-size: 15px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; text-shadow: 1.5px 0 1px var(--orlo), -1.5px 0 1px var(--orlo), 0 1.5px 1px var(--orlo), 0 -1.5px 1px var(--orlo), 1px 1px 1px var(--orlo), -1px -1px 1px var(--orlo), 1px -1px 1px var(--orlo), -1px 1px 1px var(--orlo), 0 0 5px var(--orlo); }
+.dc-segno button.su { color: var(--tinta); }
+.dc-segno button.chiuso { color: #1f9d3d; }
 .dc-segno button.ignoto { opacity: .6; }
-.dc-filo { position: absolute; left: 0; top: -.75px; height: 1.5px; width: var(--lungo, 0); background: var(--testo-2); transform-origin: 0 50%; transform: rotate(var(--verso, 0rad)) translateX(20px); pointer-events: none; }
-.dc-filo::after { content: ''; position: absolute; right: -2.5px; top: -1.75px; width: 5px; height: 5px; border-radius: 50%; background: var(--testo-1); }
+.dc-segno button.t-luce.su .ico:not(.orlo) { color: #f0a000; } .dc-segno button.t-luce.su b { color: var(--segno); }
+.dc-segno button.t-tv.su { color: #ff3b30; }
+.dc-segno button.t-termometro.esterno { color: #0a6fe0; }
+.dc-segno button.t-sirena.su { color: #ff3b30; animation: allarma .7s steps(2, jump-none) infinite; }
+@keyframes allarma { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .dc-segno button.t-sirena.su { animation: none; } }
+@media (prefers-color-scheme: dark) {
+  .dc-segno { --orlo: rgba(20, 20, 22, .82); --segno: #fff; }
+  .dc-segno button.chiuso { color: #32d74b; } .dc-segno button.t-luce.su .ico:not(.orlo) { color: #ffd60a; } .dc-segno button.t-termometro.esterno { color: #64b5ff; }
+  .dc-segno button.su:is(.t-sensore, .t-tv, .t-sirena) { color: #ff6961; }
+}
+.dc-filo { position: absolute; left: 0; top: -.5px; height: 1px; width: var(--lungo, 0); background: var(--segno); opacity: .5; transform-origin: 0 50%; transform: rotate(var(--verso, 0rad)) translateX(var(--da, 14px)); pointer-events: none; }
 .t-modem { --tinta: #ff3b30; } .t-movimento { --tinta: #af52de; } .t-sirena { --tinta: #ff3b30; } .t-luce { --tinta: #ffcc00; --su-tinta: #1c1c1e; } .t-clima { --tinta: #ff8a00; } .t-tapparella { --tinta: #0a84ff; } .t-sensore { --tinta: #ff3b30; } .t-presa { --tinta: #30b94f; } .t-tv { --tinta: #5e5ce6; } .t-elettrodomestico { --tinta: #00a6b8; } .t-bimby { --tinta: #34a853; }
 
 /* ---------- pannello ---------- */
@@ -249,9 +264,8 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .pillola b { font-size: 13px; font-weight: 600; } .pillola small { font-size: 12px; color: var(--testo-2); animation: entra .35s var(--esce); }
 
 .cerchio { position: relative; }
-.su .cerchio .ico, .dc-segno button.su .ico { animation: scocca .5s var(--scatto); }
+.su .cerchio .ico, .dc-segno button.su .dc-ico { animation: scocca .5s var(--scatto); }
 .cerchio.livello::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--tinta) var(--l), var(--riempi-2) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); }
-.dc-segno button.su { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tinta) 28%, transparent), 0 4px 14px rgba(0, 0, 0, .25); }
 .scena span { position: relative; }
 .scena.fatto span { background: #30b94f; color: #fff; }
 .scena.fatto span .ico { stroke-width: 3; animation: scocca .5s var(--scatto); }
@@ -270,11 +284,10 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .app { --peek: 168px; }
 .app.instanza { --peek: clamp(298px, 39dvh, 332px); }
 /* nella vista intera le icone sono piccole: l'area da toccare resta di 44 punti */
-.tela.intera .dc-segno button { left: -14px; top: -14px; width: 28px; height: 28px; }
+.tela.intera .dc-segno button { height: 28px; min-width: 28px; }
 .tela.intera .dc-segno button::after { inset: -8px; }
-.tela.intera .dc-segno .ico { width: 15px; height: 15px; }
-.tela.intera .dc-segno button.su { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tinta) 30%, transparent), 0 3px 10px rgba(0, 0, 0, .3); }
-.tela.intera .dc-filo { transform: rotate(var(--verso, 0rad)) translateX(14px); }
+.tela.intera .dc-segno .ico { width: 17px; height: 17px; }
+.tela.intera .dc-segno b { font-size: 13.5px; }
 @media (orientation: landscape) and (max-height: 520px) { .app, .app.instanza { --peek: 106px; } }
 /* a pannello chiuso, sotto gli scenari non spunta nulla */
 .lista { transition: opacity .25s; }
@@ -327,7 +340,7 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .giorni button[aria-pressed="true"] { background: #0069d9; color: #fff; }
 .qr { display: block; width: min(220px, 70%); margin: 0 auto; border-radius: 16px; }
 /* porte e finestre chiuse: segno verde */
-.tessera.chiuso .cerchio, .pillola.chiuso > span:first-child, .dc-segno button.chiuso { background: #30b94f; color: #fff; }
+.tessera.chiuso .cerchio, .pillola.chiuso > span:first-child { background: #30b94f; color: #fff; }
 /* Sul tocco le molle a punti (linear) si sostituiscono con curve che Safari affida alla scheda grafica. */
 @media (pointer: coarse) {
   :root { --molla: cubic-bezier(.32, .72, 0, 1); --scatto: cubic-bezier(.3, 1.3, .5, 1); }
@@ -377,7 +390,6 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .grafico svg { display: block; width: 100%; height: 76px; }
 .grafico polyline { fill: none; stroke: var(--blu); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .grafico polyline.previsto { stroke: var(--testo-2); stroke-dasharray: 4 4; }
-.dc-segno button b { font-size: 12px; font-variant-numeric: tabular-nums; }
 .pillola.t-meteo.allerta.l1 > span:first-child { background: #ffd60a; color: #3a2e00; }
 .pillola.t-meteo.allerta.l2 > span:first-child { background: #e8590c; color: #fff; }
 .pillola.t-meteo.allerta.l3 > span:first-child { background: #d70015; color: #fff; }
@@ -390,12 +402,6 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .dati { margin: 0; display: grid; gap: 1px; }
 .dati div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; }
 .dati dt { opacity: .65; } .dati dd { margin: 0; font-weight: 600; }
-.dc-segno button.t-sirena.su { --tinta: #ff3b30; color: #fff; animation: allarma .7s steps(2, jump-none) infinite; }
-@keyframes allarma { to { box-shadow: 0 0 0 10px color-mix(in srgb, #ff3b30 45%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .dc-segno button.t-sirena.su { animation: none; } }
-/* TV accesa: segno rosso, come la porta aperta */
-.dc-segno button.t-tv.su { --tinta: #ff3b30; color: #fff; }
-.dc-segno button.t-termometro.esterno { background: #0a84ff; color: #fff; }
 
 /* TV: icona generica del tipo di programma (niente loghi di marca) */
 .tv-stato { display: grid; justify-items: center; gap: 4px; padding: 8px 0 4px; }
@@ -433,8 +439,6 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .trio div { display: grid; justify-items: center; gap: 2px; padding: 14px 6px; border-radius: 18px; background: var(--riempi); }
 .trio b { font-size: 22px; font-variant-numeric: tabular-nums; } .trio small { color: var(--testo-2); font-size: 13px; }
-.dc-segno button b.watt { display: grid; justify-items: center; line-height: 1; } .dc-segno button b.watt small { font-size: 8px; font-weight: 600; opacity: .75; }
-.tela.intera .dc-segno button b.watt { font-size: 10px; } .tela.intera .dc-segno button b.watt small { font-size: 7px; }
 /* alexa */
 .t-alexa { --tinta: #1fa7c9; }
 .frasi { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }

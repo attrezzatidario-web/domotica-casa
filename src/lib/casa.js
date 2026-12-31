@@ -51,6 +51,21 @@ const conta = (n, d) => n.toLocaleString('it-IT', { maximumFractionDigits: d })
 export const watt = (w) => `${conta(w, w < 10 ? 1 : 0)} W`
 export const kwh = (n) => `${conta(n, 2)} kWh`
 
+// La scritta breve accanto al segno sulla casa in 3D; null = basta il segno.
+export function scritta(x, tvAccesa) {
+  const { tipo, stato } = x
+  if (tipo === 'termometro') return stato.temp == null ? null : `${Math.round(stato.temp)}°`
+  if (tipo === 'contatore') return stato.w == null ? null : stato.w < 1000 ? `${Math.round(stato.w)} W` : `${conta(stato.w / 1000, 1)} kW`
+  if (tipo === 'tv') return tvAccesa ? 'Accesa' : null
+  if (!attivo(x)) return null
+  if (tipo === 'sensore') return 'Aperta'
+  if (tipo === 'luce') return stato.lum == null ? null : `${stato.lum}%`
+  if (tipo === 'tapparella') return stato.pos === 100 ? null : `${stato.pos}%`
+  if (tipo === 'clima') return stato.modo === 'Aria' || stato.target == null ? null : gradi(stato.target)
+  if (tipo === 'lavatrice') return stato.macchina === 'paused' || minuti(stato) == null ? null : `${minuti(stato)} min`
+  return null
+}
+
 export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
   if (tipo === 'lavatrice') {
     if (!smartthings) return 'Da collegare'
