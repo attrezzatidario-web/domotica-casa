@@ -1,7 +1,8 @@
 // Alexa -> Claude -> casa. Risponde solo a richieste firmate da Amazon per la nostra skill.
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
-import verifica from 'npm:alexa-verifier@4.0.0'
+import forge from 'npm:node-forge@1.3.1'
 import { aggiorna, comandiTv, correggi, frase, ISTRUZIONI, parla, racconto, STRUMENTO } from './alexa.js'
+import { controlla } from './firma.js'
 import { daModulo } from '../scene/corsa.js'
 import { richiesta } from '../scene/comanda.js'
 
@@ -89,7 +90,7 @@ const annota = async (domanda: string, risposta: string) => {
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response(null, { status: 405 })
   const testo = await req.text()
-  try { await verifica(req.headers.get('signaturecertchainurl') ?? '', req.headers.get('signature-256') ?? '', testo) }
+  try { await controlla({ indirizzo: req.headers.get('signaturecertchainurl') ?? '', firma: req.headers.get('signature-256') ?? '', testo, forge }) }
   catch (e) { console.error('firma', String(e)); return new Response(null, { status: 400 }) }
   const j = JSON.parse(testo), skill = j.context?.System?.application?.applicationId ?? j.session?.application?.applicationId
   const { data: conf } = await db.from('alexa').select('skill').eq('id', 1).single()
