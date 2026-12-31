@@ -26,7 +26,11 @@ export default function App() {
   useEffect(() => {
     const niente = (e) => e.preventDefault() // niente zoom della pagina: si ingrandisce solo la casa
     document.addEventListener('gesturestart', niente, { passive: false })
-    const esito = new URLSearchParams(location.search).get('ewelink')
+    const ritorno = new URLSearchParams(location.search), esito = ritorno.get('ewelink'), st = ritorno.get('smartthings')
+    if (st) {
+      history.replaceState(null, '', location.pathname)
+      c.mostra({ testo: { ok: 'SmartThings collegato', scaduto: 'Accesso SmartThings scaduto. Riprova dalle impostazioni.' }[st] ?? 'SmartThings non collegato. Riprova dalle impostazioni.' })
+    }
     if (esito) {
       history.replaceState(null, '', location.pathname)
       c.mostra({ testo: { ok: 'eWeLink collegato: ora cerca i dispositivi nelle impostazioni', scaduto: 'Accesso eWeLink scaduto. Riprova dalle impostazioni.' }[esito] ?? 'eWeLink non collegato. Riprova dalle impostazioni.' })

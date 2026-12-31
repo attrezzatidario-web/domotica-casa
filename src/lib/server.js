@@ -25,4 +25,5 @@ export async function bimby() {
   return { dispositivi: [{ id: 'tm7', canali: [{ canale: '0', bimby: letto }] }] }
 }
 export const motore = (r) => chiama('scene', r)
+export const smartthings = (r) => chiama('smartthings', r)
 export const tv = (r) => chiama('tv', r)

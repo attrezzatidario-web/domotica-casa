@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { accogli, postiLiberi, stanzaDalNome } from '../lib/casa.js'
-import { ewelink, hon, tuya } from '../lib/server.js'
+import { ewelink, hon, smartthings, tuya } from '../lib/server.js'
 
 const MARCHE = {
   tuya: { titolo: 'SmartLife', sotto: 'luci e prese', app: 'SmartLife', chiama: tuya },
   ewelink: { titolo: 'Sonoff', sotto: 'tramite eWeLink', app: 'eWeLink', chiama: ewelink, account: true },
   hon: { titolo: 'Condizionatore', sotto: 'tramite hOn', app: 'hOn', chiama: hon },
+  smartthings: { titolo: 'SmartThings', sotto: 'TV e lavasciuga', app: 'SmartThings', chiama: smartthings, account: true, solo: true },
 }
 
 // Cerca i dispositivi veri di una marca e li aggiunge alla casa, un canale alla volta.
 export default function Collega({ marca, casa, aggiungi }) {
-  const { titolo, sotto, app, chiama, account } = MARCHE[marca]
+  const { titolo, sotto, app, chiama, account, solo } = MARCHE[marca]
   const [trovati, setTrovati] = useState(null)
   const [errore, setErrore] = useState('')
   const [attesa, setAttesa] = useState('')
@@ -34,7 +35,7 @@ export default function Collega({ marca, casa, aggiungi }) {
       <div className="sez"><h2>{titolo}</h2><span className="vuoto">{sotto}</span></div>
       <div className="pulsanti">
         {account && <button className="btn" disabled={!!attesa} onClick={prova('collega', async () => location.assign((await chiama({ azione: 'collega' })).url))}>Collega account</button>}
-        <button className="btn" disabled={!!attesa} onClick={prova('cerca', async () => setTrovati((await chiama({ azione: 'dispositivi', cerca: true })).dispositivi))}>{attesa === 'cerca' ? 'Cerco…' : 'Cerca dispositivi'}</button>
+        {!solo && <button className="btn" disabled={!!attesa} onClick={prova('cerca', async () => setTrovati((await chiama({ azione: 'dispositivi', cerca: true })).dispositivi))}>{attesa === 'cerca' ? 'Cerco…' : 'Cerca dispositivi'}</button>}
       </div>
       <p className="errore" role="alert">{errore}</p>
       {voci && (voci.length ? (

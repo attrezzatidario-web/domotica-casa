@@ -29,7 +29,7 @@ export default function Gestisci({ casa, modifica, esci }) {
         </section>
       ))}
       <button className="btn" onClick={() => modifica({ stanza: { nome: '' } })}>Nuova stanza</button>
-      {['tuya', 'ewelink', 'hon'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
+      {['tuya', 'ewelink', 'hon', 'smartthings'].map((m) => <Collega key={m} marca={m} casa={casa} aggiungi={(dispositivo) => modifica({ dispositivo })} />)}
       <button className="btn rosso" onClick={esci}>Esci da questo dispositivo</button>
     </div>
   )
