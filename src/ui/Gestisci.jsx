@@ -61,6 +61,7 @@ export function FormDispositivo({ x, casa, salva, elimina }) {
         </Campo>
       )}
       <Campo nome="Nome"><input required maxLength={30} value={v.nome} onChange={su('nome')} /></Campo>
+      {['luce', 'tapparella', 'clima', 'presa'].includes(v.tipo) && <Campo nome="Altri nomi per Alexa, separati da virgola"><input maxLength={120} value={v.detto ?? ''} onChange={su('detto')} placeholder="lampada 1, luce del divano" /></Campo>}
       <Campo nome="Tipo"><select value={v.tipo} onChange={su('tipo')}>{Object.entries(TIPI).map(([k, t]) => <option key={k} value={k}>{t.nome}</option>)}</select></Campo>
       <Campo nome="Stanza"><select value={v.stanza} onChange={su('stanza')}>{casa.stanze.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>
       <Campo nome="App attuale"><select value={v.app} onChange={su('app')}>{APP.map((a) => <option key={a}>{a}</option>)}</select></Campo>

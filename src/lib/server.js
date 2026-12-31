@@ -31,4 +31,5 @@ export async function lavatrice(r) {
   const { lavatrice: l } = await smartthings({ azione: 'lavatrice', subito: !!r?.subito })
   return { dispositivi: l ? [{ id: 'lavatrice', canali: [{ canale: '0', lavatrice: l.stato }], codice: l.id }] : [] }
 }
+export const alexa = (r) => chiama('alexa', r)
 export const tv = (r) => chiama('tv', r)

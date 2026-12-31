@@ -113,7 +113,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
   let guardaroba = null, schermoTv = null
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
-    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina' || tipo === 'termometro' || tipo === 'contatore') continue
+    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina' || tipo === 'termometro' || tipo === 'contatore' || tipo === 'alexa') continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
     if (tipo === 'tv') schermoTv = o.userData.schermo
@@ -285,9 +285,9 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   })
 
   // ---- sirena e centralina sopra la cucina: se il muro si abbassa, restano appoggiate sul taglio
-  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina' || m.tipo === 'termometro' || m.tipo === 'contatore').map((m) => {
+  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina' || m.tipo === 'termometro' || m.tipo === 'contatore' || m.tipo === 'alexa').map((m) => {
     const o = MOBILI[m.tipo](), g = gruppi[m.muro]
-    o.scale.setScalar(m.tipo === 'contatore' ? 1.15 : m.tipo === 'termometro' ? 2 : m.tipo === 'sirena' ? 1.8 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
+    o.scale.setScalar(m.tipo === 'contatore' ? 1.15 : m.tipo === 'alexa' ? 1.1 : m.tipo === 'termometro' ? 2 : m.tipo === 'sirena' ? 1.8 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
     o.rotation.y = m.gira ?? 0
     scena.add(o)
     const posa = () => {
@@ -297,7 +297,9 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
         o.position.set(basso && g.asse === 'z' ? g.pos + g.sp / 2 : m.pos[0], basso ? g.h : m.y, basso && g.asse === 'x' ? g.pos + g.sp / 2 : m.pos[1])
         return
       }
-      const giu = g && g.h < m.y + 0.12, x = m.pos[0], z = m.pos[1]
+      const giu = g && g.h < m.y + 0.12
+      if (m.tipo === 'alexa') o.scale.setScalar(giu ? 1.45 : 1.1) // sulla cappa entra di misura, sul muro abbassato si vede meglio
+      const x = m.pos[0], z = m.pos[1]
       o.position.set(giu && g.asse === 'z' ? g.pos + g.sp / 2 : x, giu ? g.h : m.y, giu && g.asse === 'x' ? g.pos + g.sp / 2 : z)
     }
     posa()

@@ -620,6 +620,30 @@ export const MOBILI = {
     morbida(g, 'laccato:#fbfbfa', 0.055, 0.055, 0.018, 0, -0.027, 0.009, 0.008); morbida(g, 'laccato:#c9d3cf', 0.042, 0.03, 0.004, 0, -0.01, 0.018, 0.002)
     return g
   },
+  // assistente con schermo da 5,5 pollici, 147 x 82 x 91 mm: vetro nero inclinato e dietro il corpo in tessuto antracite; senza marchi
+  alexa() {
+    const g = new THREE.Group(), stoffa = materiale('tessuto:#3a3c40'), nero = tinta('#0b0c0e', 0.12), piega = 0.38
+    const lato = new THREE.Shape()
+    lato.moveTo(0.036, 0); lato.lineTo(0.008, 0.076); lato.quadraticCurveTo(-0.012, 0.078, -0.028, 0.058); lato.quadraticCurveTo(-0.045, 0.034, -0.044, 0.012); lato.quadraticCurveTo(-0.043, 0, -0.032, 0); lato.closePath()
+    const corpo = new THREE.ExtrudeGeometry(lato, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.004, bevelOffset: -0.004, bevelSegments: 5, curveSegments: 14 })
+    g.add(new THREE.Mesh(toCreasedNormals(corpo.translate(0, 0, -0.06).rotateY(-Math.PI / 2), 0.7), stoffa))
+    morbida(g, tinta('#17181a', 0.7), 0.11, 0.003, 0.06, 0, 0, 0, 0.001) // base di gomma
+    const fronte = new THREE.Group()
+    fronte.position.set(0, 0.041, 0.0265); fronte.rotation.x = -piega; g.add(fronte)
+    morbida(fronte, nero, 0.147, 0.085, 0.009, 0, -0.0425, 0, 0.0042)
+    const schermo = propria('schermo-alexa', () => {
+      const map = trama(512, 256, (t) => { // sfondo inventato: colline al tramonto e una riga di testo finta
+        const s = t.createLinearGradient(0, 0, 0, 256); s.addColorStop(0, '#26346a'); s.addColorStop(0.55, '#a8688c'); s.addColorStop(1, '#f0a878'); t.fillStyle = s; t.fillRect(0, 0, 512, 256)
+        for (const [y, a, c] of [[178, 26, '#6d4a78'], [206, 18, '#46365f'], [232, 12, '#2a2444']]) { t.fillStyle = c; t.beginPath(); t.moveTo(0, 256); for (let x = 0; x <= 512; x += 16) t.lineTo(x, y + a * Math.sin(x / 74 + y)); t.lineTo(512, 256); t.fill() }
+        t.fillStyle = 'rgba(255,255,255,.92)'; t.beginPath(); t.roundRect(36, 40, 150, 26, 13); t.fill(); t.fillStyle = 'rgba(255,255,255,.55)'; t.beginPath(); t.roundRect(36, 80, 96, 13, 6.5); t.fill()
+      })
+      return { color: '#000', map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.85, roughness: 0.2 }
+    })
+    const vetro = new THREE.Mesh(new THREE.PlaneGeometry(0.125, 0.0625), schermo); vetro.position.set(-0.004, 0, 0.0047); fronte.add(vetro)
+    const occhio = new THREE.Mesh(new THREE.CircleGeometry(0.0022, 20), tinta('#30343c', 0.05)); occhio.position.set(0.0655, 0.026, 0.0048); fronte.add(occhio)
+    for (const x of [-0.03, -0.012, 0.012]) morbida(g, nero, 0.011, 0.0015, 0.005, x, 0.077, -0.004, 0.0006) // tasti sopra
+    return g
+  },
   contatore() { // presa a muro con dentro il misuratore: placca, spina con il cavo che scende e spia dei consumi
     const g = new THREE.Group(), nero = tinta('#1b1c1e', 0.45), bianco = 'laccato:#fbfbfa'
     morbida(g, bianco, 0.12, 0.084, 0.01, 0, -0.042, 0.005, 0.004)

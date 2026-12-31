@@ -435,3 +435,10 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .trio b { font-size: 22px; font-variant-numeric: tabular-nums; } .trio small { color: var(--testo-2); font-size: 13px; }
 .dc-segno button b.watt { display: grid; justify-items: center; line-height: 1; } .dc-segno button b.watt small { font-size: 8px; font-weight: 600; opacity: .75; }
 .tela.intera .dc-segno button b.watt { font-size: 10px; } .tela.intera .dc-segno button b.watt small { font-size: 7px; }
+/* alexa */
+.t-alexa { --tinta: #1fa7c9; }
+.frasi { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.frasi li { padding: 11px 14px; border-radius: 14px; background: var(--riempi); font-size: 15px; }
+.dialogo { display: grid; gap: 18px; } .dialogo > div { display: grid; gap: 6px; } .dialogo p { margin: 0; padding: 9px 14px; border-radius: 18px; max-width: 86%; font-size: 16px; overflow-wrap: anywhere; }
+.dialogo small { justify-self: center; color: var(--testo-2); font-size: 12px; }
+.dialogo .chiesto { justify-self: end; background: #0a6fd8; color: #fff; border-bottom-right-radius: 6px; } .dialogo .detto { justify-self: start; background: var(--riempi); border-bottom-left-radius: 6px; }

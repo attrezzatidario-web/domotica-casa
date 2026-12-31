@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aggiorna, comandiTv, correggi, frase, parla, racconto } from './alexa.js'
+import { aggiorna, comandiTv, correggi, esito, frase, millanta, parla, racconto, soloNome } from './alexa.js'
 import modello from '../../../alexa/modello.it-IT.json'
 
 const luce = { id: 'l', nome: 'Lampadario', tipo: 'luce', stanza: 's', stato: { on: false, lum: 10 }, tuya: { id: 'T', canale: 'a' } }
@@ -23,6 +23,19 @@ test('il racconto usa gli stati letti e non mostra i codici dei produttori', () 
   const t = racconto({ dispositivi: d, stanze: [{ id: 's', nome: 'Soggiorno' }], allarme: 'spento', tv: null, meteo: null, adesso: 0 })
   expect(t).toContain('Lampadario (luce, Soggiorno) [id l]: accesa al 40%')
   expect(t).not.toMatch(/setclose|"T"/)
+})
+test('non dice di aver fatto cio\' che non ha fatto, e nomina le parti saltate', () => {
+  expect(millanta({ risposta: "Ho spento la luce dell'entrata." })).toBe(true)
+  expect(millanta({ risposta: "Ho spento la luce.", apparecchi: [{ id: 'l', on: false }] })).toBe(false)
+  expect(millanta({ risposta: 'La luce è accesa.' })).toBe(false)
+  expect(esito({ risposta: 'Volume a 45.', tv: { volume: 45 }, non_fatto: 'accendere le due lampade.' })).toBe('Volume a 45. Però non ho potuto accendere le due lampade.')
+  expect(esito({ risposta: 'Fatto.', tv: { volume: 45 } }, ['la TV'])).toBe('Non sono riuscito con la TV.')
+  expect([soloNome('apri casa nostra'), soloNome('casa nostra'), soloNome('apri la tapparella')]).toEqual([true, true, false])
+})
+test('racconta i soprannomi e la lavasciuga', () => {
+  const t = racconto({ dispositivi: [{ ...luce, detto: 'lampada 1' }, { id: 'w', nome: 'Lavasciuga', tipo: 'lavatrice', stanza: 's', stato: { macchina: 'running', fase: 'rinse', finisce: 600000, detersivo: 'less' } }], stanze: [], allarme: 'spento', tv: null, meteo: null, adesso: 0 })
+  expect(t).toContain('detto anche: lampada 1')
+  expect(t).toContain('sta lavorando, fase risciacquo, mancano 10 minuti, detersivo: sta finendo')
 })
 test('la risposta aperta resta in ascolto, quella chiusa no', () => {
   expect(parla('Ciao **a** te', { aperta: true }).response).toMatchObject({ shouldEndSession: false, outputSpeech: { text: 'Ciao a te' }, directives: [{ type: 'Dialog.ElicitSlot' }] })

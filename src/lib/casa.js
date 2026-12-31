@@ -18,6 +18,7 @@ export const TIPI = {
   modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
   bimby: { nome: 'Bimby', stato: { fase: null } }, // si legge soltanto
   termometro: { nome: 'Temperatura e umidità', stato: { temp: null, um: null } },
+  alexa: { nome: 'Alexa', stato: {} }, // parla con Claude: qui si vedono le ultime richieste
   contatore: { nome: 'Misuratore di consumo', stato: { w: null } }, // si legge soltanto: non puo' spegnere nulla
 }
 
@@ -37,7 +38,7 @@ export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina', 'contatore'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina', 'contatore', 'alexa'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (!['tv', 'elettrodomestico', 'lavatrice'].includes(x.tipo) || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -72,6 +73,7 @@ export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
   if (tipo === 'sirena') return stato.fuori ? 'Non in linea' : !ewelink ? 'Da collegare' : stato.suona ? 'Sta suonando' : stato.corrente === false ? 'Senza corrente' : 'Pronta'
   if (tipo === 'centralina') return stato.fuori ? 'Non in linea' : stato.collegati == null ? 'In attesa dei dati' : stato.muti ? `${stato.muti} su ${stato.collegati} non rispondono` : 'In linea'
   if (tipo === 'modem') return stato.linea === false ? 'Internet non risulta' : stato.linea ? 'Internet funziona' : 'Wi-Fi di casa'
+  if (tipo === 'alexa') return 'Di’ "casa nostra"'
   if (tipo === 'tv') return 'Telecomando'
   if (tipo === 'tapparella') return stato.pos === 0 ? 'Chiusa' : stato.pos === 100 ? 'Aperta' : `Aperta al ${stato.pos}%`
   if (tipo === 'elettrodomestico') return stato.fase

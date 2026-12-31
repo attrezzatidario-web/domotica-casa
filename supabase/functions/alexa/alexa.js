@@ -1,4 +1,5 @@
 // Alexa di casa: funzioni pure, senza rete.
+import { lavora, minuti, nomeFase, nomeLivello } from '../smartthings/lavatrice.js'
 
 // Alexa consegna la frase senza la prima parola: la si rimette leggendo il nome dell'intento (Dico_accendi).
 export function frase(intento) {
@@ -39,8 +40,17 @@ export function aggiorna(dispositivi, letti, daModulo) {
     for (const n of ['on', 'lum', 'aperto']) if (k[n] !== undefined) stato[n] = k[n]
     if (k.pos !== undefined) stato.pos = daModulo(k.pos, x.corsa)
     if (k.aria) Object.assign(stato, k.aria)
+    if (k.contatore) Object.assign(stato, k.contatore)
     return { ...x, stato, ...(v.online === false && { muto: true }) }
   })
+}
+
+const bucato = (s, ora) => {
+  if (s.fuori || s.macchina == null) return 'non in linea: di solito è spenta'
+  const livelli = `detersivo: ${nomeLivello(s.detersivo).toLowerCase()}, ${(s.secondaTipo ?? 'ammorbidente').toLowerCase()}: ${nomeLivello(s.seconda).toLowerCase()}`
+  if (!lavora(s, ora)) return `ferma, ${livelli}`
+  const m = minuti(s, ora)
+  return `${s.macchina === 'paused' ? 'in pausa' : 'sta lavorando'}${nomeFase(s.fase) ? `, fase ${nomeFase(s.fase).toLowerCase()}` : ''}${m != null ? `, mancano ${m} minuti` : ''}, ${livelli}`
 }
 
 // la casa raccontata in poche righe a Claude (niente indirizzi, chiavi o codici dei produttori)
@@ -54,8 +64,10 @@ export function racconto({ dispositivi, stanze, allarme, tv, meteo, adesso }) {
       : x.tipo === 'clima' ? (s.on ? `acceso, ${s.modo} ${s.target} gradi` : 'spento')
       : x.tipo === 'sensore' ? (s.aperto == null ? 'non risponde' : s.aperto ? 'aperta' : 'chiusa')
       : x.tipo === 'termometro' ? (s.temp == null ? 'non risponde' : `${s.temp} gradi, umidità ${s.um}%`)
+      : x.tipo === 'lavatrice' ? bucato(s, adesso)
+      : x.tipo === 'contatore' ? (s.w == null ? 'non risponde' : `${Math.round(s.w)} watt adesso, ${s.oggi} kWh oggi, ${s.mese} questo mese`)
       : null
-    return come ? [`- ${x.nome} (${x.tipo}, ${st(x.stanza)})${com}: ${come}`] : []
+    return come ? [`- ${x.nome} (${x.tipo}, ${st(x.stanza)}${x.detto ? `; detto anche: ${x.detto}` : ''})${com}: ${come}`] : []
   })
   return [
     `Adesso sono le ${new Date(adesso).toLocaleString('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`,
@@ -66,28 +78,45 @@ export function racconto({ dispositivi, stanze, allarme, tv, meteo, adesso }) {
   ].join('\n')
 }
 
-export const ISTRUZIONI = `Sei Claude, l'assistente vocale di una casa, e parli attraverso un Echo. Rispondi in italiano parlato, senza elenchi, simboli o link: di norma una o due frasi, al massimo cinque se la domanda lo richiede.
-Il testo arriva dal riconoscimento vocale e può contenere errori: interpreta con buon senso, ma se non è chiaro cosa accendere o spegnere chiedi.
-Per agire sulla casa usa lo strumento "casa" con gli id indicati; in "conferma" scrivi la frase breve da dire se tutto riesce. Non dire mai di aver fatto qualcosa senza usare lo strumento.
+export const ISTRUZIONI = `Sei Claude, l'assistente vocale di una casa, e parli attraverso un Echo. Rispondi sempre e solo in italiano parlato, senza elenchi, simboli o link: di norma una o due frasi, al massimo cinque se la domanda lo richiede.
+Il testo arriva dal riconoscimento vocale e può contenere errori: interpreta con buon senso. "Apri" o "attiva" una luce vuol dire accenderla, "chiudi" spegnerla. Salotto e soggiorno sono la stessa stanza.
+Ogni apparecchio può avere altri nomi, indicati con "detto anche": valgono come il suo nome.
+Una richiesta può avere più parti: per ognuna metti il comando, oppure scrivila in "non_fatto". Non saltarne mai una in silenzio. Se non è chiaro quale apparecchio intende, chiedilo in "risposta".
+In "risposta" va solo ciò che si pronuncia. Puoi dire di aver acceso, spento o cambiato qualcosa solo se in questa stessa chiamata c'è il comando. Se un apparecchio è già come richiesto manda comunque il comando.
 Per lo stato della casa usa solo i dati qui sotto; se un dato manca dillo.
-L'allarme a voce si può solo inserire. Per disinserirlo, per la sirena o il tasto panico rispondi che si fa dall'app.
+La lavasciuga si può solo guardare. L'allarme a voce si può solo inserire: per disinserirlo, per la sirena o il tasto panico rispondi che si fa dall'app.
 Non hai internet: per notizie, risultati o prezzi di oggi dillo in una frase.`
 
 export const STRUMENTO = {
   name: 'casa',
-  description: 'Comanda gli apparecchi di casa. Metti insieme tutti i comandi della richiesta in una sola chiamata.',
+  description: 'Risponde alla persona e, se serve, comanda gli apparecchi. Si usa sempre, anche per una semplice domanda. Tutti i comandi della richiesta stanno in una sola chiamata.',
   input_schema: {
-    type: 'object', required: ['conferma'],
+    type: 'object', required: ['parti', 'risposta'],
     properties: {
-      conferma: { type: 'string', description: 'Frase breve da pronunciare se tutto riesce' },
+      parti: { type: 'array', items: { type: 'string' }, description: 'Non si pronuncia. Le parti della richiesta, una per voce, con gli id degli apparecchi scelti' },
       apparecchi: { type: 'array', items: { type: 'object', required: ['id'], properties: {
-        id: { type: 'string' }, on: { type: 'boolean', description: 'luci, prese, clima' }, lum: { type: 'integer', description: 'luminosità 1-100, solo se la luce la mostra' },
+        id: { type: 'string' }, on: { type: 'boolean', description: 'luci e clima' }, lum: { type: 'integer', description: 'luminosità 1-100, solo se la luce la mostra' },
         pos: { type: 'integer', description: 'tapparella: 0 chiusa, 50 metà, 100 aperta' }, target: { type: 'integer', description: 'clima, gradi 16-30' }, modo: { type: 'string', enum: ['Caldo', 'Freddo', 'Auto', 'Secco', 'Aria'] } } } },
       tv: { type: 'object', properties: { accesa: { type: 'boolean' }, muto: { type: 'boolean' }, volume: { type: 'integer', description: 'volume preciso 0-60' }, app: { type: 'string', enum: ['Netflix', 'YouTube', 'Prime Video', 'Disney+'] }, tasto: { type: 'string', enum: ['HOME', 'BACK', 'PLAY_BACK', 'CHUP', 'CHDOWN', 'VOLUP', 'VOLDOWN'] } } },
       inserisci_allarme: { type: 'boolean' },
+      non_fatto: { type: 'string', description: 'Le parti che non hai potuto fare o capire, dette come "accendere la lampada in cucina". Vuoto se hai fatto tutto' },
+      risposta: { type: 'string', description: 'La frase da pronunciare, in italiano, valida se i comandi riescono' },
     },
   },
 }
+
+export const comanda = (q) => (Array.isArray(q?.apparecchi) && q.apparecchi.length > 0) || comandiTv(q?.tv).length > 0 || q?.inserisci_allarme === true
+// dice di aver fatto qualcosa senza aver mandato nessun comando?
+export const millanta = (q) => !comanda(q) && /\b(?:ho|abbiamo) (?:\w+ )?(?:acces|spent|apert|chius|impostat|mess|abbassat|alzat|inserit|attivat|disattivat)[oaie]\b|^fatto\b/i.test(q?.risposta ?? '')
+
+// cio' che si pronuncia: prima gli errori veri, poi le parti saltate
+export function esito(q, falliti = []) {
+  const manca = (q?.non_fatto ?? '').trim().replace(/[.\s]+$/, '')
+  if (falliti.length) return `Non sono riuscito con ${falliti.join(' e ')}.${manca ? ` E non ho potuto ${manca}.` : ''}`
+  const detto = (q?.risposta ?? '').trim() || (comanda(q) ? 'Fatto.' : 'Non ho capito, puoi ripetere?')
+  return manca && comanda(q) && !/\bnon\b/i.test(detto) ? `${detto} Però non ho potuto ${manca}.` : detto
+}
+export const soloNome = (t) => /^(?:apri|chiama|avvia|lancia)?\s*casa nostra$/i.test(t.trim())
 
 const APP = { Netflix: 'FUNCTIONS_NETFLIX', YouTube: 'FUNCTIONS_YOUTUBE', 'Prime Video': 'FUNCTIONS_AMAZON', 'Disney+': 'DISNEY' }
 export function comandiTv(t) {
