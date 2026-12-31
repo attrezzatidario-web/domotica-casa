@@ -8,7 +8,7 @@ export function leggiLavatrice(s, online) {
   const fine = Date.parse(leggi(s, 'washerOperatingState', 'completionTime'))
   const macchina = leggi(s, st, 'operatingState') ?? { run: 'running', pause: 'paused', stop: 'ready' }[leggi(s, 'washerOperatingState', 'machineState')] ?? null
   const energia = leggi(s, 'powerConsumptionReport', 'powerConsumption')?.energy, acqua = leggi(s, 'samsungce.waterConsumptionReport', 'waterConsumption')?.cumulativeAmount
-  return {
+  return { // attenzione: "litri" arriva in millilitri, si divide a schermo
     fuori: !online, macchina, fase: leggi(s, st, 'washerJobState'), progresso: leggi(s, st, 'progress'),
     finisce: macchina === 'ready' || Number.isNaN(fine) ? null : Math.round(fine / 60000) * 60000, // al minuto
     remoto: String(leggi(s, 'remoteControlStatus', 'remoteControlEnabled')) === 'true',

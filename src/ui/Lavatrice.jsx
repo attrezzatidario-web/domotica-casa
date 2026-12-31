@@ -81,7 +81,7 @@ export default function Lavatrice({ x, consumo }) {
         {riga('Energia oggi', consumo?.oggi != null ? kwh(consumo.oggi) : null)}
         {riga('Energia questo mese', consumo?.mese != null ? kwh(consumo.mese) : null)}
         {!consumo && riga('Energia usata finora', s.wh != null ? `${(s.wh / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} kWh` : null)}
-        {riga('Acqua usata finora', s.litri != null ? `${s.litri} litri` : null)}
+        {riga('Acqua usata finora', s.litri != null ? `${(s.litri / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} litri` : null)}
       </div>
       <Fuori x={x} className="btn">Apri {x.app}</Fuori>
     </div>
