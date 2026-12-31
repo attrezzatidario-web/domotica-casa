@@ -12,7 +12,7 @@ const APP: [RegExp, string][] = [[/netflix/i, 'Netflix'], [/youtube/i, 'YouTube'
 const nomeApp = (n: string | null) => APP.find(([r]) => r.test(n ?? ''))?.[1] ?? null
 
 // tasti del telecomando ammessi
-const TASTI = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'OK', 'BACK', 'HOME', 'MUTE', 'VOLUP', 'VOLDOWN', 'CHUP', 'CHDOWN', 'PLAY_BACK', 'FUNCTIONS_NETFLIX', 'FUNCTIONS_YOUTUBE', 'FUNCTIONS_AMAZON', 'DISNEY']
+const TASTI = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'OK', 'BACK', 'HOME', 'MUTE', 'CHUP', 'CHDOWN', 'PLAY_BACK', 'FUNCTIONS_NETFLIX', 'FUNCTIONS_YOUTUBE', 'FUNCTIONS_AMAZON', 'DISNEY']
 
 // dal lungo elenco di SmartThings alle poche cose che servono nell'app
 export function sunto(d: Stato, s: Stato, online: boolean) {
@@ -32,6 +32,8 @@ export function sunto(d: Stato, s: Stato, online: boolean) {
 export function comando(c: Stato): Stato | null {
   const uno = (capability: string, command: string, ...a: unknown[]) => ({ component: 'main', capability, command, arguments: a })
   if (['run', 'pause', 'stop'].includes(c?.lavatrice)) return uno('washerOperatingState', 'setMachineState', c.lavatrice)
+  // la TV ignora i tasti volume del telecomando: ascolta solo il comando dedicato
+  if (c?.tasto === 'VOLUP' || c?.tasto === 'VOLDOWN') return uno('audioVolume', c.tasto === 'VOLUP' ? 'volumeUp' : 'volumeDown')
   if (TASTI.includes(c?.tasto)) return uno('samsungvd.remoteControl', 'send', c.tasto, 'PRESS_AND_RELEASED')
   if (typeof c?.sorgente === 'string' && /^\w{1,20}$/.test(c.sorgente)) return uno('samsungvd.mediaInputSource', 'setInputSource', c.sorgente)
   if (typeof c?.accesa === 'boolean') return uno('switch', c.accesa ? 'on' : 'off')

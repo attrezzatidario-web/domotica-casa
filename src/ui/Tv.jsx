@@ -43,6 +43,14 @@ export default function Tv({ x }) {
     })
     if (poi) coda.current.then(() => setTimeout(() => vivo.current && leggi(true), poi))
   }
+  // il numero si muove subito; quello vero si rilegge quando si smette di toccare
+  const attesa = useRef(0)
+  const volume = (k, passo) => {
+    setSt((v) => (v?.volume == null ? v : { ...v, volume: Math.min(100, Math.max(0, v.volume + passo)), muto: false }))
+    manda({ tasto: k })
+    clearTimeout(attesa.current)
+    attesa.current = setTimeout(() => vivo.current && leggi(true), 3000)
+  }
   const accesa = s?.inLinea ? s.accesa : !!(st?.online && st.accesa)
   const app = accesa ? (s?.inLinea && s.app) || st?.app : null
   const Icona = app ? iconaApp(app) : IconaTv
@@ -57,7 +65,7 @@ export default function Tv({ x }) {
         <div className="tv-stato" aria-live="polite">
           <span className={`tv-cerchio ${accesa ? 'su' : ''}`}><Icona className="ico" aria-hidden /></span>
           <p className="grande">{accesa ? 'Accesa' : 'Spenta'}</p>
-          {app && <p className="vuoto">{app}</p>}
+          {accesa && <p className="vuoto">{[app, st?.muto ? 'muto' : st?.volume != null && `volume ${st.volume}`].filter(Boolean).join(' · ')}</p>}
         </div>
       )}
       {errore && <p className="errore centro" role="alert">{errore}</p>}
@@ -75,9 +83,9 @@ export default function Tv({ x }) {
         {tasto('DOWN', 'Giù', <ChevronDown className="ico" />, 'giu')}
       </div>
       <div className="tv-riga">
-        {tasto('VOLDOWN', 'Volume giù', '−', 'tondo segno', 0)}
+        <button className="tondo segno" aria-label="Volume giù" disabled={!pronta} onClick={() => volume('VOLDOWN', -1)}>−</button>
         {tasto('MUTE', 'Muto', st?.muto ? <VolumeX className="ico" /> : <Volume2 className="ico" />, 'tondo', 1500)}
-        {tasto('VOLUP', 'Volume su', '+', 'tondo segno', 0)}
+        <button className="tondo segno" aria-label="Volume su" disabled={!pronta} onClick={() => volume('VOLUP', 1)}>+</button>
         {tasto('CHDOWN', 'Canale giù', 'CH −')}
         {tasto('CHUP', 'Canale su', 'CH +')}
       </div>

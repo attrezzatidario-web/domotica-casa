@@ -12,6 +12,7 @@ test('passano solo i comandi previsti', () => {
   expect(comando({ lavatrice: 'run' })).toMatchObject({ capability: 'washerOperatingState', command: 'setMachineState', arguments: ['run'] })
   expect(comando({ volume: 12 })).toMatchObject({ command: 'setVolume', arguments: [12] })
   expect(comando({ tasto: 'HOME' })).toMatchObject({ capability: 'samsungvd.remoteControl', arguments: ['HOME', 'PRESS_AND_RELEASED'] })
+  expect(comando({ tasto: 'VOLUP' })).toMatchObject({ capability: 'audioVolume', command: 'volumeUp', arguments: [] })
   expect(comando({ sorgente: 'HDMI2' })).toMatchObject({ command: 'setInputSource', arguments: ['HDMI2'] })
   for (const c of [null, {}, { lavatrice: 'x' }, { volume: 101 }, { tasto: 'POWER_X' }, { sorgente: 'a b' }, { capability: 'lock' }]) expect(comando(c)).toBeNull()
 })
