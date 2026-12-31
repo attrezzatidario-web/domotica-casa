@@ -1,4 +1,6 @@
 // Dialogo con SmartThings (API ufficiale). Nessuna chiave qui: arrivano dai segreti di Supabase.
+import { comandoLavatrice, leggiLavatrice } from './lavatrice.js'
+
 type Conf = { id: string; segreto: string; ritorno: string; rete?: typeof fetch }
 export type Chiavi = { at: string; at_scade: string; rt: string }
 const API = 'https://api.smartthings.com'
@@ -18,10 +20,7 @@ const TASTI = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'OK', 'BACK', 'HOME', 'MUTE', 'CHU
 export function sunto(d: Stato, s: Stato, online: boolean) {
   const base = { id: d.deviceId, nome: d.label ?? d.name ?? 'Dispositivo', online }
   const capacita = (d.components?.[0]?.capabilities ?? []).map((c: Stato) => c.id)
-  if (capacita.includes('washerOperatingState')) {
-    const fine = leggi(s, 'washerOperatingState', 'completionTime')
-    return { ...base, tipo: 'lavatrice', macchina: leggi(s, 'washerOperatingState', 'machineState'), fase: leggi(s, 'washerOperatingState', 'washerJobState'), finisce: Number.isNaN(Date.parse(fine)) ? null : fine, remoto: String(leggi(s, 'remoteControlStatus', 'remoteControlEnabled')) === 'true' }
-  }
+  if (capacita.includes('washerOperatingState')) return { ...base, tipo: 'lavatrice' }
   if (capacita.includes('tvChannel') || capacita.includes('samsungvd.mediaInputSource')) {
     return { ...base, tipo: 'tv', accesa: leggi(s, 'switch', 'switch') === 'on', volume: leggi(s, 'audioVolume', 'volume'), muto: leggi(s, 'audioMute', 'mute') === 'muted', app: nomeApp(leggi(s, 'tvChannel', 'tvChannelName')), sorgenti: leggi(s, 'samsungvd.mediaInputSource', 'supportedInputSourcesMap') ?? [] }
   }
@@ -31,7 +30,7 @@ export function sunto(d: Stato, s: Stato, online: boolean) {
 // solo i comandi previsti: dall'app non si puo' mandare altro
 export function comando(c: Stato): Stato | null {
   const uno = (capability: string, command: string, ...a: unknown[]) => ({ component: 'main', capability, command, arguments: a })
-  if (['run', 'pause', 'stop'].includes(c?.lavatrice)) return uno('washerOperatingState', 'setMachineState', c.lavatrice)
+  if (c?.lavatrice) return comandoLavatrice(c.lavatrice)
   // la TV ignora i tasti volume del telecomando: ascolta solo il comando dedicato
   if (c?.tasto === 'VOLUP' || c?.tasto === 'VOLDOWN') return uno('audioVolume', c.tasto === 'VOLUP' ? 'volumeUp' : 'volumeDown')
   if (TASTI.includes(c?.tasto)) return uno('samsungvd.remoteControl', 'send', c.tasto, 'PRESS_AND_RELEASED')
@@ -76,6 +75,15 @@ export function smartthings({ id, segreto, ritorno, rete = fetch }: Conf) {
         const s = stato.status === 'fulfilled' ? stato.value.components?.main ?? {} : {}
         return { ...sunto(d, s, salute.status === 'fulfilled' && salute.value.state === 'ONLINE'), capacita: Object.keys(s) }
       }))
+    },
+    // quale dispositivo e' la lavatrice: si cerca una volta, poi si ricorda
+    async cercaLavatrice(at: string) {
+      const { items = [] } = await chiedi(at, '/devices')
+      return items.find((d: Stato) => sunto(d, {}, false).tipo === 'lavatrice')?.deviceId ?? null
+    },
+    async lavatrice(at: string, d: string) {
+      const [s, salute] = await Promise.all([chiedi(at, `/devices/${encodeURIComponent(d)}/status`), chiedi(at, `/devices/${encodeURIComponent(d)}/health`).catch(() => null)])
+      return leggiLavatrice(s.components?.main ?? {}, salute?.state === 'ONLINE')
     },
     comanda: (at: string, dispositivo: string, c: Stato) => chiedi(at, `/devices/${encodeURIComponent(dispositivo)}/commands`, { commands: [c] }),
   }

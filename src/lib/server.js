@@ -26,4 +26,9 @@ export async function bimby() {
 }
 export const motore = (r) => chiama('scene', r)
 export const smartthings = (r) => chiama('smartthings', r)
+// la lavasciuga prende la stessa forma degli altri collegamenti
+export async function lavatrice(r) {
+  const { lavatrice: l } = await smartthings({ azione: 'lavatrice', subito: !!r?.subito })
+  return { dispositivi: l ? [{ id: 'lavatrice', canali: [{ canale: '0', lavatrice: l.stato }], codice: l.id }] : [] }
+}
 export const tv = (r) => chiama('tv', r)

@@ -1,4 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
+import webpush from 'npm:web-push@3.6.7'
+import { avvisi, daLeggere } from './lavatrice.js'
 import { comando, smartthings } from './smartthings.ts'
 
 const APP = 'https://attrezzatidario-web.github.io'
@@ -30,6 +32,28 @@ async function chiave(): Promise<string> {
   throw new Error('SmartThings non risponde')
 }
 
+async function avvisa(titolo: string, testo: string) {
+  const { data: k } = await db.from('segreti').select('dati').eq('id', 1).single(), { data } = await db.from('telefoni').select('endpoint, dati')
+  if (!k?.dati?.publicKey) return
+  webpush.setVapidDetails(APP + '/domotica-casa/', k.dati.publicKey, k.dati.privateKey)
+  await Promise.allSettled((data ?? []).map((t) => webpush.sendNotification(t.dati, JSON.stringify({ titolo, testo }), { TTL: 3600, urgency: 'high' })))
+}
+
+// legge la lavatrice, la salva e avvisa se e' cambiato qualcosa. Chi arriva secondo non legge e non avvisa.
+async function lavatrice(serve: (s: any, letta: number) => boolean) {
+  const { data: p } = await db.from('smartthings').select('at,lavatrice,lavatrice_letta').eq('id', 1).single()
+  if (!p?.at || !serve(p.lavatrice?.stato, p.lavatrice_letta ? Date.parse(p.lavatrice_letta) : 0)) return p?.lavatrice ?? null
+  const mia = db.from('smartthings').update({ lavatrice_letta: adesso() }).eq('id', 1)
+  const { data: preso } = await (p.lavatrice_letta ? mia.eq('lavatrice_letta', p.lavatrice_letta) : mia.is('lavatrice_letta', null)).select('id')
+  if (!preso?.length) return p.lavatrice
+  const at = await chiave(), id = p.lavatrice?.id ?? await st.cercaLavatrice(at)
+  if (!id) return null
+  const nuova = { id, stato: await st.lavatrice(at, id) }
+  await db.from('smartthings').update({ lavatrice: nuova }).eq('id', 1)
+  for (const [titolo, testo] of avvisi(p.lavatrice?.stato, nuova.stato, Date.now())) await avvisa(titolo, testo)
+  return nuova
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: testate })
   // ritorno dalla pagina di accesso: vale solo con lo stato creato da chi e' di casa, una volta sola
@@ -51,6 +75,13 @@ Deno.serve(async (req) => {
   }
   if (req.method !== 'POST') return rispondi({ errore: 'Metodo non ammesso' }, 405)
 
+  const r = await req.json().catch(() => ({}))
+  // il giro di ogni minuto: legge solo se e' passato abbastanza tempo, quindi chiamarlo da fuori non cambia nulla
+  if (r.azione === 'giro') {
+    await lavatrice((s, letta) => daLeggere(s, letta, Date.now())).catch((e) => console.error('lavatrice', String(e), e.codice ?? ''))
+    return rispondi({ ok: true })
+  }
+
   // le altre nostre funzioni (Alexa) chiamano con la chiave di servizio
   if (req.headers.get('x-interno') !== Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) {
     const { data: chi } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer /, ''))
@@ -60,7 +91,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const r = await req.json().catch(() => ({}))
     if (!id || !segreto) return rispondi({ errore: 'Mancano le chiavi SmartThings' }, 503)
     if (r.azione === 'collega') {
       const stato = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -77,6 +107,7 @@ Deno.serve(async (req) => {
       await db.from('smartthings').update({ vista, letto: adesso() }).eq('id', 1)
       return rispondi({ dispositivi: vista })
     }
+    if (r.azione === 'lavatrice') return rispondi({ lavatrice: await lavatrice((_, letta) => Date.now() - letta > (r.subito ? 2000 : 20000)) })
     const c = r.azione === 'comando' && typeof r.id === 'string' ? comando(r.comando) : null
     if (!c) return rispondi({ errore: 'Richiesta non valida' }, 400)
     await st.comanda(await chiave(), r.id, c)

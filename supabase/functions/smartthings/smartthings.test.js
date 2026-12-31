@@ -1,15 +1,12 @@
 import { expect, test } from 'vitest'
 import { comando, smartthings, sunto } from './smartthings.ts'
 
-test('la lavatrice diventa poche voci', () => {
-  const d = { deviceId: 'a', label: 'Lavasciuga', components: [{ capabilities: [{ id: 'washerOperatingState' }] }] }
-  const s = { washerOperatingState: { machineState: { value: 'run' }, washerJobState: { value: 'rinse' }, completionTime: { value: '2026-12-31T10:00:00Z' } }, remoteControlStatus: { remoteControlEnabled: { value: 'true' } } }
-  expect(sunto(d, s, true)).toEqual({ id: 'a', nome: 'Lavasciuga', online: true, tipo: 'lavatrice', macchina: 'run', fase: 'rinse', finisce: '2026-12-31T10:00:00Z', remoto: true })
-  expect(sunto(d, {}, false)).toMatchObject({ macchina: null, finisce: null, remoto: false })
+test('si riconosce la lavatrice', () => {
+  expect(sunto({ deviceId: 'a', label: 'L', components: [{ capabilities: [{ id: 'washerOperatingState' }] }] }, {}, true)).toEqual({ id: 'a', nome: 'L', online: true, tipo: 'lavatrice' })
 })
 
 test('passano solo i comandi previsti', () => {
-  expect(comando({ lavatrice: 'run' })).toMatchObject({ capability: 'washerOperatingState', command: 'setMachineState', arguments: ['run'] })
+  expect(comando({ lavatrice: 'pause' })).toMatchObject({ capability: 'samsungce.washerOperatingState', command: 'pause' })
   expect(comando({ volume: 12 })).toMatchObject({ command: 'setVolume', arguments: [12] })
   expect(comando({ tasto: 'HOME' })).toMatchObject({ capability: 'samsungvd.remoteControl', arguments: ['HOME', 'PRESS_AND_RELEASED'] })
   expect(comando({ tasto: 'VOLUP' })).toMatchObject({ capability: 'audioVolume', command: 'volumeUp', arguments: [] })

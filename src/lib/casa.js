@@ -1,4 +1,6 @@
 // Regole della casa: funzioni pure, senza interfaccia.
+import { lavora, minuti, nomeFase } from '../../supabase/functions/smartthings/lavatrice.js'
+
 export const APP = ['Da collegare', 'SmartLife', 'eWeLink', 'MOES', 'Trust WiFi', 'hOn', 'SmartThings', 'Alexa', 'Cookidoo']
 
 export const TIPI = {
@@ -7,6 +9,7 @@ export const TIPI = {
   tapparella: { nome: 'Tapparella', stato: { pos: 100 } },
   clima: { nome: 'Clima', stato: { on: false, target: 21, temp: null, modo: 'Caldo' } },
   elettrodomestico: { nome: 'Elettrodomestico', stato: { on: false, fase: 'Spento' } },
+  lavatrice: { nome: 'Lavatrice', stato: { macchina: null } }, // null = non si sa
   tv: { nome: 'TV', stato: {} }, // si comanda dalla sua app: qui non si finge di sapere se e' accesa
   sensore: { nome: 'Sensore porta o finestra', stato: { aperto: null } }, // null = non si sa, mai dato per chiuso
   movimento: { nome: 'Sensore di movimento', stato: { movimento: null } },
@@ -28,22 +31,30 @@ export function bimbyFase({ fase, finisce, quando }, ora = Date.now()) {
 export const secondiBimby = ({ finisce, restano }, fase, ora = Date.now()) =>
   fase === 'cottura' && finisce ? Math.max(0, Math.round((finisce - ora) / 1000)) : fase === 'pausa' ? restano ?? null : null
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : !!stato.on) // il modem si fa notare solo se qualcosa non va
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : tipo === 'lavatrice' ? lavora(stato) : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
-export const fuori = (x, telefono) => (!['tv', 'elettrodomestico'].includes(x.tipo) || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
+export const fuori = (x, telefono) => (!['tv', 'elettrodomestico', 'lavatrice'].includes(x.tipo) || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
 
 export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 ? 0 : 100 } : { on: !x.stato.on })
 
 const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
 
-export function descrivi({ tipo, stato, ewelink, app, bimby }) {
+export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
+  if (tipo === 'lavatrice') {
+    if (!smartthings) return 'Da collegare'
+    if (stato.fuori) return 'Non in linea'
+    if (!lavora(stato)) return stato.macchina == null ? 'In attesa dei dati' : stato.detersivo === 'empty' ? 'Detersivo vuoto' : 'Ferma'
+    if (stato.macchina === 'paused') return 'In pausa'
+    const m = minuti(stato)
+    return [m != null && `${m} min`, nomeFase(stato.fase)].filter(Boolean).join(' · ') || 'In funzione'
+  }
   if (tipo === 'bimby') {
     if (!bimby) return 'Da collegare'
     const fase = bimbyFase(stato), s = secondiBimby(stato, fase)
