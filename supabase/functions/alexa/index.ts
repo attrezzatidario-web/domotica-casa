@@ -1,0 +1,115 @@
+// Alexa -> Claude -> casa. Risponde solo a richieste firmate da Amazon per la nostra skill.
+import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
+import verifica from 'npm:alexa-verifier@4.0.0'
+import { aggiorna, comandiTv, correggi, frase, ISTRUZIONI, parla, racconto, STRUMENTO } from './alexa.js'
+import { daModulo } from '../scene/corsa.js'
+import { richiesta } from '../scene/comanda.js'
+
+const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+const chiave = (Deno.env.get('CLAUDE_CHIAVE') ?? '').trim()
+const db = createClient(url, servizio, { auth: { persistSession: false } })
+// deno-lint-ignore no-explicit-any
+type D = any
+// deno-lint-ignore no-explicit-any
+const dopo = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p.catch((e) => console.error(String(e))))
+const entro = <T>(p: Promise<T>, ms: number, altrimenti: T) => Promise.race([p.catch(() => altrimenti), new Promise<T>((r) => setTimeout(() => r(altrimenti), ms))])
+
+async function chiama(funzione: string, corpo: unknown, altre = {}) {
+  const r = await fetch(`${url}/functions/v1/${funzione}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-interno': servizio, ...altre }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(20000) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.errore ?? `${funzione} ${r.status}`)
+  return j
+}
+
+async function situazione() {
+  const leggi = (f: string) => entro(chiama(f, { azione: 'dispositivi' }).then((j) => j.dispositivi as D[]), 2200, [])
+  const [casa, motore, tv, letture, tuya, ewelink] = await Promise.all([
+    db.from('casa').select('dati').eq('id', 1).single(), db.from('motore').select('dati').eq('id', 1).single(),
+    db.from('tv').select('stato,visto').eq('id', 1).maybeSingle(), db.from('letture').select('t,dati').order('t', { ascending: false }).limit(1), leggi('tuya'), leggi('ewelink'),
+  ])
+  const dati = casa.data?.dati ?? {}, l = letture.data?.[0]
+  const inLinea = tv.data?.visto && Date.now() - Date.parse(tv.data.visto) < 45000
+  return {
+    dispositivi: aggiorna(dati.dispositivi ?? [], [...tuya, ...ewelink], daModulo) as D[], stanze: dati.stanze ?? [], allarme: motore.data?.dati?.allarme?.fase ?? 'spento',
+    tv: inLinea ? tv.data?.stato : null, meteo: l && Date.now() - Date.parse(l.t) < 36e5 ? l.dati.prev : null, adesso: Date.now(),
+  }
+}
+
+// l'allarme si inserisce passando dalla porta del widget, con una chiave che vive un attimo
+async function inserisciAllarme() {
+  const { data: m } = await db.from('membri').select('user_id').limit(1).single()
+  const k = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  const impronta = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  const { error } = await db.from('widget').insert({ impronta, di: m!.user_id })
+  if (error) throw new Error('allarme non raggiungibile')
+  try { await chiama('scene', { azione: 'widget-inserisci' }, { 'x-widget': k }) } finally { await db.from('widget').delete().eq('impronta', impronta) }
+}
+
+async function agisci(q: D, s: D): Promise<string[]> {
+  const lavori: { nome: string; fai: () => Promise<unknown> }[] = []
+  for (const a of Array.isArray(q.apparecchi) ? q.apparecchi : []) {
+    const x = s.dispositivi.find((y: D) => y.id === a.id), patch = correggi(x, a), r = patch && richiesta(x, patch)
+    lavori.push({ nome: x?.nome ?? 'un apparecchio', fai: () => (r ? chiama(r.funzione, r.corpo) : Promise.reject(new Error('non comandabile'))) })
+  }
+  const tv = comandiTv(q.tv)
+  if (tv.length) lavori.push({ nome: 'la TV', fai: async () => {
+    const t = (await chiama('smartthings', { azione: 'dispositivi' })).dispositivi.find((d: D) => d.tipo === 'tv')
+    if (!t) throw new Error('TV non trovata')
+    for (const comando of tv) await chiama('smartthings', { azione: 'comando', id: t.id, comando })
+  } })
+  if (q.inserisci_allarme === true) lavori.push({ nome: "l'allarme", fai: inserisciAllarme })
+  const esiti = await Promise.allSettled(lavori.map((l) => l.fai()))
+  return esiti.flatMap((e, i) => { if (e.status === 'fulfilled') return []; console.error('alexa', lavori[i].nome, e.reason?.message); return [lavori[i].nome] })
+}
+
+async function claude(ricordi: D[], domanda: string, casa: string) {
+  const corpo = { model: 'claude-haiku-5-5', max_tokens: 500, system: `${ISTRUZIONI}\n\nLA CASA ADESSO\n${casa}`, tools: [STRUMENTO], messages: [...ricordi, { role: 'user', content: domanda }] }
+  const manda = (altro = {}) => fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': chiave, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ ...corpo, ...altro }), signal: AbortSignal.timeout(12000) })
+  let r = await manda({ thinking: { type: 'disabled' } }) // a voce conta la rapidita'
+  if (r.status === 400) r = await manda()
+  if (!r.ok) { console.error('claude', r.status, (await r.text()).slice(0, 200)); throw new Error(r.status === 401 ? 'La chiave di Claude non è valida.' : r.status === 400 || r.status === 402 ? 'Claude non risponde: controlla il credito.' : 'Claude non risponde, riprova fra poco.') }
+  return (await r.json()).content as D[]
+}
+
+async function rispondi(domanda: string, ricordi: D[]) {
+  if (!chiave) return 'Il collegamento funziona, ma manca ancora la chiave di Claude.'
+  const s = await situazione()
+  const c = await claude(ricordi, domanda, racconto(s))
+  const usa = c.find((b) => b.type === 'tool_use' && b.name === 'casa')
+  if (!usa) return c.filter((b) => b.type === 'text').map((b) => b.text).join(' ') || 'Non ho capito, puoi ripetere?'
+  const falliti = await agisci(usa.input ?? {}, s)
+  return falliti.length ? `Non sono riuscito con ${falliti.join(' e ')}.` : usa.input.conferma || 'Fatto.'
+}
+
+const annota = async (domanda: string, risposta: string) => {
+  const { data } = await db.from('alexa').select('richieste').eq('id', 1).single()
+  await db.from('alexa').update({ richieste: [{ t: Date.now(), domanda, risposta: risposta.slice(0, 300) }, ...(data?.richieste ?? [])].slice(0, 20) }).eq('id', 1)
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return new Response(null, { status: 405 })
+  const testo = await req.text()
+  try { await verifica(req.headers.get('signaturecertchainurl') ?? '', req.headers.get('signature-256') ?? '', testo) }
+  catch (e) { console.error('firma', String(e)); return new Response(null, { status: 400 }) }
+  const j = JSON.parse(testo), skill = j.context?.System?.application?.applicationId ?? j.session?.application?.applicationId
+  const { data: conf } = await db.from('alexa').select('skill').eq('id', 1).single()
+  if (!conf?.skill || conf.skill !== skill) { console.error('skill sconosciuta'); return new Response(null, { status: 400 }) }
+
+  const q = j.request, nome = q.intent?.name ?? ''
+  if (q.type === 'SessionEndedRequest') { if (q.error) console.error('alexa', JSON.stringify(q.error)); return Response.json({ version: '1.0', response: {} }) }
+  if (q.type === 'LaunchRequest') return Response.json(parla('Dimmi.', { aperta: true }))
+  if (['AMAZON.StopIntent', 'AMAZON.CancelIntent', 'AMAZON.NavigateHomeIntent'].includes(nome)) return Response.json(parla('A dopo.'))
+  if (nome === 'AMAZON.HelpIntent') return Response.json(parla('Puoi dirmi, per esempio: spegni tutte le luci, che temperatura c’è in camera, oppure farmi una domanda qualsiasi. Cosa ti serve?', { aperta: true }))
+  const ricordi: D[] = Array.isArray(j.session?.attributes?.ricordi) ? j.session.attributes.ricordi : []
+  const domanda = nome === 'AMAZON.YesIntent' ? 'sì' : nome === 'AMAZON.NoIntent' ? 'no' : frase(q.intent)
+  if (!domanda) return Response.json(parla('Non ho sentito bene, ripeti?', { aperta: true, ricordi }))
+
+  // Alexa aspetta al massimo 8 secondi: se si tarda, il comando va avanti lo stesso
+  const lavoro = rispondi(domanda, ricordi).catch((e) => String(e.message))
+  dopo(lavoro.then((r) => annota(domanda, r)))
+  const risposta = await entro(lavoro, 6800, '')
+  if (!risposta) return Response.json(parla('Ci sto mettendo più del solito. Se era un comando lo sto finendo, altrimenti richiedimelo.', { aperta: true, ricordi }))
+  // "chiedi a casa nostra di..." e' una richiesta sola: si risponde e si chiude
+  const aperta = !j.session?.new || risposta.trim().endsWith('?')
+  return Response.json(parla(risposta, { aperta, ricordi: [...ricordi, { role: 'user', content: domanda }, { role: 'assistant', content: risposta.slice(0, 600) }] }))
+})

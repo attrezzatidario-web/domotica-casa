@@ -1,0 +1,994 @@
+{
+ "interactionModel": {
+  "languageModel": {
+   "invocationName": "casa nostra",
+   "intents": [
+    {
+     "name": "AMAZON.CancelIntent",
+     "samples": []
+    },
+    {
+     "name": "AMAZON.HelpIntent",
+     "samples": []
+    },
+    {
+     "name": "AMAZON.StopIntent",
+     "samples": [
+      "basta così",
+      "grazie ciao",
+      "ho finito",
+      "a posto così"
+     ]
+    },
+    {
+     "name": "AMAZON.NavigateHomeIntent",
+     "samples": []
+    },
+    {
+     "name": "AMAZON.YesIntent",
+     "samples": []
+    },
+    {
+     "name": "AMAZON.NoIntent",
+     "samples": []
+    },
+    {
+     "name": "AMAZON.FallbackIntent",
+     "samples": []
+    },
+    {
+     "name": "Dico_accendi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "accendi {frase}",
+      "accendere {frase}",
+      "accendimi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_spegni",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "spegni {frase}",
+      "spegnere {frase}",
+      "spegnimi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_apri",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "apri {frase}",
+      "aprire {frase}"
+     ]
+    },
+    {
+     "name": "Dico_chiudi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "chiudi {frase}",
+      "chiudere {frase}"
+     ]
+    },
+    {
+     "name": "Dico_alza",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "alza {frase}",
+      "alzare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_abbassa",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "abbassa {frase}",
+      "abbassare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_metti",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "metti {frase}",
+      "mettere {frase}",
+      "mettimi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_imposta",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "imposta {frase}",
+      "impostare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_inserisci",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "inserisci {frase}",
+      "inserire {frase}"
+     ]
+    },
+    {
+     "name": "Dico_disinserisci",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "disinserisci {frase}",
+      "disinserire {frase}"
+     ]
+    },
+    {
+     "name": "Dico_attiva",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "attiva {frase}",
+      "attivare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_disattiva",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "disattiva {frase}",
+      "disattivare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_ferma",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "ferma {frase}",
+      "fermare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_togli",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "togli {frase}",
+      "togliere {frase}"
+     ]
+    },
+    {
+     "name": "Dico_dimmi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "dimmi {frase}",
+      "dire {frase}",
+      "mi dici {frase}"
+     ]
+    },
+    {
+     "name": "Dico_spiegami",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "spiegami {frase}",
+      "spiegare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_raccontami",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "raccontami {frase}",
+      "raccontare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_parlami_di",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "parlami di {frase}"
+     ]
+    },
+    {
+     "name": "Dico_consigliami",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "consigliami {frase}",
+      "consigliare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_aiutami",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "aiutami {frase}",
+      "aiutare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_dammi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "dammi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_fammi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "fammi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_fai",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "fai {frase}",
+      "fare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_traduci",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "traduci {frase}",
+      "tradurre {frase}"
+     ]
+    },
+    {
+     "name": "Dico_calcola",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "calcola {frase}",
+      "calcolare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_controlla",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "controlla {frase}",
+      "controllare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_scrivi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "scrivi {frase}",
+      "scrivere {frase}"
+     ]
+    },
+    {
+     "name": "Dico_inventa",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "inventa {frase}",
+      "inventare {frase}"
+     ]
+    },
+    {
+     "name": "Dico_che",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "che {frase}"
+     ]
+    },
+    {
+     "name": "Dico_cosa",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "cosa {frase}"
+     ]
+    },
+    {
+     "name": "Dico_come",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "come {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quando",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quando {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quanto",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quanto {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quanta",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quanta {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quanti",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quanti {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quante",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quante {frase}"
+     ]
+    },
+    {
+     "name": "Dico_dove",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "dove {frase}"
+     ]
+    },
+    {
+     "name": "Dico_chi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "chi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quale",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quale {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quali",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "quali {frase}"
+     ]
+    },
+    {
+     "name": "Dico_se",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "se {frase}"
+     ]
+    },
+    {
+     "name": "Dico_posso",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "posso {frase}"
+     ]
+    },
+    {
+     "name": "Dico_puoi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "puoi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_devo",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "devo {frase}"
+     ]
+    },
+    {
+     "name": "Dico_voglio",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "voglio {frase}"
+     ]
+    },
+    {
+     "name": "Dico_vorrei",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "vorrei {frase}"
+     ]
+    },
+    {
+     "name": "Dico_ho",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "ho {frase}"
+     ]
+    },
+    {
+     "name": "Dico_hai",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "hai {frase}"
+     ]
+    },
+    {
+     "name": "Dico_sai",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "sai {frase}"
+     ]
+    },
+    {
+     "name": "Dico_sono",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "sono {frase}"
+     ]
+    },
+    {
+     "name": "Dico_sei",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "sei {frase}"
+     ]
+    },
+    {
+     "name": "Dico_il",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "il {frase}"
+     ]
+    },
+    {
+     "name": "Dico_lo",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "lo {frase}"
+     ]
+    },
+    {
+     "name": "Dico_la",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "la {frase}"
+     ]
+    },
+    {
+     "name": "Dico_i",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "i {frase}"
+     ]
+    },
+    {
+     "name": "Dico_gli",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "gli {frase}"
+     ]
+    },
+    {
+     "name": "Dico_le",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "le {frase}"
+     ]
+    },
+    {
+     "name": "Dico_un",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "un {frase}"
+     ]
+    },
+    {
+     "name": "Dico_una",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "una {frase}"
+     ]
+    },
+    {
+     "name": "Dico_per",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "per {frase}"
+     ]
+    },
+    {
+     "name": "Dico_in",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "in {frase}"
+     ]
+    },
+    {
+     "name": "Dico_con",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "con {frase}"
+     ]
+    },
+    {
+     "name": "Dico_non",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "non {frase}"
+     ]
+    },
+    {
+     "name": "Dico_ma",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "ma {frase}"
+     ]
+    },
+    {
+     "name": "Dico_e",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "e {frase}"
+     ]
+    },
+    {
+     "name": "Dico_oggi",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "oggi {frase}"
+     ]
+    },
+    {
+     "name": "Dico_domani",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "domani {frase}"
+     ]
+    },
+    {
+     "name": "Dico_stasera",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "stasera {frase}"
+     ]
+    },
+    {
+     "name": "Dico_ciao",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "ciao {frase}"
+     ]
+    },
+    {
+     "name": "Dico_ok",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "ok {frase}"
+     ]
+    },
+    {
+     "name": "Dico_perche",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "perché {frase}"
+     ]
+    },
+    {
+     "name": "Dico_ce",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "c'è {frase}"
+     ]
+    },
+    {
+     "name": "Dico_quale_sia",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "qual è {frase}"
+     ]
+    },
+    {
+     "name": "Dico",
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery"
+      }
+     ],
+     "samples": [
+      "claude {frase}",
+      "domanda {frase}",
+      "senti {frase}"
+     ]
+    }
+   ],
+   "types": []
+  },
+  "dialog": {
+   "intents": [
+    {
+     "name": "Dico",
+     "confirmationRequired": false,
+     "prompts": {},
+     "slots": [
+      {
+       "name": "frase",
+       "type": "AMAZON.SearchQuery",
+       "confirmationRequired": false,
+       "elicitationRequired": true,
+       "prompts": {
+        "elicitation": "Chiedi.frase"
+       }
+      }
+     ]
+    }
+   ],
+   "delegationStrategy": "SKILL_RESPONSE"
+  },
+  "prompts": [
+   {
+    "id": "Chiedi.frase",
+    "variations": [
+     {
+      "type": "PlainText",
+      "value": "Dimmi."
+     }
+    ]
+   }
+  ]
+ }
+}

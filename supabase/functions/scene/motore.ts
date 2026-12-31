@@ -1,5 +1,4 @@
 // Regole di scene e allarme: funzioni pure, senza rete.
-import { alModulo } from './corsa.js'
 import { inFascia } from './fascia.js'
 export type Quando = { tipo: 'sensore'; id: string } | { tipo: 'orario'; ora: string; giorni: number[] } | { tipo: 'tasto' }
 export type Azione =
@@ -46,20 +45,7 @@ export function scatta(a: Allarme, st: Stato, sensore: string, adesso: number): 
 }
 export const scaduto = (st: Stato, adesso: number): Stato | null => (st.fase === 'ingresso' && adesso >= (st.scade ?? 0) ? { ...st, fase: 'scattato', suonata: adesso } : null)
 
-// come si comanda un dispositivo: a quale funzione chiedere e cosa. null = non si puo'
-// deno-lint-ignore no-explicit-any
-export function richiesta(x: any, patch: Record<string, any>): { funzione: string; corpo: Record<string, unknown> } | null {
-  if (x.hon) {
-    const { on, target, modo } = { ...x.stato, ...patch }
-    return { funzione: 'hon', corpo: { azione: 'comando', id: x.hon.id, on: !!on, ...(on && { target, modo }) } }
-  }
-  const s = x.tuya ? 'tuya' : x.ewelink ? 'ewelink' : null
-  if (!s) return null
-  const base = { azione: 'comando', id: x[s].id, canale: x[s].canale }
-  if (patch.pos !== undefined) return s === 'ewelink' ? { funzione: s, corpo: { ...base, pos: alModulo(patch.pos, x.corsa) } } : null
-  if (typeof patch.on !== 'boolean') return null
-  return { funzione: s, corpo: { ...base, on: patch.on, ...(s === 'tuya' && patch.on && patch.lum !== undefined && x.stato.lum != null && { lum: patch.lum }) } }
-}
+export { richiesta } from './comanda.js'
 
 // il sensore e' davvero scattato? aperto o in movimento adesso, oppure da pochissimo
 // deno-lint-ignore no-explicit-any
