@@ -84,7 +84,7 @@ export function useCasa() {
     const giro = setInterval(controlla, 60000)
     // il Bimby cambia in fretta: si guarda ogni 10 secondi, e mentre cucina si aggiornano i minuti
     const cucina = setInterval(async () => {
-      const suoi = !document.hidden && ultima.current?.dispositivi.filter((x) => x.bimby || (x.smartthings && attivo(x)))
+      const suoi = !document.hidden && ultima.current?.dispositivi.filter((x) => x.bimby || ((x.smartthings || x.tipo === 'contatore') && attivo(x)))
       if (!suoi?.length) return
       try { const c = await statiVeri(suoi); if (c.length) setCasa((x) => applica(x, c)) } catch { /* si riprova al giro dopo */ }
       if (suoi.some((x) => attivo(x))) batti((n) => n + 1)

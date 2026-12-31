@@ -620,6 +620,17 @@ export const MOBILI = {
     morbida(g, 'laccato:#fbfbfa', 0.055, 0.055, 0.018, 0, -0.027, 0.009, 0.008); morbida(g, 'laccato:#c9d3cf', 0.042, 0.03, 0.004, 0, -0.01, 0.018, 0.002)
     return g
   },
+  contatore() { // presa a muro con dentro il misuratore: placca, spina con il cavo che scende e spia dei consumi
+    const g = new THREE.Group(), nero = tinta('#1b1c1e', 0.45), bianco = 'laccato:#fbfbfa'
+    morbida(g, bianco, 0.12, 0.084, 0.01, 0, -0.042, 0.005, 0.004)
+    morbida(g, 'laccato:#e9e9e6', 0.088, 0.054, 0.003, 0, -0.027, 0.0105, 0.002)
+    g.add(asta([-0.014, 0, 0.01], [-0.014, 0, 0.034], tubetto(0.021), nero), asta([-0.014, -0.004, 0.028], [-0.014, -0.05, 0.034], tubetto(0.007), nero))
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.014, -0.045, 0.033], [0.02, -0.1, 0.034], [0.12, -0.145, 0.028], [0.27, -0.2, 0.012]].map((v) => new THREE.Vector3(...v))), 24, 0.0042, 8), nero))
+    const spia = new THREE.MeshStandardMaterial({ color: '#30b94f', emissive: '#30d158', emissiveIntensity: 0.12, roughness: 0.4 })
+    const luce = new THREE.Mesh(new THREE.CircleGeometry(0.0045, 20), spia); luce.position.set(0.031, 0, 0.0126); g.add(luce)
+    g.userData.spia = spia
+    return g
+  },
   modem({ colore = '#222326' }) { // scatola scura fissata al muro, con la spia
     const g = new THREE.Group(), m = materiale(`laccato:${colore}`)
     morbida(g, m, 0.17, 0.21, 0.045, 0, 0, 0.023, 0.014)

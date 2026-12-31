@@ -7,7 +7,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 import { materiale, stendi } from './materiali.js'
 import { MOBILI, teste4 } from './mobili.js'
 import { disponi } from './segni.js'
-import { creaPioggia } from './pioggia.js'
+import { bagnato, creaPioggia } from './pioggia.js'
 import { creaStruttura } from './struttura.js'
 
 const BAGLIORE = 1.5 // quanto si vede una lampada accesa sopra la luce del giorno
@@ -113,7 +113,7 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   for (const [tipo, a, m, pos, sz, , muro] of pianta.arredi) { const o = maglia(new FORME[tipo](...a), materiale(m), ...pos); o.scale.z = sz; posa(o, muro) }
   let guardaroba = null, schermoTv = null
   for (const { tipo, pos: [x, z], y = 0, gira = 0, muro, ...aspetto } of pianta.mobili ?? []) {
-    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina' || tipo === 'termometro') continue
+    if (!MOBILI[tipo] || tipo === 'sirena' || tipo === 'centralina' || tipo === 'termometro' || tipo === 'contatore') continue
     const o = MOBILI[tipo](aspetto)
     o.position.set(x, y, z); o.rotation.y = gira
     if (tipo === 'tv') schermoTv = o.userData.schermo
@@ -285,12 +285,18 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   })
 
   // ---- sirena e centralina sopra la cucina: se il muro si abbassa, restano appoggiate sul taglio
-  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina' || m.tipo === 'termometro').map((m) => {
+  const sopra = (pianta.mobili ?? []).filter((m) => m.tipo === 'sirena' || m.tipo === 'centralina' || m.tipo === 'termometro' || m.tipo === 'contatore').map((m) => {
     const o = MOBILI[m.tipo](), g = gruppi[m.muro]
-    o.scale.setScalar(m.tipo === 'termometro' ? 2 : m.tipo === 'sirena' ? 1.8 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
+    o.scale.setScalar(m.tipo === 'contatore' ? 1.15 : m.tipo === 'termometro' ? 2 : m.tipo === 'sirena' ? 1.8 : 1.35) // un filo piu' grandi del vero: senno' dall'alto si perdono
     o.rotation.y = m.gira ?? 0
     scena.add(o)
     const posa = () => {
+      if (m.tipo === 'contatore') { // la presa: a muro alto sta al suo posto, a muro abbassato si corica sul taglio
+        const basso = g && g.h < m.y + 0.1
+        o.rotation.set(basso ? -Math.PI / 2 : 0, m.gira ?? 0, 0, 'YXZ')
+        o.position.set(basso && g.asse === 'z' ? g.pos + g.sp / 2 : m.pos[0], basso ? g.h : m.y, basso && g.asse === 'x' ? g.pos + g.sp / 2 : m.pos[1])
+        return
+      }
       const giu = g && g.h < m.y + 0.12, x = m.pos[0], z = m.pos[1]
       o.position.set(giu && g.asse === 'z' ? g.pos + g.sp / 2 : x, giu ? g.h : m.y, giu && g.asse === 'x' ? g.pos + g.sp / 2 : z)
     }
@@ -529,11 +535,16 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
   }
 
   const caricatore = new THREE.TextureLoader()
-  const pioggia = creaPioggia(velo, camera, pianta.balcone?.pavimenti ?? [], Object.values(pianta.locali).flatMap((l) => l.pavimenti))
+  const scoperto = pianta.balcone?.pavimenti ?? [], acqua = bagnato(scoperto, riflessi.texture)
+  scena.add(acqua)
+  // cio' che sta davanti alla pioggia: muri all'altezza di adesso, parapetto e divisorio
+  const lati = [[pianta.balcone?.ringhiera, 0.96], [pianta.balcone?.divisori, 1.7]].flatMap(([l, h]) => (l ?? []).map(([[ax, az], [bx, bz]]) => [Math.min(ax, bx) - 0.08, Math.min(az, bz) - 0.08, Math.max(ax, bx) + 0.08, Math.max(az, bz) + 0.08, h]))
+  const pioggia = creaPioggia(velo, camera, scoperto.map(([a, b, c, d]) => [a + 0.12, b + 0.06, c - 0.08, d - 0.12]), Object.values(LOCALI).flatMap((l) => l.pavimenti).map(([a, b, c, d]) => [a - 0.12, b - 0.12, c + 0.12, d + 0.12]),
+    () => [...lati, ...gruppi.map((g) => (g.asse === 'x' ? [g.da, g.pos, g.a, g.pos + g.sp, g.h] : [g.pos, g.da, g.pos + g.sp, g.a, g.h]))])
   return {
     inquadra,
     apriArmadio,
-    pioggia: (si) => pioggia.accendi(si),
+    pioggia(si) { pioggia.accendi(si); if (acqua.visible !== !!si) { acqua.visible = !!si; fatto = false; avvia() } },
     chiudiArmadio() { chiudiArmadio(); inquadra(dentro) },
     // le cravatte appese: immagini gia' scaricate, appoggiate su fogli trasparenti lungo il bastone
     async vesti(immagini) {
@@ -573,7 +584,11 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
       }
       // aperta solo se il sensore lo dice: se tace resta chiusa
       for (const [id, a] of Object.entries(ante)) a.a = dispositivi.find((d) => d.punto === id)?.stato.aperto === true ? 1 : 0
-      for (const s of sopra) s.o.visible = dispositivi.some((d) => d.tipo === s.tipo && (!s.punto || d.punto === s.punto)) // si disegna solo cio' che e' davvero in casa
+      for (const s of sopra) {
+        const x = dispositivi.find((d) => d.tipo === s.tipo && (!s.punto || d.punto === s.punto))
+        s.o.visible = !!x
+        if (s.tipo === 'contatore') { s.o.userData.spia.emissiveIntensity = x && x.stato.w >= 5 ? 1.8 : 0.12; fatto = false }
+      } // si disegna solo cio' che e' davvero in casa
       const sir = dispositivi.find((d) => d.tipo === 'sirena')?.stato
       allarma(sir?.suona ? 260 : sir?.corrente === false ? 900 : 0)
       for (const f of fasci) { const x = dispositivi.find((d) => d.punto === f.id); f.presente = !!x; f.colora(x?.stato.movimento === true) }

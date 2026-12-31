@@ -65,6 +65,7 @@ export async function statiVeri(dispositivi) {
 function cambiati(x, v, k) {
   if (k.bimby) return Object.fromEntries(Object.entries(k.bimby).filter(([n, val]) => val !== (x.stato[n] ?? null)))
   if (k.lavatrice) return Object.fromEntries(Object.entries(k.lavatrice).filter(([n, val]) => val !== (x.stato[n] ?? null)))
+  if (k.contatore) return Object.fromEntries(Object.entries(v.online === false ? { w: null, a: null, v: null } : k.contatore).filter(([n, val]) => val !== (x.stato[n] ?? null)))
   if (k.clima) {
     const nuovo = { ...k.clima, fuori: v.online === false }
     return Object.fromEntries(Object.entries(nuovo).filter(([n, val]) => val !== (x.stato[n] ?? (n === 'fuori' ? false : undefined))))

@@ -79,7 +79,7 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tv
             <div key={x.id} className="dc-segno" ref={(e) => { segni.current[x.punto] = e; metti(x.punto) }}>
               <i className="dc-filo" aria-hidden />
               <button className={`t-${x.tipo} ${x.tipo === 'termometro' && x.stanza === 'esterna' ? 'esterno ' : ''}${x.tipo === 'sensore' && x.stato.aperto === null ? 'ignoto' : accesa(x) || attivo(x) ? 'su' : chiuso(x) ? 'chiuso' : ''}`} aria-pressed={luce ? attivo(x) : undefined} aria-label={`${x.nome}: ${accesa(x) ? 'accesa' : descrivi(x)}`} onClick={() => (luce ? comanda(x.id, inverti(x)) : apri(x.id))}>
-                {x.tipo === 'termometro' && x.stato.temp != null ? <b>{Math.round(x.stato.temp)}°</b> : <Icona className="ico" aria-hidden />}
+                {x.tipo === 'contatore' && x.stato.w != null ? <b className="watt">{x.stato.w < 1000 ? Math.round(x.stato.w) : (x.stato.w / 1000).toFixed(1).replace('.', ',')}<small>{x.stato.w < 1000 ? 'W' : 'kW'}</small></b> : x.tipo === 'termometro' && x.stato.temp != null ? <b>{Math.round(x.stato.temp)}°</b> : <Icona className="ico" aria-hidden />}
               </button>
             </div>
           )

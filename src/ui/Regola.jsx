@@ -5,6 +5,7 @@ import qrcode from 'qrcode-generator'
 import { bimbyFase, descrivi, gradi, secondiBimby, testoWifi } from '../lib/casa.js'
 import { Batteria, Fuori } from './Dispositivo.jsx'
 import { Segmenti } from './Base.jsx'
+import Contatore from './Contatore.jsx'
 import Lavatrice from './Lavatrice.jsx'
 import Tv from './Tv.jsx'
 import Corsa from './Corsa.jsx'
@@ -217,7 +218,7 @@ export default function Regola(p) {
   return <><Comandi {...p} />{p.x.stato.batteria != null && <p className="riga-batteria"><Batteria x={p.x} /></p>}</>
 }
 
-function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
+function Comandi({ x, comanda, ferma, prova, regolaCorsa, consumo }) {
   const { tipo, stato } = x
   const manda = (patch) => comanda(x.id, patch)
   if (tipo === 'sensore')
@@ -239,7 +240,8 @@ function Comandi({ x, comanda, ferma, prova, regolaCorsa }) {
   if (tipo === 'sirena') return <Sirena x={x} manda={manda} prova={prova} />
   if (tipo === 'movimento')
     return <p className="grande">{descrivi(x)}</p>
-  if (tipo === 'lavatrice') return <Lavatrice x={x} />
+  if (tipo === 'lavatrice') return <Lavatrice x={x} consumo={consumo} />
+  if (tipo === 'contatore') return <Contatore x={x} />
   if (tipo === 'tv') return <Tv x={x} />
   const acceso = <Segmenti etichetta="Acceso o spento" voci={tipo === 'clima' ? [[false, 'Spento'], [true, 'Acceso']] : [[false, 'Spenta'], [true, 'Accesa']]} scelta={stato.on} cambia={(on) => manda({ on })} />
 

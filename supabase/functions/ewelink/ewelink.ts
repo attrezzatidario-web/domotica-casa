@@ -26,6 +26,7 @@ const UNO = new Set([77, 78, 81, 107, 112, 128, 130, 138, 160, 190, 209, 268, 27
 
 const CENTRALINE = new Set([66, 168, 243])
 let detto = false
+const CONTATORI = new Set([7054]) // misuratori senza interruttore (MINI-ZB1GP): le uscite che dichiarano non esistono
 
 // deno-lint-ignore no-explicit-any
 function canali(p: any, uiid?: number) {
@@ -45,6 +46,11 @@ function canali(p: any, uiid?: number) {
   // centralina Zigbee (ZBBridge): si legge e basta
   if (CENTRALINE.has(uiid!) && !detto) console.log('voci centralina', Object.keys(p).join(' '), detto = true) // solo i nomi, una volta
   if (CENTRALINE.has(uiid!)) return [{ canale: null, centralina: { ...(p.fwVersion && { firmware: String(p.fwVersion) }), ...(typeof p.rssi === 'number' && { segnale: p.rssi }) } }]
+  // tutto in centesimi: volt, ampere, watt e kWh
+  if (CONTATORI.has(uiid!)) {
+    const c = (x: unknown) => { const n = Number(x); return x == null || !Number.isFinite(n) ? null : n / 100 }, limiti = p.overload_00 ?? {}, soglia = (l: any) => (l?.en ? c(l.val) : null)
+    return [{ canale: null, contatore: { w: c(p.power), v: c(p.voltage), a: c(p.current), oggi: c(p.dayKwh), ieri: c(p.yesterdayKwh), mese: c(p.monthKwh), totale: c(p.totalKwh), segnale: p.subDevRssi ?? null, firmware: p.fwVersion ? String(p.fwVersion) : null, maxA: soglia(limiti.maxC), maxW: soglia(limiti.maxAP), minV: soglia(limiti.minV), maxV: soglia(limiti.maxV) } }]
+  }
   // termometri: le famiglie nuove (uiid 7000 e oltre) mandano i valori in centesimi
   if (p.temperature !== undefined && p.humidity !== undefined && !p.switches && !p.switch) {
     const v = (x: unknown) => { const n = parseFloat(String(x)); return Number.isFinite(n) ? Math.round(((uiid ?? 0) >= 7000 ? n / 100 : n) * 10) / 10 : null }

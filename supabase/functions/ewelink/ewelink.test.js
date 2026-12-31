@@ -67,6 +67,15 @@ test('movimento e sirena si riconoscono e non sono interruttori', async () => {
   expect((await e.dispositivi(k)).map((d) => d.canali)).toEqual([[{ canale: null, movimento: true }], [{ canale: null, movimento: false }], [{ canale: null, sirena: true, suona: true }]])
 })
 
+test('il misuratore di consumo si legge in unita\' vere e non e\' un interruttore', async () => {
+  const params = { power: 43, voltage: 23556, current: 2, dayKwh: 5, yesterdayKwh: 0, monthKwh: 5, totalKwh: 5, switches: [{ outlet: 0, switch: 'off' }], subDevRssi: -68, overload_00: { maxC: { en: 1, val: 1600 }, maxAP: { en: 0, val: 384000 } } }
+  const { e } = finta({ error: 0, data: { thingList: [{ itemType: 1, itemData: { deviceid: 'm', name: 'm', online: true, extra: { uiid: 7054 }, params } }] } })
+  const [{ canali }] = await e.dispositivi(k)
+  expect(canali).toHaveLength(1)
+  expect('on' in canali[0]).toBe(false)
+  expect(canali[0].contatore).toMatchObject({ w: 0.43, v: 235.56, a: 0.02, oggi: 0.05, ieri: 0, segnale: -68, maxA: 16, maxW: null })
+})
+
 test('la batteria si legge dove c\'e\'', async () => {
   const s = (id, params) => ({ itemType: 1, itemData: { deviceid: id, name: id, online: true, params } })
   const { e } = finta({ error: 0, data: { thingList: [s('a', { lock: 0, battery: 87 }), s('b', { switch: 'on' })] } })

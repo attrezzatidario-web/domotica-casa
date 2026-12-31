@@ -18,6 +18,7 @@ export const TIPI = {
   modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
   bimby: { nome: 'Bimby', stato: { fase: null } }, // si legge soltanto
   termometro: { nome: 'Temperatura e umidità', stato: { temp: null, um: null } },
+  contatore: { nome: 'Misuratore di consumo', stato: { w: null } }, // si legge soltanto: non puo' spegnere nulla
 }
 
 // Cosa sta facendo il Bimby adesso. Le notifiche possono perdersi: una cottura vecchia non resta accesa per sempre.
@@ -31,12 +32,12 @@ export function bimbyFase({ fase, finisce, quando }, ora = Date.now()) {
 export const secondiBimby = ({ finisce, restano }, fase, ora = Date.now()) =>
   fase === 'cottura' && finisce ? Math.max(0, Math.round((finisce - ora) / 1000)) : fase === 'pausa' ? restano ?? null : null
 
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : tipo === 'lavatrice' ? lavora(stato) : !!stato.on) // il modem si fa notare solo se qualcosa non va
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : tipo === 'contatore' ? stato.w >= 5 : tipo === 'lavatrice' ? lavora(stato) : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina', 'contatore'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (!['tv', 'elettrodomestico', 'lavatrice'].includes(x.tipo) || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -45,6 +46,9 @@ export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 
 
 const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
+const conta = (n, d) => n.toLocaleString('it-IT', { maximumFractionDigits: d })
+export const watt = (w) => `${conta(w, w < 10 ? 1 : 0)} W`
+export const kwh = (n) => `${conta(n, 2)} kWh`
 
 export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
   if (tipo === 'lavatrice') {
@@ -61,6 +65,7 @@ export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
     if (fase === 'cottura') return [s != null && `${Math.ceil(s / 60)} min`, stato.temperatura != null && gradi(stato.temperatura)].filter(Boolean).join(' · ') || 'Sta cucinando'
     return fase === 'pausa' ? 'In pausa' : fase === 'finito' ? 'Pronto' : stato.collegato === false ? 'Non in ascolto' : 'Fermo'
   }
+  if (tipo === 'contatore') return stato.w == null ? (ewelink ? 'Non risponde' : 'Da collegare') : watt(stato.w)
   if (tipo === 'termometro') return stato.temp == null ? (ewelink ? 'Non risponde' : 'Da collegare') : `${gradi(stato.temp)} · ${Math.round(stato.um)}%`
   if (tipo === 'sensore') return stato.aperto === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.aperto ? 'Aperta' : 'Chiusa'
   if (tipo === 'movimento') return stato.movimento === null ? (ewelink ? 'Non risponde' : 'Da collegare') : stato.movimento ? 'Movimento' : 'Nessun movimento'

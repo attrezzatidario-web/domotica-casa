@@ -427,3 +427,11 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .tacche i { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--testo-2) 28%, transparent); }
 .tacche i.piena { background: var(--t); }
 .livello-vasca.empty .tacche i { background: color-mix(in srgb, var(--t) 35%, transparent); }
+/* misuratore di consumo */
+.t-contatore { --tinta: #30b94f; }
+.lav-barra.verde i { background: #30b94f; } .limite { justify-self: end; color: var(--testo-2); font-size: 13px; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.trio div { display: grid; justify-items: center; gap: 2px; padding: 14px 6px; border-radius: 18px; background: var(--riempi); }
+.trio b { font-size: 22px; font-variant-numeric: tabular-nums; } .trio small { color: var(--testo-2); font-size: 13px; }
+.dc-segno button b.watt { display: grid; justify-items: center; line-height: 1; } .dc-segno button b.watt small { font-size: 8px; font-weight: 600; opacity: .75; }
+.tela.intera .dc-segno button b.watt { font-size: 10px; } .tela.intera .dc-segno button b.watt small { font-size: 7px; }
