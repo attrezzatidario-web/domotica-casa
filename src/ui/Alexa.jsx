@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { alexa } from '../lib/server.js'
 import Annuncio from './Annuncio.jsx'
+import Avvisi from './Avvisi.jsx'
 import { Segmenti } from './Base.jsx'
 
 const FRASI = ['Alexa, chiedi a casa nostra di accendere la lampada 1', 'Alexa, chiedi a casa nostra di spegnere tutte le luci', 'Alexa, chiedi a casa nostra cosa fa la lavatrice', 'Alexa, chiedi a casa nostra di mettere la TV a 20', 'Alexa, chiedi a casa nostra di inserire l’allarme']
@@ -9,7 +10,7 @@ const quando = (t) => {
   return d.toDateString() === new Date().toDateString() ? ora : `${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}, ${ora}`
 }
 
-// Finestra fissa con tre pagine: si muove solo l'elenco dentro la pagina, mai la finestra.
+// Finestra fissa con quattro pagine: si muove solo l'elenco dentro la pagina, mai la finestra.
 export default function Alexa() {
   const [pagina, setPagina] = useState('parla')
   const [lista, setLista] = useState(null)
@@ -24,8 +25,9 @@ export default function Alexa() {
   }, [pagina])
   return (
     <div className="alexa">
-      <Segmenti etichetta="Pagina" voci={[['parla', 'Parla'], ['frasi', 'Cosa dirle'], ['richieste', 'Richieste']]} scelta={pagina} cambia={setPagina} />
+      <Segmenti etichetta="Pagina" voci={[['parla', 'Parla'], ['avvisi', 'Avvisi'], ['frasi', 'Frasi'], ['richieste', 'Richieste']]} scelta={pagina} cambia={setPagina} />
       <div className="alexa-pagina" hidden={pagina !== 'parla'}><Annuncio /></div>
+      {pagina === 'avvisi' && <Avvisi />}
       {pagina === 'frasi' && <div className="alexa-pagina scorre">
         <p className="vuoto">Di’ «Alexa, apri casa nostra» e poi parla normalmente, oppure tutto insieme:</p>
         <ul className="frasi">{FRASI.map((f) => <li key={f}>{f}</li>)}</ul>

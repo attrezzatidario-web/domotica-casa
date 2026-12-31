@@ -26,7 +26,7 @@ function elenco(base, mio, loro) {
   ]
 }
 // la pianta l'app non la modifica mai: vale sempre quella del server
-export const unisci = (base, mio, loro) => (!base || !mio || uguale(base, mio) ? loro : { ...loro, dispositivi: elenco(base.dispositivi, mio.dispositivi, loro.dispositivi), stanze: elenco(base.stanze, mio.stanze, loro.stanze), ...(!uguale(base.meteo, mio.meteo) && { meteo: mio.meteo }) })
+export const unisci = (base, mio, loro) => (!base || !mio || uguale(base, mio) ? loro : { ...loro, dispositivi: elenco(base.dispositivi, mio.dispositivi, loro.dispositivi), stanze: elenco(base.stanze, mio.stanze, loro.stanze), ...(!uguale(base.meteo, mio.meteo) && { meteo: mio.meteo }), ...(!uguale(base.energia, mio.energia) && { energia: mio.energia }) })
 
 // leggi() -> { dati, versione } | null; scrivi(dati, nuova, conosciuta) -> versione scritta | null se nel frattempo e' cambiata
 export function creaSincronia({ leggi, scrivi, attuale, imposta, pausa = () => new Promise((r) => setTimeout(r, 60)) }) {

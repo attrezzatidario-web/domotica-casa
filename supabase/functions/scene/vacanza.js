@@ -49,4 +49,12 @@ export function serata(luci, giorno, lat, lon) {
   return turni
 }
 
+// La TV: un po' la mattina, un po' dopo pranzo e la sera, con orari un po' diversi ogni giorno
+export function turniTv(giorno) {
+  const caso = dado(`tv|${giorno}`), alle = (ora, spostaMin) => Date.parse(`${giorno}T${ora}:00Z`) - scartoRoma(giorno) + caso() * spostaMin * 60000
+  const turno = (ora, sposta, dura, piu) => { const da = alle(ora, sposta); return { da, a: da + (dura + caso() * piu) * 60000 } }
+  return [turno('10:00', 45, 45, 35), turno('13:00', 30, 60, 40), { da: alle('19:15', 30), a: alle('22:15', 45) }]
+}
+export const tvAccesa = (adesso) => turniTv(giornoRoma(adesso)).some((t) => adesso >= t.da && adesso < t.a)
+
 export const accese = (luci, adesso, lat, lon) => serata(luci, giornoRoma(adesso), lat, lon).filter((t) => adesso >= t.da && adesso < t.a).map((t) => t.id)

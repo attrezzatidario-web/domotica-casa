@@ -39,6 +39,9 @@ async function avvisa(titolo: string, testo: string) {
   await Promise.allSettled((data ?? []).map((t) => webpush.sendNotification(t.dati, JSON.stringify({ titolo, testo }), { TTL: 3600, urgency: 'high' })))
 }
 
+// la stessa cosa detta dall'Echo, se nell'app e' stato chiesto
+const dillo = (tipo: string, testo: string) => fetch(`${url}/functions/v1/voce`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-interno': Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')! }, body: JSON.stringify({ tipo, testo }), signal: AbortSignal.timeout(20000) }).catch((e) => console.error('voce', String(e)))
+
 // legge la lavatrice, la salva e avvisa se e' cambiato qualcosa. Chi arriva secondo non legge e non avvisa.
 async function lavatrice(serve: (s: any, letta: number) => boolean) {
   const { data: p } = await db.from('smartthings').select('at,lavatrice,lavatrice_letta').eq('id', 1).single()
@@ -50,7 +53,10 @@ async function lavatrice(serve: (s: any, letta: number) => boolean) {
   if (!id) return null
   const nuova = { id, stato: await st.lavatrice(at, id) }
   await db.from('smartthings').update({ lavatrice: nuova }).eq('id', 1)
-  for (const [titolo, testo] of avvisi(p.lavatrice?.stato, nuova.stato, Date.now())) await avvisa(titolo, testo)
+  for (const [titolo, testo] of avvisi(p.lavatrice?.stato, nuova.stato, Date.now())) {
+    await avvisa(titolo, testo)
+    await dillo(titolo === 'Lavasciuga' ? 'bucato' : 'detersivo', titolo === 'Lavasciuga' ? testo : `${titolo}: ${testo}`)
+  }
   return nuova
 }
 

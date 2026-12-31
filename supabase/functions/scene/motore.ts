@@ -7,7 +7,7 @@ export type Azione =
   | { tipo: 'notifica'; testo: string }
   | { tipo: 'allarme'; inserito: boolean }
 export type Scena = { id: string; nome: string; attiva: boolean; quando: Quando; solo?: 'inserito' | 'spento'; fascia?: { dalle: string; alle: string; giorni: number[]; tranne?: boolean }; azioni: Azione[] }
-export type Allarme = { sensori: string[]; sirene: string[]; uscita: number; ingresso: number; vacanza?: boolean; luci?: string[] }
+export type Allarme = { sensori: string[]; sirene: string[]; uscita: number; ingresso: number; vacanza?: boolean; luci?: string[]; tv?: boolean; volumeTv?: number }
 export type Regole = { scene: Scena[]; allarme: Allarme }
 export type Stato = { fase: 'spento' | 'inserito' | 'ingresso' | 'scattato'; dal?: number; scade?: number; causa?: string; suonata?: number }
 

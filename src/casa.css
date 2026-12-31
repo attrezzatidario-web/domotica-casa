@@ -485,3 +485,7 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .ultimi button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 4px; text-align: left; font-size: 16px; } .ultimi button + button { border-top: 1px solid var(--riempi); } .ultimi button:disabled { opacity: .4; }
 .ultimi span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ultimi time { flex: none; font-size: 13px; color: var(--testo-2); }
 @media (max-height: 700px) { .ultimi { display: none; } }
+
+/* costo dell'energia */
+.trio small.spesa { margin-top: 4px; color: var(--testo-1); font-weight: 600; }
+.prezzo { display: flex; align-items: center; gap: 4px; color: var(--testo-2); } .elenco .prezzo input { width: 76px; }

@@ -89,6 +89,11 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
               <p className="vuoto">{!a.vacanza ? 'Con l\'allarme inserito, la sera accende le luci a turno come se fossi a casa.'
                 : fase.acceso ? 'Attiva: la sera le luci vanno a turno.' : 'Pronta: parte quando inserisci l\'allarme.'}</p>
               {a.vacanza && <div className="riquadri">{luci.map((x) => <Riquadro key={x.id} Icona={Lightbulb} nome={x.nome} scelto={scelte.includes(x.id)} tocca={() => metti({ luci: gira(scelte, x.id, !scelte.includes(x.id)) })} />)}</div>}
+              {a.vacanza && casa.dispositivi.some((x) => x.tipo === 'tv') && <div className="elenco piatto">
+                <Levetta nome="Accendi anche la TV" acceso={!!a.tv} cambia={(si) => metti({ tv: si })} />
+                {a.tv && <Scelta nome="Volume della TV" valore={a.volumeTv ?? 12} voci={[5, 8, 10, 12, 15, 18, 20, 25, 30].map((n) => [n, n])} cambia={(v) => metti({ volumeTv: +v })} />}
+              </div>}
+              {a.vacanza && a.tv && <p className="vuoto">Un po' la mattina, un po' dopo pranzo e la sera fin verso le 22:30, con orari diversi ogni giorno.</p>}
             </section>
 
             <section className="pila">

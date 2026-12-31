@@ -49,6 +49,7 @@ const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
 const conta = (n, d) => n.toLocaleString('it-IT', { maximumFractionDigits: d })
 export const watt = (w) => `${conta(w, w < 10 ? 1 : 0)} W`
+export const euro = (n) => (n > 0 && n < 0.01 ? 'meno di 1 cent' : n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }))
 export const kwh = (n) => `${conta(n, 2)} kWh`
 
 // La scritta breve accanto al segno sulla casa in 3D; null = basta il segno.

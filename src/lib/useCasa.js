@@ -153,12 +153,13 @@ export function useCasa() {
   const salvaStanza = (s) =>
     setCasa((c) => ({ ...c, stanze: s.id ? c.stanze.map((y) => (y.id === s.id ? { ...y, nome: s.nome } : y)) : [...c.stanze, { id: nuovoId(), nome: s.nome }] }))
   const salvaMeteo = (meteo) => setCasa((c) => ({ ...c, meteo }))
+  const salvaEnergia = (energia) => setCasa((c) => ({ ...c, energia }))
   const eliminaStanza = (id) => setCasa((c) => ({ ...c, stanze: c.stanze.filter((s) => s.id !== id) }))
 
   const miei = casa?.dispositivi.filter((x) => x.tipo !== 'tv') ?? [], veri = miei.filter(collegato).length
   return {
     casa, accesso, avviso, mostra, carica, comanda: (id, patch) => invia([{ id, patch }]), ferma, prova, invia, scenario,
     nota: !casa || veri === miei.length ? null : veri ? 'Alcuni dispositivi sono ancora simulati' : 'Comandi simulati, non ancora collegati',
-    salvaDispositivo, salvaMeteo, regolaCorsa, eliminaDispositivo, salvaStanza, eliminaStanza,
+    salvaDispositivo, salvaMeteo, salvaEnergia, regolaCorsa, eliminaDispositivo, salvaStanza, eliminaStanza,
   }
 }

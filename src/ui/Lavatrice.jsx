@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { lavatrice, smartthings } from '../lib/server.js'
-import { descrivi, gradi, kwh, watt } from '../lib/casa.js'
+import { descrivi, euro, gradi, kwh, watt } from '../lib/casa.js'
 import { lavora, minuti, nomeFase, nomeLivello, nomeProgramma } from '../../supabase/functions/smartthings/lavatrice.js'
 import { Fuori } from './Dispositivo.jsx'
 
@@ -20,7 +20,7 @@ function Livello({ nome, valore }) {
   )
 }
 
-export default function Lavatrice({ x, consumo }) {
+export default function Lavatrice({ x, consumo, prezzo }) {
   const [letto, setLetto] = useState(null)
   const [errore, setErrore] = useState('')
   const [attesa, setAttesa] = useState('')
@@ -45,6 +45,7 @@ export default function Lavatrice({ x, consumo }) {
     if (vivo.current) setAttesa('')
   }
   const riga = (nome, valore) => valore != null && valore !== '' && <div><span>{nome}</span><span>{valore}</span></div>
+  const spesa = (k) => (prezzo ? `${kwh(k)} · ${euro(k * prezzo)}` : kwh(k))
   const numero = (v) => (/^\d+$/.test(v ?? '') ? Number(v) : null)
 
   return (
@@ -78,8 +79,8 @@ export default function Lavatrice({ x, consumo }) {
         {riga('Controllo remoto', s.macchina && (s.remoto ? 'Attivo' : 'Spento'))}
         {s.blocco && riga('Blocco bambini', 'Inserito')}
         {riga('Consumo adesso', consumo?.w != null ? watt(consumo.w) : null)}
-        {riga('Energia oggi', consumo?.oggi != null ? kwh(consumo.oggi) : null)}
-        {riga('Energia questo mese', consumo?.mese != null ? kwh(consumo.mese) : null)}
+        {riga('Energia oggi', consumo?.oggi != null ? spesa(consumo.oggi) : null)}
+        {riga('Energia questo mese', consumo?.mese != null ? spesa(consumo.mese) : null)}
         {!consumo && riga('Energia usata finora', s.wh != null ? `${(s.wh / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} kWh` : null)}
         {riga('Acqua usata finora', s.litri != null ? `${(s.litri / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} litri` : null)}
       </div>

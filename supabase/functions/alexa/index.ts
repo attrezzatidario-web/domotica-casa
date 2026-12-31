@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import forge from 'npm:node-forge@1.3.1'
 import { aggiorna, chiedeAllarme, comandiTv, correggi, esito, frase, ISTRUZIONI, millanta, parla, racconto, soloNome, STRUMENTO } from './alexa.js'
+import { chiamaEcho } from './echo.js'
 import { controlla } from './firma.js'
 import { ATTESA, leggiAudio, LIVELLI, pronuncia, pulisci, statoDi } from './messaggi.js'
 import { daModulo } from '../scene/corsa.js'
@@ -93,20 +94,6 @@ const annota = async (domanda: string, risposta: string) => {
   await db.from('alexa').update({ richieste: [{ t: Date.now(), domanda, risposta: risposta.slice(0, 300) }, ...(data?.richieste ?? [])].slice(0, 20) }).eq('id', 1)
 }
 
-// il sensore finto si apre, Alexa avvia la routine di quel volume; poi si richiude per la volta dopo
-async function chiamaEcho(livello: string) {
-  const { data: s } = await db.from('smartthings').select('at,voci').eq('id', 1).single(), id = s?.voci?.[livello]
-  if (!s?.at || !id) throw new Error('sensore non pronto')
-  const metti = async (value: string) => {
-    const r = await fetch(`https://api.smartthings.com/v1/virtualdevices/${id}/events`, { method: 'POST', headers: { Authorization: 'Bearer ' + s.at, 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceEvents: [{ component: 'main', capability: 'contactSensor', attribute: 'contact', value }] }), signal: AbortSignal.timeout(10000) })
-    if (!r.ok) throw new Error('SmartThings ' + r.status)
-  }
-  await metti('closed') // se un altro messaggio l'ha lasciato aperto, senza questo non scatterebbe
-  await new Promise((r) => setTimeout(r, 400))
-  await metti('open')
-  dopo(new Promise((r) => setTimeout(r, 6000)).then(() => metti('closed')))
-}
-
 async function lascia(r: D, di: string) {
   const testo = pulisci(r.testo), audio = r.audio ? leggiAudio(r.audio) : null, livello = LIVELLI.includes(r.livello) ? r.livello : 'medio'
   if (r.audio ? !audio : !testo) return { errore: r.audio ? 'Registrazione non valida' : 'Il messaggio è vuoto' }
@@ -117,7 +104,7 @@ async function lascia(r: D, di: string) {
   if (audio) { const { error } = await db.storage.from('messaggi').upload(file!, audio, { contentType: 'audio/mpeg' }); if (error) { console.error('archivio', error.message); return { errore: 'Registrazione non salvata' } } }
   const { error } = await db.from('messaggi').insert({ id, di, livello, testo: audio ? null : testo, file })
   if (error) return { errore: 'Messaggio non salvato' }
-  try { await chiamaEcho(livello) } catch (e) { console.error('echo', String(e)); await db.from('messaggi').update({ errore: String(e).slice(0, 100) }).eq('id', id); return { errore: 'Non riesco ad avvisare l’Echo, riprova fra poco' } }
+  try { await chiamaEcho(db, livello, dopo) } catch (e) { console.error('echo', String(e)); await db.from('messaggi').update({ errore: String(e).slice(0, 100) }).eq('id', id); return { errore: 'Non riesco ad avvisare l’Echo, riprova fra poco' } }
   return { id }
 }
 

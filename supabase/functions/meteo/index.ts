@@ -18,6 +18,23 @@ async function avvisa(titolo: string, testo: string) {
   await Promise.allSettled((data ?? []).map((t: Q) => webpush.sendNotification(t.dati, JSON.stringify({ titolo, testo }), { TTL: 3600 })))
 }
 
+// la stessa cosa detta dall'Echo, se nell'app e' stato chiesto
+const dillo = (tipo: string, testo: string) => fetch(`${url}/functions/v1/voce`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-interno': servizio }, body: JSON.stringify({ tipo, testo }), signal: AbortSignal.timeout(20000) }).catch((e) => console.error('voce', String(e)))
+
+// Open-Meteo ogni tanto rifiuta (troppe richieste allo stesso minuto): si dice il perche' e si riprova
+async function scarica(luogo: Q, adesso: number) {
+  for (const attesa of [0, 15000, 40000]) {
+    await new Promise((r) => setTimeout(r, attesa))
+    try {
+      const r = await fetch(urlPrevisioni(luogo), { signal: AbortSignal.timeout(20000) }), j = await r.json().catch(() => null)
+      const prev = previsioni(j, adesso)
+      if (prev) return prev
+      console.error('previsioni', r.status, String(j?.reason ?? 'risposta vuota').slice(0, 160))
+    } catch (e) { console.error('previsioni', String(e)) }
+  }
+  throw new Error('previsioni non leggibili dopo 3 tentativi')
+}
+
 // il bollettino (5 MB) si scarica solo quando ne esce uno nuovo
 async function allerta(luogo: Q, vecchia: Q) {
   try {
@@ -43,8 +60,7 @@ async function giro() {
   const { data: ultima } = await db.from('letture').select('t, dati').order('t', { ascending: false }).limit(1).maybeSingle()
   if (ultima && Date.now() - Date.parse(ultima.t) < 14 * 60000) return
   const adesso = Date.now()
-  const prev = previsioni(await (await fetch(urlPrevisioni(dati.meteo), { signal: AbortSignal.timeout(20000) })).json(), adesso)
-  if (!prev) throw new Error('previsioni non leggibili')
+  const prev = await scarica(dati.meteo, adesso)
 
   const usati = dati.dispositivi.filter((x: Q) => x.ewelink && ['termometro', 'sensore'].includes(x.tipo))
   let letti: Q[] = []
@@ -74,7 +90,10 @@ async function giro() {
   for (const c of nuovi) mandati[c.id] = adesso
   const { error } = await db.from('letture').insert({ dati: { prev: { temp: prev.ora.temp, um: prev.ora.um }, fuori, sensori, mandati, allerta: dpc } })
   if (error) throw new Error(error.message)
-  for (const c of nuovi) await avvisa(c.titolo, c.testo)
+  for (const c of nuovi) {
+    await avvisa(c.titolo, c.testo)
+    if (c.id === 'pioggia') await dillo('pioggia', `${c.titolo}. ${c.testo}`)
+  }
   await db.from('letture').delete().lt('t', new Date(adesso - 30 * 864e5).toISOString())
   console.log('meteo ok', Object.keys(sensori).length, nuovi.length)
 }

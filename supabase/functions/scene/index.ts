@@ -4,7 +4,7 @@ import webpush from 'npm:web-push@3.6.7'
 import { confermato, inserisci, richiesta, scaduto, scatta, sceneDellOra, sceneDelSensore, SPENTO, VUOTE, type Azione, type Regole, type Scena, type Stato } from './motore.ts'
 import { impronta, riassunto } from './widget.ts'
 import { casaMuta, segui, type Rete } from './rete.ts'
-import { accese } from './vacanza.js'
+import { accese, tvAccesa } from './vacanza.js'
 
 const url = Deno.env.get('SUPABASE_URL')!, servizio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const db = createClient(url, servizio, { auth: { persistSession: false } })
@@ -172,6 +172,25 @@ async function rete() {
   await avvisa('Casa', testo)
 }
 
+// la TV passa da SmartThings: si accende sul canale TV, al volume scelto nell'app
+async function comandaTv(on: boolean, volume: number) {
+  // deno-lint-ignore no-explicit-any
+  const leggi = async () => (await chiama('smartthings', { azione: 'dispositivi', cerca: true })).dispositivi.find((d: any) => d.tipo === 'tv')
+  const t = await leggi()
+  if (!t) throw new Error('TV non trovata')
+  const manda = (comando: unknown) => chiama('smartthings', { azione: 'comando', id: t.id, comando })
+  if (!on) { await manda({ accesa: false }); return true }
+  if (!t.accesa || !t.online) { await manda({ accesa: true }); await dorme(12000) }
+  if (!(await leggi())?.accesa) return false
+  await manda({ volume })
+  // deno-lint-ignore no-explicit-any
+  const canali = t.sorgenti?.find((s: any) => /^d?tv$/i.test(s.id))
+  if (canali) await manda({ sorgente: canali.id }).catch((e) => console.error('sorgente', String(e)))
+  await dorme(4000)
+  await manda({ volume }) // appena accesa puo' perdersi il primo
+  return true
+}
+
 // modalita' vacanza: con l'allarme inserito la sera le luci vanno a turno, come se ci fosse qualcuno
 async function vacanza(r: Regole) {
   const m = await memoria()
@@ -184,12 +203,29 @@ async function vacanza(r: Regole) {
   const luci = (dati?.dispositivi ?? []).filter((x: any) => x.tipo === 'luce' && (x.tuya || x.ewelink) && (!r.allarme.luci || r.allarme.luci.includes(x.id)))
   // deno-lint-ignore no-explicit-any
   const voluta: string[] = r.allarme.vacanza ? accese(luci.map((x: any) => x.id), Date.now(), dati?.meteo?.lat, dati?.meteo?.lon) : []
+  // deno-lint-ignore no-explicit-any
+  const tv = (dati?.dispositivi ?? []).find((x: any) => x.tipo === 'tv')
+  if (tv && r.allarme.vacanza && r.allarme.tv && tvAccesa(Date.now())) voluta.push(tv.id)
   const ora = new Set(m.vacanza)
   for (const id of new Set([...m.vacanza, ...voluta])) {
     const on = voluta.includes(id)
     if (on === ora.has(id)) continue
     // deno-lint-ignore no-explicit-any
     const x = (dati?.dispositivi ?? []).find((y: any) => y.id === id), q = x && richiesta(x, { on })
+    if (x?.tipo === 'tv') {
+      // se SmartThings rifiuta si riprova ogni 5 minuti; se la TV non da' segni si segna lo stesso, cosi' poi si spegne
+      if (new Date().getMinutes() % 5 && m.fatte.tv) continue
+      try {
+        const volume = Math.min(40, Math.max(1, Math.round(Number(r.allarme.volumeTv) || 12))), ok = await comandaTv(on, volume)
+        if (on) ora.add(id); else ora.delete(id)
+        await cambia((y) => { delete y.fatte.tv })
+        await annota(ok ? `Vacanza: ${on ? `accendo la TV a volume ${volume}` : 'spengo la TV'}` : 'Vacanza: la TV non risponde, forse è senza corrente')
+      } catch (e) {
+        console.error('vacanza tv', String(e))
+        if (!m.fatte.tv) { await cambia((y) => { y.fatte.tv = 'rifiutato' }); await annota('Vacanza: comando alla TV non riuscito, riprovo') }
+      }
+      continue
+    }
     try {
       if (q) await chiama(q.funzione, q.corpo)
       if (on) ora.add(id); else ora.delete(id)
