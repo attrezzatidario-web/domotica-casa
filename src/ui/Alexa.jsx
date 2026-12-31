@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { alexa } from '../lib/server.js'
 import Annuncio from './Annuncio.jsx'
+import { Segmenti } from './Base.jsx'
 
 const FRASI = ['Alexa, chiedi a casa nostra di accendere la lampada 1', 'Alexa, chiedi a casa nostra di spegnere tutte le luci', 'Alexa, chiedi a casa nostra cosa fa la lavatrice', 'Alexa, chiedi a casa nostra di mettere la TV a 20', 'Alexa, chiedi a casa nostra di inserire l’allarme']
 const quando = (t) => {
@@ -8,33 +9,36 @@ const quando = (t) => {
   return d.toDateString() === new Date().toDateString() ? ora : `${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}, ${ora}`
 }
 
-// Cosa si puo' dire e cosa ha capito: e i messaggi da far dire in casa.
+// Finestra fissa con tre pagine: si muove solo l'elenco dentro la pagina, mai la finestra.
 export default function Alexa() {
+  const [pagina, setPagina] = useState('parla')
   const [lista, setLista] = useState(null)
   const [errore, setErrore] = useState('')
-  const [tutte, setTutte] = useState(false)
   useEffect(() => {
+    if (pagina !== 'richieste') return
     let vivo = true
     const leggi = () => !document.hidden && alexa({ azione: 'richieste' }).then((r) => { if (vivo) { setLista(r.richieste); setErrore('') } }, (e) => vivo && setErrore(e.message))
     leggi()
     const t = setInterval(leggi, 8000)
     return () => { vivo = false; clearInterval(t) }
-  }, [])
+  }, [pagina])
   return (
-    <div className="pila">
-      <Annuncio />
-      <div className="sez"><h2>Cosa puoi dirle</h2></div>
-      <p className="vuoto">Di’ «Alexa, apri casa nostra» e poi parla normalmente, oppure tutto insieme:</p>
-      <ul className="frasi">{FRASI.map((f) => <li key={f}>{f}</li>)}</ul>
-      <div className="sez"><h2>Ultime richieste</h2></div>
-      {errore && <p className="errore" role="alert">{errore}</p>}
-      {!lista && !errore && <p className="vuoto">Leggo…</p>}
-      {lista?.length === 0 && <p className="vuoto">Nessuna richiesta ancora.</p>}
-      {lista?.length > 0 && <div className="dialogo">{lista.slice(0, tutte ? 20 : 5).map((r) => (
-        <div key={r.t}><small>{quando(r.t)}</small><p className="chiesto">{r.domanda}</p><p className="detto">{r.risposta}</p></div>
-      ))}</div>}
-      {lista?.length > 5 && !tutte && <button className="btn" onClick={() => setTutte(true)}>Mostra tutte</button>}
-      <p className="vuoto centro">Per l’allarme, a voce si può solo inserire.</p>
+    <div className="alexa">
+      <Segmenti etichetta="Pagina" voci={[['parla', 'Parla'], ['frasi', 'Cosa dirle'], ['richieste', 'Richieste']]} scelta={pagina} cambia={setPagina} />
+      <div className="alexa-pagina" hidden={pagina !== 'parla'}><Annuncio /></div>
+      {pagina === 'frasi' && <div className="alexa-pagina scorre">
+        <p className="vuoto">Di’ «Alexa, apri casa nostra» e poi parla normalmente, oppure tutto insieme:</p>
+        <ul className="frasi">{FRASI.map((f) => <li key={f}>{f}</li>)}</ul>
+        <p className="vuoto">Per l’allarme, a voce si può solo inserire.</p>
+      </div>}
+      {pagina === 'richieste' && <div className="alexa-pagina scorre">
+        {errore && <p className="errore" role="alert">{errore}</p>}
+        {!lista && !errore && <p className="vuoto centro">Leggo…</p>}
+        {lista?.length === 0 && <p className="vuoto centro">Nessuna richiesta ancora.</p>}
+        {lista?.length > 0 && <div className="dialogo">{lista.map((r) => (
+          <div key={r.t}><small>{quando(r.t)}</small><p className="chiesto">{r.domanda}</p><p className="detto">{r.risposta}</p></div>
+        ))}</div>}
+      </div>}
     </div>
   )
 }

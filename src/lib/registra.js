@@ -30,7 +30,9 @@ export async function inMp3(blob) {
   const interi = Int16Array.from(dati, (v) => v * forza), e = new Mp3Encoder(1, 24000, 48), parti = []
   for (let i = 0; i < interi.length; i += 1152) parti.push(new Uint8Array(e.encodeBuffer(interi.subarray(i, i + 1152))))
   parti.push(new Uint8Array(e.flush()))
-  return { mp3: new Blob(parti, { type: 'audio/mpeg' }), durata }
+  // il disegno della voce: 34 barrette
+  const N = 34, passo = Math.floor(dati.length / N), onde = Array.from({ length: N }, (_, i) => { let m = 0; for (let k = i * passo; k < (i + 1) * passo; k += 8) m = Math.max(m, Math.abs(dati[k])); return Math.max(0.12, Math.min(1, m / picco)) })
+  return { mp3: new Blob(parti, { type: 'audio/mpeg' }), durata, onde }
 }
 
 export const inBase64 = (blob) => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(blob) })

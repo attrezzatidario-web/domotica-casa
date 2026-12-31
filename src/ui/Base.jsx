@@ -15,7 +15,7 @@ export function Segmenti({ voci, scelta, cambia, etichetta, className = '' }) {
 }
 
 // Finestra: dal basso sul telefono (si chiude anche tirandola giu'), al centro su iPad e computer.
-export function Finestra({ titolo, sotto, chiudi, children, larga, nascosta }) {
+export function Finestra({ titolo, sotto, chiudi, children, larga, fissa, nascosta }) {
   const rif = useRef(), velo = useRef()
   const [esce, setEsce] = useState(false)
   const via = useRef(), tiro = useRef(null)
@@ -48,7 +48,7 @@ export function Finestra({ titolo, sotto, chiudi, children, larga, nascosta }) {
   }
   return (
     <div ref={velo} hidden={nascosta} className={`velo ${esce ? 'esce' : ''}`} onClick={(e) => e.target === velo.current && via.current()}>
-      <div className={`foglio ${larga ? 'larga' : ''}`} ref={rif} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo}>
+      <div className={`foglio ${larga ? 'larga' : ''} ${fissa ? 'fissa' : ''}`} ref={rif} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titolo}>
         <div className="foglio-testa" onPointerDown={giu} onPointerMove={muovi} onPointerUp={su} onPointerCancel={su}>
           <div><h3>{titolo}</h3>{sotto && <p>{sotto}</p>}</div>
           <button className="tondo piccolo" aria-label="Chiudi" onClick={() => via.current()}><X className="ico" aria-hidden /></button>
