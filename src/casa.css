@@ -398,7 +398,19 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .dc-segno button.t-termometro.esterno { background: #0a84ff; color: #fff; }
 
 /* TV: icona generica del tipo di programma (niente loghi di marca) */
-.tv-stato { display: grid; justify-items: center; gap: 10px; padding: 8px 0 4px; }
-.tv-cerchio { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--riempi); color: var(--debole); transition: background-color .25s, color .25s; }
+.tv-stato { display: grid; justify-items: center; gap: 4px; padding: 8px 0 4px; }
+.tv-cerchio { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--riempi); color: var(--testo-2); transition: background-color .25s, color .25s; }
 .tv-cerchio.su { background: color-mix(in srgb, var(--tinta-tv, #5e5ce6) 16%, transparent); color: var(--tinta-tv, #5e5ce6); }
 .tv-cerchio .ico { width: 30px; height: 30px; }
+/* telecomando della TV */
+.tv-riga { display: flex; justify-content: center; gap: 12px; }
+.tv-riga .tondo { width: 54px; height: 54px; font-size: 14px; font-weight: 600; }
+.tv-riga .segno { font-size: 26px; font-weight: 400; }
+.tv-riga .invito { background: #30b94f; color: #fff; }
+.tv-croce { position: relative; width: 196px; height: 196px; margin: 0 auto; border-radius: 50%; background: var(--riempi); }
+.tv-croce button { position: absolute; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; transition: transform .12s, background-color .12s; }
+.tv-croce .su { top: 0; left: 66px; } .tv-croce .giu { bottom: 0; left: 66px; } .tv-croce .sx { left: 0; top: 66px; } .tv-croce .dx { right: 0; top: 66px; }
+.tv-croce .ok { left: 60px; top: 60px; width: 76px; height: 76px; background: var(--carta, #fff); font-size: 17px; font-weight: 600; }
+.tv-croce button:active { transform: scale(.94); }
+.tv-riga button:disabled, .tv-croce button:disabled, .tv-scelte button:disabled { opacity: .4; }
+.tv-scelte { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }

@@ -60,7 +60,7 @@ test('la TV apre la sua app, non finge uno stato e gli scenari la lasciano stare
   expect(fuori(tv, false)).toMatch(/^https:/)
   expect(fuori({ ...tv, app: 'Alexa' }, true)).toBe(null)
   expect(comandabile(tv)).toBe(false)
-  expect(descrivi(tv)).toBe('Stato della TV')
+  expect(descrivi(tv)).toBe('Telecomando')
   for (const s of SCENARI) expect(comandiScenario(casa, s)).toEqual([])
 })
 

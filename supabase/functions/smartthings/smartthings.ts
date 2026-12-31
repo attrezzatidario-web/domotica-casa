@@ -8,6 +8,12 @@ export const PERMESSI = 'r:devices:* x:devices:*'
 type Stato = Record<string, any>
 const leggi = (s: Stato, capacita: string, voce: string) => s?.[capacita]?.[voce]?.value ?? null
 
+const APP: [RegExp, string][] = [[/netflix/i, 'Netflix'], [/youtube/i, 'YouTube'], [/prime|amazon/i, 'Prime Video'], [/disney/i, 'Disney+'], [/spotify/i, 'Spotify'], [/raiplay/i, 'RaiPlay']]
+const nomeApp = (n: string | null) => APP.find(([r]) => r.test(n ?? ''))?.[1] ?? null
+
+// tasti del telecomando ammessi
+const TASTI = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'OK', 'BACK', 'HOME', 'MUTE', 'VOLUP', 'VOLDOWN', 'CHUP', 'CHDOWN', 'PLAY_BACK', 'FUNCTIONS_NETFLIX', 'FUNCTIONS_YOUTUBE', 'FUNCTIONS_AMAZON', 'DISNEY']
+
 // dal lungo elenco di SmartThings alle poche cose che servono nell'app
 export function sunto(d: Stato, s: Stato, online: boolean) {
   const base = { id: d.deviceId, nome: d.label ?? d.name ?? 'Dispositivo', online }
@@ -17,7 +23,7 @@ export function sunto(d: Stato, s: Stato, online: boolean) {
     return { ...base, tipo: 'lavatrice', macchina: leggi(s, 'washerOperatingState', 'machineState'), fase: leggi(s, 'washerOperatingState', 'washerJobState'), finisce: Number.isNaN(Date.parse(fine)) ? null : fine, remoto: String(leggi(s, 'remoteControlStatus', 'remoteControlEnabled')) === 'true' }
   }
   if (capacita.includes('tvChannel') || capacita.includes('samsungvd.mediaInputSource')) {
-    return { ...base, tipo: 'tv', accesa: leggi(s, 'switch', 'switch') === 'on', volume: leggi(s, 'audioVolume', 'volume'), muto: leggi(s, 'audioMute', 'mute') === 'muted' }
+    return { ...base, tipo: 'tv', accesa: leggi(s, 'switch', 'switch') === 'on', volume: leggi(s, 'audioVolume', 'volume'), muto: leggi(s, 'audioMute', 'mute') === 'muted', app: nomeApp(leggi(s, 'tvChannel', 'tvChannelName')), sorgenti: leggi(s, 'samsungvd.mediaInputSource', 'supportedInputSourcesMap') ?? [] }
   }
   return { ...base, tipo: 'altro' }
 }
@@ -26,6 +32,8 @@ export function sunto(d: Stato, s: Stato, online: boolean) {
 export function comando(c: Stato): Stato | null {
   const uno = (capability: string, command: string, ...a: unknown[]) => ({ component: 'main', capability, command, arguments: a })
   if (['run', 'pause', 'stop'].includes(c?.lavatrice)) return uno('washerOperatingState', 'setMachineState', c.lavatrice)
+  if (TASTI.includes(c?.tasto)) return uno('samsungvd.remoteControl', 'send', c.tasto, 'PRESS_AND_RELEASED')
+  if (typeof c?.sorgente === 'string' && /^\w{1,20}$/.test(c.sorgente)) return uno('samsungvd.mediaInputSource', 'setInputSource', c.sorgente)
   if (typeof c?.accesa === 'boolean') return uno('switch', c.accesa ? 'on' : 'off')
   if (Number.isInteger(c?.volume) && c.volume >= 0 && c.volume <= 100) return uno('audioVolume', 'setVolume', c.volume)
   if (typeof c?.muto === 'boolean') return uno('audioMute', c.muto ? 'mute' : 'unmute')

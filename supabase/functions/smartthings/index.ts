@@ -37,7 +37,12 @@ Deno.serve(async (req) => {
     const q = new URL(req.url).searchParams, code = q.get('code'), stato = q.get('state')
     if (!code || !stato) return torna('errore')
     const { data } = await db.from('smartthings').update({ stato: null, stato_scade: null }).eq('id', 1).eq('stato', stato).gt('stato_scade', adesso()).select('id')
-    if (!data?.length) return torna('scaduto')
+    if (!data?.length) {
+      // certi browser aprono due volte la pagina di ritorno: se il collegamento e' riuscito va bene cosi'
+      await new Promise((r) => setTimeout(r, 2500))
+      const { data: k } = await db.from('smartthings').select('id').eq('id', 1).gt('at_scade', adesso()).maybeSingle()
+      return torna(k ? 'ok' : 'scaduto')
+    }
     try {
       const { error } = await db.from('smartthings').update({ ...await st.primaChiave(code), rinnovo: null, vista: null, letto: null }).eq('id', 1)
       if (error) throw new Error('chiave non salvata')

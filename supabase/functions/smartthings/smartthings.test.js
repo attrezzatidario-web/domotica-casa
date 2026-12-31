@@ -11,7 +11,9 @@ test('la lavatrice diventa poche voci', () => {
 test('passano solo i comandi previsti', () => {
   expect(comando({ lavatrice: 'run' })).toMatchObject({ capability: 'washerOperatingState', command: 'setMachineState', arguments: ['run'] })
   expect(comando({ volume: 12 })).toMatchObject({ command: 'setVolume', arguments: [12] })
-  for (const c of [null, {}, { lavatrice: 'x' }, { volume: 101 }, { capability: 'lock' }]) expect(comando(c)).toBeNull()
+  expect(comando({ tasto: 'HOME' })).toMatchObject({ capability: 'samsungvd.remoteControl', arguments: ['HOME', 'PRESS_AND_RELEASED'] })
+  expect(comando({ sorgente: 'HDMI2' })).toMatchObject({ command: 'setInputSource', arguments: ['HDMI2'] })
+  for (const c of [null, {}, { lavatrice: 'x' }, { volume: 101 }, { tasto: 'POWER_X' }, { sorgente: 'a b' }, { capability: 'lock' }]) expect(comando(c)).toBeNull()
 })
 
 test('accesso e rinnovo seguono la guida SmartThings', async () => {
