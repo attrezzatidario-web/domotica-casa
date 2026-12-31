@@ -28,7 +28,7 @@ export function Finestra({ titolo, sotto, chiudi, children, larga, nascosta }) {
     const tasto = (e) => {
       if (e.key === 'Escape') return via.current()
       if (e.key !== 'Tab') return
-      const f = [...rif.current.querySelectorAll('button:not(:disabled),input,select,a[href],[tabindex="0"]')]
+      const f = [...rif.current.querySelectorAll('button:not(:disabled),input,textarea,select,a[href],[tabindex="0"]')]
       const bordo = e.shiftKey ? [f[0], rif.current].includes(document.activeElement) : document.activeElement === f.at(-1)
       if (bordo) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus() }
     }

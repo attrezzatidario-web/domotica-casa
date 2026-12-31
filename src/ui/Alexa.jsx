@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { alexa } from '../lib/server.js'
+import Annuncio from './Annuncio.jsx'
 
 const FRASI = ['Alexa, chiedi a casa nostra di accendere la lampada 1', 'Alexa, chiedi a casa nostra di spegnere tutte le luci', 'Alexa, chiedi a casa nostra cosa fa la lavatrice', 'Alexa, chiedi a casa nostra di mettere la TV a 20', 'Alexa, chiedi a casa nostra di inserire l’allarme']
 const quando = (t) => {
@@ -7,7 +8,7 @@ const quando = (t) => {
   return d.toDateString() === new Date().toDateString() ? ora : `${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}, ${ora}`
 }
 
-// Cosa si puo' dire e cosa ha capito: da qui l'Echo non si comanda.
+// Cosa si puo' dire e cosa ha capito: e i messaggi da far dire in casa.
 export default function Alexa() {
   const [lista, setLista] = useState(null)
   const [errore, setErrore] = useState('')
@@ -21,7 +22,9 @@ export default function Alexa() {
   }, [])
   return (
     <div className="pila">
-      <p className="vuoto centro">Di’ «Alexa, apri casa nostra» e poi parla normalmente, oppure tutto insieme:</p>
+      <Annuncio />
+      <div className="sez"><h2>Cosa puoi dirle</h2></div>
+      <p className="vuoto">Di’ «Alexa, apri casa nostra» e poi parla normalmente, oppure tutto insieme:</p>
       <ul className="frasi">{FRASI.map((f) => <li key={f}>{f}</li>)}</ul>
       <div className="sez"><h2>Ultime richieste</h2></div>
       {errore && <p className="errore" role="alert">{errore}</p>}
@@ -31,7 +34,7 @@ export default function Alexa() {
         <div key={r.t}><small>{quando(r.t)}</small><p className="chiesto">{r.domanda}</p><p className="detto">{r.risposta}</p></div>
       ))}</div>}
       {lista?.length > 5 && !tutte && <button className="btn" onClick={() => setTutte(true)}>Mostra tutte</button>}
-      <p className="vuoto centro">Da qui si legge soltanto. Per l’allarme, a voce si può solo inserire.</p>
+      <p className="vuoto centro">Per l’allarme, a voce si può solo inserire.</p>
     </div>
   )
 }

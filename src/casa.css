@@ -442,3 +442,17 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .dialogo { display: grid; gap: 18px; } .dialogo > div { display: grid; gap: 6px; } .dialogo p { margin: 0; padding: 9px 14px; border-radius: 18px; max-width: 86%; font-size: 16px; overflow-wrap: anywhere; }
 .dialogo small { justify-self: center; color: var(--testo-2); font-size: 12px; }
 .dialogo .chiesto { justify-self: end; background: #0a6fd8; color: #fff; border-bottom-right-radius: 6px; } .dialogo .detto { justify-self: start; background: var(--riempi); border-bottom-left-radius: 6px; }
+/* messaggi all'Echo */
+.annuncio { display: grid; gap: 12px; }
+.annuncio textarea { width: 100%; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--riempi); color: var(--testo); font: inherit; font-size: 17px; resize: none; }
+.pronte { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; } .pronte::-webkit-scrollbar { display: none; }
+.pronte button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--riempi); font-size: 15px; }
+.registra { display: grid; justify-items: center; gap: 4px; padding: 20px; border-radius: 18px; background: var(--riempi); } .registra b { font-size: 34px; font-variant-numeric: tabular-nums; } .registra small { color: var(--testo-2); }
+.registra i { width: 14px; height: 14px; border-radius: 50%; background: #ff3b30; animation: respira 1.2s ease-in-out infinite alternate; }
+@keyframes respira { to { opacity: .25; transform: scale(.8); } }
+.ascolta { display: flex; align-items: center; gap: 10px; } .ascolta audio { flex: 1; min-width: 0; }
+.annuncio .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .annuncio .btn .ico { width: 18px; height: 18px; }
+.esito { margin: 0; padding: 12px 16px; border-radius: 16px; background: var(--riempi); text-align: center; font-size: 15px; }
+.esito.detto { background: color-mix(in srgb, #30b94f 18%, transparent); } .esito.perso, .esito.errore { background: color-mix(in srgb, #ff9500 20%, transparent); }
+@media (prefers-reduced-motion: reduce) { .registra i { animation: none; } }
+.volume-echo { display: grid; gap: 6px; } .volume-echo small { padding: 0 4px; font-size: 13px; color: var(--testo-2); }

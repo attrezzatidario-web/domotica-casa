@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.58.0'
 import forge from 'npm:node-forge@1.3.1'
 import { aggiorna, chiedeAllarme, comandiTv, correggi, esito, frase, ISTRUZIONI, millanta, parla, racconto, soloNome, STRUMENTO } from './alexa.js'
 import { controlla } from './firma.js'
+import { ATTESA, leggiAudio, LIVELLI, pronuncia, pulisci, statoDi } from './messaggi.js'
 import { daModulo } from '../scene/corsa.js'
 import { richiesta } from '../scene/comanda.js'
 
@@ -92,16 +93,62 @@ const annota = async (domanda: string, risposta: string) => {
   await db.from('alexa').update({ richieste: [{ t: Date.now(), domanda, risposta: risposta.slice(0, 300) }, ...(data?.richieste ?? [])].slice(0, 20) }).eq('id', 1)
 }
 
+// il sensore finto si apre, Alexa avvia la routine di quel volume; poi si richiude per la volta dopo
+async function chiamaEcho(livello: string) {
+  const { data: s } = await db.from('smartthings').select('at,voci').eq('id', 1).single(), id = s?.voci?.[livello]
+  if (!s?.at || !id) throw new Error('sensore non pronto')
+  const metti = async (value: string) => {
+    const r = await fetch(`https://api.smartthings.com/v1/virtualdevices/${id}/events`, { method: 'POST', headers: { Authorization: 'Bearer ' + s.at, 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceEvents: [{ component: 'main', capability: 'contactSensor', attribute: 'contact', value }] }), signal: AbortSignal.timeout(10000) })
+    if (!r.ok) throw new Error('SmartThings ' + r.status)
+  }
+  await metti('closed') // se un altro messaggio l'ha lasciato aperto, senza questo non scatterebbe
+  await new Promise((r) => setTimeout(r, 400))
+  await metti('open')
+  dopo(new Promise((r) => setTimeout(r, 6000)).then(() => metti('closed')))
+}
+
+async function lascia(r: D, di: string) {
+  const testo = pulisci(r.testo), audio = r.audio ? leggiAudio(r.audio) : null, livello = LIVELLI.includes(r.livello) ? r.livello : 'medio'
+  if (r.audio ? !audio : !testo) return { errore: r.audio ? 'Registrazione non valida' : 'Il messaggio è vuoto' }
+  // si tolgono le registrazioni di ieri: servono solo il tempo di essere dette
+  const { data: vecchi } = await db.from('messaggi').select('id,file').not('file', 'is', null).lt('t', new Date(Date.now() - 864e5).toISOString())
+  if (vecchi?.length) { await db.storage.from('messaggi').remove(vecchi.map((v) => v.file)); await db.from('messaggi').update({ file: null }).in('id', vecchi.map((v) => v.id)) }
+  const id = crypto.randomUUID(), file = audio ? `${id}.mp3` : null
+  if (audio) { const { error } = await db.storage.from('messaggi').upload(file!, audio, { contentType: 'audio/mpeg' }); if (error) { console.error('archivio', error.message); return { errore: 'Registrazione non salvata' } } }
+  const { error } = await db.from('messaggi').insert({ id, di, livello, testo: audio ? null : testo, file })
+  if (error) return { errore: 'Messaggio non salvato' }
+  try { await chiamaEcho(livello) } catch (e) { console.error('echo', String(e)); await db.from('messaggi').update({ errore: String(e).slice(0, 100) }).eq('id', id); return { errore: 'Non riesco ad avvisare l’Echo, riprova fra poco' } }
+  return { id }
+}
+
+// i messaggi in attesa, presi una volta sola
+async function inAttesa() {
+  const { data } = await db.from('messaggi').update({ detto: new Date().toISOString() }).is('detto', null).is('errore', null).gt('t', new Date(Date.now() - ATTESA).toISOString()).select('t,testo,file')
+  const voci: D[] = []
+  for (const m of (data ?? []).sort((a, b) => Date.parse(a.t) - Date.parse(b.t)).slice(0, 5)) {
+    if (!m.file) { voci.push({ testo: m.testo }); continue }
+    const { data: u } = await db.storage.from('messaggi').createSignedUrl(m.file, 300)
+    if (u?.signedUrl) voci.push({ audio: u.signedUrl })
+  }
+  return voci
+}
+
 // la nostra app legge le ultime richieste; con la chiave di prova si fa una domanda senza toccare la casa
 const testate = { 'Access-Control-Allow-Origin': 'https://attrezzatidario-web.github.io', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' }
 async function daNoi(req: Request, testo: string) {
   const r = JSON.parse(testo), dai = (d: unknown, status = 200) => Response.json(d, { status, headers: testate })
   const { data: a } = await db.from('alexa').select('richieste,prova').eq('id', 1).single()
+  if (r.azione === 'prova' && r.messaggio) return a?.prova && a.prova.length > 30 && req.headers.get('x-prova') === a.prova ? dai(r.messaggio === 'leggi' ? pronuncia(await inAttesa()) : await lascia(r.messaggio, null as unknown as string)) : dai({}, 401)
   if (r.azione === 'prova') return a?.prova && a.prova.length > 30 && req.headers.get('x-prova') === a.prova ? dai(await rispondi(String(r.domanda).slice(0, 300), [], true)) : dai({}, 401)
   const { data: chi } = await db.auth.getUser((req.headers.get('authorization') ?? '').replace(/^Bearer /, ''))
   if (!chi?.user) return dai({ errore: 'Accesso richiesto' }, 401)
   const { data: membro } = await db.from('membri').select('user_id').eq('user_id', chi.user.id).maybeSingle()
   if (!membro) return dai({ errore: 'Non sei tra le persone di casa' }, 403)
+  if (r.azione === 'messaggio') { const e = await lascia(r, chi.user.id); return dai(e, e.errore ? 400 : 200) }
+  if (r.azione === 'esito') {
+    const { data: m } = await db.from('messaggi').select('t,detto,errore').eq('id', String(r.id)).maybeSingle()
+    return dai({ stato: m ? statoDi(m, Date.now()) : 'errore' })
+  }
   return r.azione === 'richieste' ? dai({ richieste: a?.richieste ?? [] }) : dai({ errore: 'Richiesta non valida' }, 400)
 }
 
@@ -118,6 +165,10 @@ Deno.serve(async (req) => {
 
   const q = j.request, nome = q.intent?.name ?? ''
   if (q.type === 'SessionEndedRequest') { if (q.error) console.error('alexa', JSON.stringify(q.error)); return Response.json({ version: '1.0', response: {} }) }
+  if (q.type === 'LaunchRequest') {
+    const voci = await entro(inAttesa(), 5000, [])
+    if (voci.length) return Response.json(pronuncia(voci))
+  }
   if (q.type === 'LaunchRequest') return Response.json(parla('Dimmi.', { aperta: true }))
   if (['AMAZON.StopIntent', 'AMAZON.CancelIntent', 'AMAZON.NavigateHomeIntent'].includes(nome)) return Response.json(parla('A dopo.'))
   if (nome === 'AMAZON.HelpIntent') return Response.json(parla('Puoi dirmi, per esempio: spegni tutte le luci, che temperatura c’è in camera, oppure farmi una domanda qualsiasi. Cosa ti serve?', { aperta: true }))
