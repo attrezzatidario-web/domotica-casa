@@ -490,31 +490,6 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .trio small.spesa { margin-top: 4px; color: var(--testo-1); font-weight: 600; }
 .prezzo { display: flex; align-items: center; gap: 4px; color: var(--testo-2); } .elenco .prezzo input { width: 76px; }
 
-/* ---------- il cielo di fuori, dietro la casa ---------- */
-.app { --alto: #bfdcf8; --basso: #f2f2f7; --luce: rgba(255, 246, 214, .95); }
-.cielo { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--x) var(--y), var(--luce) 0, transparent 150px), linear-gradient(var(--alto), var(--basso) 62%); animation: sfuma 1.2s ease; }
-.app[data-fase="alba"] { --alto: #c3cdf0; --basso: #fbe9e2; --luce: rgba(255, 214, 178, .95); }
-.app[data-fase="tramonto"] { --alto: #b4bce6; --basso: #fde0cb; --luce: rgba(255, 196, 140, .95); }
-.app[data-fase="notte"] { --alto: #a9b4dc; --basso: #e3e6f3; --luce: rgba(255, 255, 255, .85); }
-.app[data-tempo="nuvole"] { --alto: #c9d1da; --basso: #eef0f4; --luce: rgba(255, 255, 255, .5); }
-.app[data-tempo="pioggia"] { --alto: #b3bfcc; --basso: #e3e7ed; --luce: transparent; }
-.app[data-fase="notte"][data-tempo="nuvole"], .app[data-fase="notte"][data-tempo="pioggia"] { --alto: #a3abc4; --basso: #dfe2ec; --luce: rgba(255, 255, 255, .25); }
-@media (prefers-color-scheme: dark) {
-  .app { --alto: #1b3b5a; --basso: #0b0d12; --luce: rgba(255, 236, 190, .22); }
-  .app[data-fase="alba"] { --alto: #2c3358; --basso: #1c1416; --luce: rgba(255, 190, 140, .3); }
-  .app[data-fase="tramonto"] { --alto: #2b2a52; --basso: #21130f; --luce: rgba(255, 160, 96, .32); }
-  .app[data-fase="notte"] { --alto: #10162e; --basso: #020308; --luce: rgba(214, 224, 255, .2); }
-  .app[data-tempo="nuvole"] { --alto: #262c34; --basso: #0c0d10; --luce: rgba(255, 255, 255, .07); }
-  .app[data-tempo="pioggia"] { --alto: #1d252f; --basso: #090a0d; --luce: transparent; }
-  .app[data-fase="notte"][data-tempo="nuvole"], .app[data-fase="notte"][data-tempo="pioggia"] { --alto: #141824; --basso: #030406; --luce: rgba(255, 255, 255, .05); }
-}
-
-/* dentro una stanza la casa esce dai bordi: sfuma nel colore del cielo che ha dietro. Da intera non serve */
-.app.instanza .cielo { --luce: transparent; }
-.app .tela.intera::before, .app .tela.intera::after { display: none; }
-.app .tela::before { background: linear-gradient(color-mix(in srgb, var(--alto) 68%, var(--basso)), transparent); }
-.app .tela::after { background: linear-gradient(transparent, var(--basso)); }
-
 /* ---------- regolare un segno tenendolo premuto ---------- */
 .dc-segno button { touch-action: none; -webkit-touch-callout: none; }
 .dc-segno { transition: opacity .2s ease; } .dc-segno.sfuma { opacity: .2; } .dc-segno.preso { z-index: 3; } .dc-segno.preso .dc-filo { opacity: 0; }

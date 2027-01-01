@@ -10,7 +10,7 @@ let tocco = 0, giu = false
 for (const [n, v] of [['touchstart', true], ['touchmove', true], ['touchend', false], ['touchcancel', false]]) addEventListener(n, () => { giu = v; tocco = Date.now() }, { passive: true, capture: true })
 const calma = (fino = Date.now() + 3000) => new Promise((ok) => { const prova = () => (Date.now() > fino || (!giu && Date.now() - tocco > 350) ? ok() : setTimeout(prova, 100)); setTimeout(prova, 60) })
 
-export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tvAccesa, luce: giornata }) {
+export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tvAccesa }) {
   const { pianta } = casa
   const tela = useRef(), velo = useRef(), scena = useRef(), segni = useRef({}), ultimi = useRef({})
   const [stato, setStato] = useState('carico')
@@ -97,7 +97,6 @@ export default function Casa3D({ casa, fuoco, setFuoco, comanda, apri, piove, tv
   useEffect(() => { scena.current?.pioggia(piove) }, [piove, stato])
   useEffect(() => { scena.current?.tv(tvAccesa) }, [tvAccesa, stato])
 
-  useEffect(() => { scena.current?.giornata(giornata) }, [giornata, stato])
   useEffect(() => { scena.current?.libera(true) }, [stato])
 
   if (stato === 'errore') return <p className="vuoto centro">Il 3D non parte su questo dispositivo. I comandi restano tutti qui sotto.</p>

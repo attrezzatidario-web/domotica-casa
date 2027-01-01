@@ -17,7 +17,6 @@ import Panico from './ui/Panico.jsx'
 import Casa3D from './tre/Casa3D.jsx'
 import Diario from './ui/Diario.jsx'
 import { useGuasti } from './lib/diario.js'
-import { momento } from './lib/momento.js'
 import useTv from './lib/useTv.js'
 import { cielo } from '../supabase/functions/scene/meteo.js'
 import logo from '../public/icona-192.png?inline'
@@ -104,10 +103,6 @@ function Dentro({ c }) {
   const guasti = useGuasti(casa.dispositivi)
   if (!stanza && guasti?.length) stato.unshift({ tipo: 'guasti', nome: 'Da controllare', Icona: Unplug, su: false, classe: 'allerta l1', testo: guasti.length === 1 ? guasti[0].x.nome : `${guasti.length} apparecchi`, voci: [] })
   const scelto = stato.find((v) => v.tipo === gruppo)
-  // il cielo cambia piano: si riguarda ogni cinque minuti
-  const [adesso, setAdesso] = useState(Date.now)
-  useEffect(() => { const guarda = () => !document.hidden && setAdesso(Date.now()), t = setInterval(guarda, 300000); document.addEventListener('visibilitychange', guarda); return () => { clearInterval(t); document.removeEventListener('visibilitychange', guarda) } }, [])
-  const aria = momento(adesso, meteo)
 
   // con l'allarme scattato le sirene lampeggiano subito, senza aspettare la lettura
   const inAllarme = motore?.allarme?.fase === 'scattato'
@@ -119,8 +114,7 @@ function Dentro({ c }) {
 
   return (
     <>
-      <div className={`app ${casa.pianta ? '' : 'senza3d'} ${stanza ? 'instanza' : ''}`} data-fase={aria.fase} data-tempo={aria.tempo}>
-        <div key={`${aria.fase}${aria.tempo}`} className="cielo" style={{ '--x': `${aria.x}%`, '--y': `${aria.y}%` }} aria-hidden />
+      <div className={`app ${casa.pianta ? '' : 'senza3d'} ${stanza ? 'instanza' : ''}`}>
         <header className="testata">
           <h1 key={fuoco ?? ''}>{stanza?.nome ?? 'Casa'}</h1>
           <button className={`tondo vetro ${allarme.acceso ? 'armato' : ''}`} aria-label={`Scene e allarme: ${allarme.testo}`} onClick={() => setScene(true)}>{allarme.acceso ? <ShieldCheck className="ico" aria-hidden /> : <Workflow className="ico" aria-hidden />}</button>
@@ -128,7 +122,7 @@ function Dentro({ c }) {
           <Pillole key={`p${fuoco}`} lista={stato} apri={(t) => (t === 'guasti' ? setDiario(true) : setGruppo(t))} />
         </header>
 
-        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} tvAccesa={tvAccesa} luce={aria.tempo === 'sereno' || aria.fase === 'notte' ? aria.fase : 'coperto'} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
+        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} tvAccesa={tvAccesa} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
 
         <Pannello
           testa={<>
