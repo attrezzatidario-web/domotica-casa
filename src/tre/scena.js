@@ -23,6 +23,12 @@ const lastraTonda = (l, h, p, r) => { // rettangolo con gli angoli tondi, spesso
   return new THREE.ExtrudeGeometry(f, { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, b - p / 2)
 }
 
+// colore e forza del sole, colore e forza della luce diffusa
+const LUCI = {
+  giorno: ['#fff1dd', 1.7, '#fff8ef', 1.5], alba: ['#ffd3b4', 1.7, '#fff1ea', 1.55], tramonto: ['#ffbd84', 1.8, '#ffeede', 1.5],
+  coperto: ['#f1f3f6', 1.25, '#f3f6fa', 1.8], notte: ['#dbe2ff', 1.35, '#e9ecff', 1.55],
+}
+
 export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () => {}, zoomato = () => {}, apparsa = () => {}, persa = () => {} }) {
   const { W, D, H, locali: LOCALI, punti: PUNTI } = pianta
   const renderer = new THREE.WebGLRenderer({ canvas: tela, alpha: true, antialias: true, powerPreference: 'high-performance' })
@@ -582,6 +588,12 @@ export function creaScena(tela, pianta, { proietta, tocca, velo, armadio = () =>
     },
     ruota: (d) => { girata = true; meta.th += d; rifai(); avvia() },
     libera: (si) => { libera = si },
+    // la tinta della luce segue l'ora e il tempo; la casa resta sempre chiara
+    giornata(come) {
+      const [colore, forza, aria, quanta] = LUCI[come] ?? LUCI.giorno
+      sole.color.set(colore); sole.intensity = forza; ambiente.color.set(aria); ambiente.intensity = quanta
+      fatto = false; avvia()
+    },
     tv(accesa) {
       if (!schermoTv) return
       schermoTv.emissiveIntensity = accesa ? 0.95 : 0

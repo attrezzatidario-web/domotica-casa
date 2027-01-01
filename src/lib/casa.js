@@ -45,6 +45,14 @@ export const fuori = (x, telefono) => (!['tv', 'elettrodomestico', 'lavatrice'].
 
 export const inverti = (x) => (x.tipo === 'tapparella' ? { pos: x.stato.pos > 0 ? 0 : 100 } : { on: !x.stato.on })
 
+// Cosa si regola tenendo premuto un segno sulla casa 3D e scorrendo il dito. null = non ha una quantita'
+export function manopola({ tipo, stato }) {
+  if (tipo === 'luce' && stato.lum != null) return { min: 0, max: 100, passo: 1, v: stato.on ? stato.lum : 0, patch: (v) => (v ? { on: true, lum: v } : { on: false }), testo: (v) => (v ? `${v}%` : 'Spenta') }
+  if (tipo === 'tapparella') return { min: 0, max: 100, passo: 5, v: stato.pos, patch: (pos) => ({ pos }), testo: (v) => (v === 0 ? 'Chiusa' : v === 100 ? 'Aperta' : `${v}%`) }
+  if (tipo === 'clima' && stato.target != null && stato.modo !== 'Aria' && !stato.fuori) return { min: 16, max: 30, passo: 1, v: stato.target, patch: (target) => ({ on: true, target }), testo: gradi }
+  return null
+}
+
 const gradi = (n) => `${String(n).replace('.', ',')}°`
 export { gradi }
 const conta = (n, d) => n.toLocaleString('it-IT', { maximumFractionDigits: d })

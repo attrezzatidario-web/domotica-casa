@@ -1,4 +1,5 @@
 // Scene e allarme: le regole stanno nel database, le esegue il server.
+import { scrivi } from './diario.js'
 import { motore, server } from './server.js'
 
 export const VUOTE = { scene: [], allarme: { sensori: [], sirene: [], uscita: 30, ingresso: 30 } }
@@ -95,7 +96,7 @@ export async function salvaRegole(dati) {
 }
 
 export const statoMotore = () => motore({ azione: 'stato' })
-export const inserisciAllarme = (inserito) => motore({ azione: 'allarme', inserito })
+export const inserisciAllarme = (inserito) => motore({ azione: 'allarme', inserito }).then((r) => { scrivi({ tipo: 'allarme', nome: 'Allarme', testo: inserito ? 'Inserito' : 'Disinserito' }); return r })
 export const panico = () => motore({ azione: 'panico' })
 export const eseguiScena = (id) => motore({ azione: 'esegui', id })
 

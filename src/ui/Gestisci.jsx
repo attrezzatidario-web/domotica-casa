@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, History, Plus } from 'lucide-react'
 import { APP, TIPI } from '../lib/casa.js'
 import { icona } from './Dispositivo.jsx'
 import Collega from './Collega.jsx'
 
-export default function Gestisci({ casa, modifica, esci }) {
+export default function Gestisci({ casa, modifica, diario, esci }) {
   return (
     <div className="pila">
+      <div className="elenco"><button className="riga" onClick={diario}><History className="ico" aria-hidden /><b>Diario della casa</b><ChevronRight className="ico freccia" aria-hidden /></button></div>
       {casa.stanze.map((s) => (
         <section key={s.id}>
           <div className="sez">

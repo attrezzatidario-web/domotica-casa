@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { daModulo } from '../../supabase/functions/scene/corsa.js'
 import { applica, comandiScenario, TIPI } from './casa.js'
 import { collegato, ferma as fermaVera, invia as manda, prova as provaVera, statiVeri } from './ponte.js'
+import { segna } from './diario.js'
 import { server } from './server.js'
 import { creaSincronia } from './sincronia.js'
 
@@ -99,6 +100,7 @@ export function useCasa() {
     comandato.current = Date.now()
     setCasa((c) => applica(c, comandi))
     const { falliti, errore } = await manda(comandi, prima)
+    for (const { id, patch } of comandi) { const x = prima.find((y) => y.id === id); if (x && collegato(x) && !falliti.includes(id)) segna(x, { ...x.stato, ...patch }) }
     if (falliti.length) {
       setCasa((c) => applica(c, falliti.map((id) => ({ id, patch: prima.find((x) => x.id === id).stato }))))
       mostra({ testo: `Comando non riuscito. ${errore}` })

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, ShieldOff, Sun, Workflow } from 'lucide-react'
+import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, ShieldOff, Sun, Unplug, Workflow } from 'lucide-react'
 import { attivo, SCENARI } from './lib/casa.js'
 import { useCasa } from './lib/useCasa.js'
 import { Finestra } from './ui/Base.jsx'
@@ -15,6 +15,9 @@ import Scene from './ui/Scene.jsx'
 import { ascolta, faseAllarme, inserisciAllarme, leggiRegole, panico, statoMotore } from './lib/scene.js'
 import Panico from './ui/Panico.jsx'
 import Casa3D from './tre/Casa3D.jsx'
+import Diario from './ui/Diario.jsx'
+import { useGuasti } from './lib/diario.js'
+import { momento } from './lib/momento.js'
 import useTv from './lib/useTv.js'
 import { cielo } from '../supabase/functions/scene/meteo.js'
 import logo from '../public/icona-192.png?inline'
@@ -97,7 +100,14 @@ function Dentro({ c }) {
   const meteo = useMeteo(casa.meteo)
   const stato = pillole(stanza ? casa.dispositivi.filter((d) => d.stanza === fuoco) : casa.dispositivi)
   if (!stanza) stato.unshift(pillolaMeteo(meteo, fuoriVero(casa)))
+  const [diario, setDiario] = useState(false)
+  const guasti = useGuasti(casa.dispositivi)
+  if (!stanza && guasti?.length) stato.unshift({ tipo: 'guasti', nome: 'Da controllare', Icona: Unplug, su: false, classe: 'allerta l1', testo: guasti.length === 1 ? guasti[0].x.nome : `${guasti.length} apparecchi`, voci: [] })
   const scelto = stato.find((v) => v.tipo === gruppo)
+  // il cielo cambia piano: si riguarda ogni cinque minuti
+  const [adesso, setAdesso] = useState(Date.now)
+  useEffect(() => { const guarda = () => !document.hidden && setAdesso(Date.now()), t = setInterval(guarda, 300000); document.addEventListener('visibilitychange', guarda); return () => { clearInterval(t); document.removeEventListener('visibilitychange', guarda) } }, [])
+  const aria = momento(adesso, meteo)
 
   // con l'allarme scattato le sirene lampeggiano subito, senza aspettare la lettura
   const inAllarme = motore?.allarme?.fase === 'scattato'
@@ -109,15 +119,16 @@ function Dentro({ c }) {
 
   return (
     <>
-      <div className={`app ${casa.pianta ? '' : 'senza3d'} ${stanza ? 'instanza' : ''}`}>
+      <div className={`app ${casa.pianta ? '' : 'senza3d'} ${stanza ? 'instanza' : ''}`} data-fase={aria.fase} data-tempo={aria.tempo}>
+        <div key={`${aria.fase}${aria.tempo}`} className="cielo" style={{ '--x': `${aria.x}%`, '--y': `${aria.y}%` }} aria-hidden />
         <header className="testata">
           <h1 key={fuoco ?? ''}>{stanza?.nome ?? 'Casa'}</h1>
           <button className={`tondo vetro ${allarme.acceso ? 'armato' : ''}`} aria-label={`Scene e allarme: ${allarme.testo}`} onClick={() => setScene(true)}>{allarme.acceso ? <ShieldCheck className="ico" aria-hidden /> : <Workflow className="ico" aria-hidden />}</button>
           <button className="tondo vetro" aria-label="Impostazioni" onClick={() => setGestisci(true)}><Settings className="ico" aria-hidden /></button>
-          <Pillole key={`p${fuoco}`} lista={stato} apri={setGruppo} />
+          <Pillole key={`p${fuoco}`} lista={stato} apri={(t) => (t === 'guasti' ? setDiario(true) : setGruppo(t))} />
         </header>
 
-        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} tvAccesa={tvAccesa} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
+        {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} tvAccesa={tvAccesa} luce={aria.tempo === 'sereno' || aria.fase === 'notte' ? aria.fase : 'coperto'} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
 
         <Pannello
           testa={<>
@@ -177,11 +188,13 @@ function Dentro({ c }) {
 
       {x && <Finestra fissa={x.tipo === 'alexa'} titolo={x.nome} sotto={`${nomeStanza(x.stanza)} · ${x.app}`} chiudi={() => setAperto(null)}><Regola x={x} energia={casa.energia} salvaEnergia={c.salvaEnergia} comanda={c.comanda} ferma={c.ferma} prova={c.prova} regolaCorsa={c.regolaCorsa} consumo={casa.dispositivi.find((d) => d.misura === x.id)?.stato} /></Finestra>}
 
-      {scene && <Scene casa={casa} motore={motore} rileggi={rileggi} mostra={c.mostra} chiudi={() => setScene(false)} />}
+      {scene && <Scene casa={casa} motore={motore} rileggi={rileggi} mostra={c.mostra} diario={() => { setScene(false); setDiario(true) }} chiudi={() => setScene(false)} />}
+
+      {diario && <Diario guasti={guasti} mostra={c.mostra} chiudi={() => setDiario(false)} />}
 
       {gestisci && (
         <Finestra titolo="Impostazioni" larga nascosta={!!form} chiudi={() => setGestisci(false)}>
-          <Gestisci casa={casa} modifica={setForm} esci={() => server.auth.signOut({ scope: 'local' })} />
+          <Gestisci casa={casa} modifica={setForm} diario={() => { setGestisci(false); setDiario(true) }} esci={() => server.auth.signOut({ scope: 'local' })} />
         </Finestra>
       )}
       {form?.dispositivo && (

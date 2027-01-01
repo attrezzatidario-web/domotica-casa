@@ -27,7 +27,7 @@ const Giorni = ({ scelti, cambia }) => (
 )
 const iconaQuando = (q, casa) => q.tipo === 'orario' ? Clock : q.tipo === 'tasto' ? Hand : casa.dispositivi.find((x) => x.id === q.id)?.tipo === 'movimento' ? PersonStanding : DoorOpen
 
-export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
+export default function Scene({ casa, motore, rileggi, mostra, diario, chiudi }) {
   const [regole, setRegole] = useState(ultimeRegole)
   const [bozza, setBozza] = useState(null) // { scena, passo }
   const [regolaAllarme, setRegolaAllarme] = useState(false)
@@ -132,6 +132,7 @@ export default function Scene({ casa, motore, rileggi, mostra, chiudi }) {
               <section>
                 <div className="sez"><h2>Ultimi eventi</h2></div>
                 <div className="elenco">{motore.diario.slice(0, 5).map((d, i) => <div key={i} className="riga evento"><span>{d.testo}</span><small>{ora(d.t)}</small></div>)}</div>
+                {diario && <button className="btn sotto" onClick={diario}>Apri il diario della casa</button>}
               </section>
             )}
           </div>
