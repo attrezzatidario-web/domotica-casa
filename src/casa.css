@@ -509,3 +509,6 @@ button.tessera-int:active .cerchio { transform: scale(.82); }
 .tempo i.rosso { background: #ff3b30; color: #fff; } .tempo i.verde { background: #30b94f; color: #fff; } .tempo i.giallo { background: #ffcc33; color: #1c1c1e; }
 .tempo span { display: grid; min-width: 0; } .tempo b { font-size: 16px; font-weight: 500; } .tempo small { font-size: 14px; color: var(--testo-2); }
 .btn.sotto { margin-top: 10px; }
+
+/* ogni tipo ha il suo colore: senza, da acceso l'icona sarebbe bianca su bianco */
+.t-lavatrice { --tinta: #0097a7; } .t-centralina { --tinta: #ff3b30; } .t-termometro { --tinta: #8e8e93; }
