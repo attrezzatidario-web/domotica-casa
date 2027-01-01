@@ -84,7 +84,7 @@ h1, h2, h3, p { margin: 0; }
   .dc-segno button.su:is(.t-sensore, .t-tv, .t-sirena) { color: #ff6961; }
 }
 .dc-filo { position: absolute; left: 0; top: -.5px; height: 1px; width: var(--lungo, 0); background: var(--segno); opacity: .5; transform-origin: 0 50%; transform: rotate(var(--verso, 0rad)) translateX(var(--da, 14px)); pointer-events: none; }
-.t-modem { --tinta: #ff3b30; } .t-movimento { --tinta: #af52de; } .t-sirena { --tinta: #ff3b30; } .t-luce { --tinta: #ffcc00; --su-tinta: #1c1c1e; } .t-clima { --tinta: #ff8a00; } .t-tapparella { --tinta: #0a84ff; } .t-sensore { --tinta: #ff3b30; } .t-presa { --tinta: #30b94f; } .t-tv { --tinta: #5e5ce6; } .t-elettrodomestico { --tinta: #00a6b8; } .t-bimby { --tinta: #34a853; }
+.t-modem { --tinta: #ff3b30; } .t-movimento { --tinta: #af52de; } .t-sirena { --tinta: #ff3b30; } .t-luce { --tinta: #ffcc00; --su-tinta: #1c1c1e; } .t-clima { --tinta: #ff8a00; } .t-tapparella { --tinta: #0a84ff; } .t-sensore { --tinta: #ff3b30; } .t-presa { --tinta: #30b94f; } .t-tv { --tinta: #5e5ce6; } .t-elettrodomestico { --tinta: #00a6b8; }
 
 /* ---------- pannello ---------- */
 .pannello { --trascina: 1; --fuori-vista: calc(var(--peek) + var(--sa-b)); position: absolute; z-index: 3; left: var(--sa-l); right: var(--sa-r); bottom: 0; height: calc(100% - var(--sa-t) - 12px); display: flex; flex-direction: column; border-radius: 30px 30px 0 0; background: var(--pannello); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: inset 0 .5px 0 var(--linea), 0 -8px 30px rgba(0, 0, 0, .12); transform: translate3d(0, calc(100% - var(--fuori-vista)), 0); transition: transform .55s var(--molla); touch-action: none; animation: sale .7s var(--molla); }

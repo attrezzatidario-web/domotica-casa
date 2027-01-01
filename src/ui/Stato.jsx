@@ -1,4 +1,4 @@
-import { Blinds, CookingPot, DoorClosed, DoorOpen, Lightbulb, Router, Thermometer, WashingMachine } from 'lucide-react'
+import { Blinds, DoorClosed, DoorOpen, Lightbulb, Router, Thermometer, WashingMachine } from 'lucide-react'
 import { attivo, descrivi, gradi } from '../lib/casa.js'
 import { cielo } from '../../supabase/functions/scene/meteo.js'
 import { CIELO } from './Meteo.jsx'
@@ -19,8 +19,6 @@ export function pillole(dispositivi) {
   const lista = []
   const giu = di('modem').filter(attivo)
   if (giu.length) lista.push({ tipo: 'modem', nome: 'Internet', Icona: Router, su: true, testo: 'Non risulta', voci: giu })
-  const cucina = di('bimby').filter(attivo)
-  if (cucina.length) lista.push({ tipo: 'bimby', nome: 'Bimby', Icona: CookingPot, su: true, testo: descrivi(cucina[0]), voci: cucina })
   const bucato = di('lavatrice').filter(attivo)
   if (bucato.length) lista.push({ tipo: 'lavatrice', nome: 'Lavasciuga', Icona: WashingMachine, su: true, testo: descrivi(bucato[0]), voci: bucato })
   const luci = di('luce')

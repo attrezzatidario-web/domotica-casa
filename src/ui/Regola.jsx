@@ -2,7 +2,7 @@ import { benessere, rugiada } from '../../supabase/functions/scene/meteo.js'
 import { useEffect, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import qrcode from 'qrcode-generator'
-import { bimbyFase, descrivi, gradi, secondiBimby, testoWifi } from '../lib/casa.js'
+import { descrivi, gradi, testoWifi } from '../lib/casa.js'
 import { Batteria, Fuori } from './Dispositivo.jsx'
 import { Segmenti } from './Base.jsx'
 import Alexa from './Alexa.jsx'
@@ -175,33 +175,6 @@ function Modem({ x, manda }) {
   )
 }
 
-// Solo da guardare: il Bimby non si puo' avviare ne' comandare da fuori.
-function Bimby({ x }) {
-  const s = x.stato, fase = bimbyFase(s), resto = secondiBimby(s, fase)
-  const [, batti] = useState(0)
-  useEffect(() => {
-    if (fase !== 'cottura') return
-    const t = setInterval(() => batti((n) => n + 1), 1000)
-    return () => clearInterval(t)
-  }, [fase])
-  const attivo = fase !== 'fermo'
-  return (
-    <div className="pila">
-      <p className="grande">{fase === 'cottura' && resto != null ? `${Math.floor(resto / 60)}:${String(resto % 60).padStart(2, '0')}` : descrivi(x)}</p>
-      {attivo && s.ricetta && <p className="centro"><b>{s.ricetta}</b></p>}
-      {attivo && s.passo && <p className="vuoto centro">{s.passo}</p>}
-      {attivo && (s.temperatura != null || s.obiettivo != null) && (
-        <div className="elenco">
-          {s.temperatura != null && <div><span>Temperatura</span><span>{gradi(s.temperatura)}</span></div>}
-          {s.obiettivo != null && <div><span>Impostata</span><span>{gradi(s.obiettivo)}</span></div>}
-        </div>
-      )}
-      {attivo && s.messaggio && <p className="vuoto centro">{s.messaggio}</p>}
-      {!attivo && <p className="vuoto centro">{s.collegato === false ? 'Il server non riesce a collegarsi a Cookidoo.' : 'Quando avvii una cottura, la vedi qui.'}</p>}
-    </div>
-  )
-}
-
 function Tapparella({ x, manda, ferma, regola }) {
   const [regolo, setRegolo] = useState(false)
   if (regolo) return <Corsa x={x} regola={regola} fine={() => setRegolo(false)} />
@@ -229,7 +202,6 @@ function Comandi({ x, comanda, ferma, prova, regolaCorsa, consumo, energia, salv
         {!x.ewelink && <p className="vuoto">Mostrerà aperta o chiusa quando colleghi Sonoff dalle impostazioni.</p>}
       </div>
     )
-  if (tipo === 'bimby') return <Bimby x={x} />
   if (tipo === 'termometro') return stato.temp == null ? <p className="vuoto centro">Il sensore non risponde.</p> : (
     <div className="pila">
       <p className="grande">{gradi(stato.temp)} · {Math.round(stato.um)}%</p>

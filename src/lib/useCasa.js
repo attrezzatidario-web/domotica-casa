@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { daModulo } from '../../supabase/functions/scene/corsa.js'
-import { applica, comandiScenario, TIPI } from './casa.js'
+import { applica, attivo, comandiScenario, TIPI } from './casa.js'
 import { collegato, ferma as fermaVera, invia as manda, prova as provaVera, statiVeri } from './ponte.js'
 import { segna } from './diario.js'
 import { server } from './server.js'
@@ -83,16 +83,16 @@ export function useCasa() {
     }
     controlla()
     const giro = setInterval(controlla, 60000)
-    // il Bimby cambia in fretta: si guarda ogni 10 secondi, e mentre cucina si aggiornano i minuti
-    const cucina = setInterval(async () => {
-      const suoi = !document.hidden && ultima.current?.dispositivi.filter((x) => x.bimby || ((x.smartthings || x.tipo === 'contatore') && attivo(x)))
+    // la lavatrice che lavora cambia in fretta: si guarda ogni 10 secondi
+    const svelto = setInterval(async () => {
+      const suoi = !document.hidden && ultima.current?.dispositivi.filter((x) => (x.smartthings || x.tipo === 'contatore') && attivo(x))
       if (!suoi?.length) return
       try { const c = await statiVeri(suoi); if (c.length) setCasa((x) => applica(x, c)) } catch { /* si riprova al giro dopo */ }
-      if (suoi.some((x) => attivo(x))) batti((n) => n + 1)
+      batti((n) => n + 1)
     }, 10000)
     document.addEventListener('visibilitychange', controlla)
     document.addEventListener('visibilitychange', torna)
-    return () => { server.removeChannel(canale); clearInterval(giro); clearInterval(cucina); document.removeEventListener('visibilitychange', controlla); document.removeEventListener('visibilitychange', torna) }
+    return () => { server.removeChannel(canale); clearInterval(giro); clearInterval(svelto); document.removeEventListener('visibilitychange', controlla); document.removeEventListener('visibilitychange', torna) }
   }, [accesso])
 
   const invia = useCallback(async (comandi) => {

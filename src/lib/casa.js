@@ -1,7 +1,7 @@
 // Regole della casa: funzioni pure, senza interfaccia.
 import { lavora, minuti, nomeFase } from '../../supabase/functions/smartthings/lavatrice.js'
 
-export const APP = ['Da collegare', 'SmartLife', 'eWeLink', 'MOES', 'Trust WiFi', 'hOn', 'SmartThings', 'Alexa', 'Cookidoo']
+export const APP = ['Da collegare', 'SmartLife', 'eWeLink', 'MOES', 'Trust WiFi', 'hOn', 'SmartThings', 'Alexa']
 
 export const TIPI = {
   luce: { nome: 'Luce', stato: { on: false, lum: 100 } },
@@ -16,29 +16,17 @@ export const TIPI = {
   sirena: { nome: 'Sirena', stato: { fuori: false } },
   centralina: { nome: 'Centralina Zigbee', stato: { fuori: false } }, // si legge soltanto
   modem: { nome: 'Modem', stato: { linea: null } }, // linea: null = non si sa
-  bimby: { nome: 'Bimby', stato: { fase: null } }, // si legge soltanto
   termometro: { nome: 'Temperatura e umidità', stato: { temp: null, um: null } },
   alexa: { nome: 'Alexa', stato: {} }, // parla con Claude: qui si vedono le ultime richieste
   contatore: { nome: 'Misuratore di consumo', stato: { w: null } }, // si legge soltanto: non puo' spegnere nulla
 }
 
-// Cosa sta facendo il Bimby adesso. Le notifiche possono perdersi: una cottura vecchia non resta accesa per sempre.
-export function bimbyFase({ fase, finisce, quando }, ora = Date.now()) {
-  if (!fase || quando == null || fase === 'fermo') return 'fermo'
-  if (fase === 'pausa') return ora - quando < 2 * 3600000 ? 'pausa' : 'fermo'
-  if (fase === 'finito') return ora - quando < 15 * 60000 ? 'finito' : 'fermo'
-  if (finisce && ora > finisce) return ora - finisce < 15 * 60000 ? 'finito' : 'fermo'
-  return ora - quando < 6 * 3600000 ? 'cottura' : 'fermo'
-}
-export const secondiBimby = ({ finisce, restano }, fase, ora = Date.now()) =>
-  fase === 'cottura' && finisce ? Math.max(0, Math.round((finisce - ora) / 1000)) : fase === 'pausa' ? restano ?? null : null
-
-export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'bimby' ? bimbyFase(stato) !== 'fermo' : tipo === 'termometro' ? false : tipo === 'contatore' ? stato.w >= 5 : tipo === 'lavatrice' ? lavora(stato) : !!stato.on) // il modem si fa notare solo se qualcosa non va
+export const attivo = ({ tipo, stato }) => (tipo === 'tapparella' ? stato.pos > 0 : tipo === 'sensore' ? stato.aperto === true : tipo === 'movimento' ? stato.movimento === true : tipo === 'sirena' ? stato.suona === true || stato.corrente === false : tipo === 'centralina' ? stato.fuori === true : tipo === 'modem' ? stato.linea === false : tipo === 'termometro' ? false : tipo === 'contatore' ? stato.w >= 5 : tipo === 'lavatrice' ? lavora(stato) : !!stato.on) // il modem si fa notare solo se qualcosa non va
 
 // Elettrodomestici e sensori si guardano, non si comandano; la TV apre la sua app.
 // Porta o finestra chiusa per certo: si segna in verde. Se non risponde non e' mai verde.
 export const chiuso = ({ tipo, stato }) => tipo === 'sensore' && stato.aperto === false
-export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'bimby', 'termometro', 'centralina', 'contatore', 'alexa'].includes(x.tipo)
+export const comandabile = (x) => !['elettrodomestico', 'lavatrice', 'sensore', 'movimento', 'sirena', 'tv', 'modem', 'termometro', 'centralina', 'contatore', 'alexa'].includes(x.tipo)
 
 // Sul telefono si apre l'app, sul computer (dove l'app non c'e') la pagina web.
 export const fuori = (x, telefono) => (!['tv', 'elettrodomestico', 'lavatrice'].includes(x.tipo) || x.app !== 'SmartThings' ? null : telefono ? 'smartthings://' : 'https://my.smartthings.com/')
@@ -75,7 +63,7 @@ export function scritta(x, tvAccesa) {
   return null
 }
 
-export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
+export function descrivi({ tipo, stato, ewelink, app, smartthings }) {
   if (tipo === 'lavatrice') {
     if (!smartthings) return 'Da collegare'
     if (stato.fuori) return 'Non in linea'
@@ -83,12 +71,6 @@ export function descrivi({ tipo, stato, ewelink, app, bimby, smartthings }) {
     if (stato.macchina === 'paused') return 'In pausa'
     const m = minuti(stato)
     return [m != null && `${m} min`, nomeFase(stato.fase)].filter(Boolean).join(' · ') || 'In funzione'
-  }
-  if (tipo === 'bimby') {
-    if (!bimby) return 'Da collegare'
-    const fase = bimbyFase(stato), s = secondiBimby(stato, fase)
-    if (fase === 'cottura') return [s != null && `${Math.ceil(s / 60)} min`, stato.temperatura != null && gradi(stato.temperatura)].filter(Boolean).join(' · ') || 'Sta cucinando'
-    return fase === 'pausa' ? 'In pausa' : fase === 'finito' ? 'Pronto' : stato.collegato === false ? 'Non in ascolto' : 'Fermo'
   }
   if (tipo === 'contatore') return stato.w == null ? (ewelink ? 'Non risponde' : 'Da collegare') : watt(stato.w)
   if (tipo === 'termometro') return stato.temp == null ? (ewelink ? 'Non risponde' : 'Da collegare') : `${gradi(stato.temp)} · ${Math.round(stato.um)}%`

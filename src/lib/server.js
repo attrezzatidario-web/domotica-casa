@@ -18,12 +18,6 @@ async function chiama(funzione, richiesta) {
 export const ewelink = (r) => chiama('ewelink', r)
 export const tuya = (r) => chiama('tuya', r)
 export const hon = (r) => chiama('hon', r)
-// il Bimby si legge soltanto: qui prende la stessa forma degli altri collegamenti
-export async function bimby() {
-  const { cottura: c, collegato } = await chiama('bimby', { azione: 'stato' })
-  const letto = { collegato, fase: c?.stato ?? 'fermo', ricetta: c?.ricetta ?? null, passo: c?.passo ?? null, finisce: c?.finisce ?? null, restano: c?.restano ?? null, temperatura: c?.temperatura ?? null, obiettivo: c?.obiettivo ?? null, messaggio: c?.messaggio ?? null, quando: c?.quando ?? null }
-  return { dispositivi: [{ id: 'tm7', canali: [{ canale: '0', bimby: letto }] }] }
-}
 export const motore = (r) => chiama('scene', r)
 export const smartthings = (r) => chiama('smartthings', r)
 // la lavasciuga prende la stessa forma degli altri collegamenti
