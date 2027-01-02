@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, ShieldOff, Sun, Unplug, Workflow } from 'lucide-react'
+import { Check, DoorOpen, LogOut, Moon, Settings, ShieldCheck, ShieldOff, Sun, ReceiptEuro, Unplug, Workflow } from 'lucide-react'
 import { attivo, SCENARI } from './lib/casa.js'
 import { useCasa } from './lib/useCasa.js'
 import { Finestra } from './ui/Base.jsx'
@@ -15,7 +15,9 @@ import Scene from './ui/Scene.jsx'
 import { ascolta, faseAllarme, inserisciAllarme, leggiRegole, panico, statoMotore } from './lib/scene.js'
 import Panico from './ui/Panico.jsx'
 import Casa3D from './tre/Casa3D.jsx'
+import Bollette from './ui/Bollette.jsx'
 import Diario from './ui/Diario.jsx'
+import { analisi } from '../supabase/functions/bollette/conti.js'
 import { useGuasti } from './lib/diario.js'
 import useTv from './lib/useTv.js'
 import { cielo } from '../supabase/functions/scene/meteo.js'
@@ -100,8 +102,10 @@ function Dentro({ c }) {
   const stato = pillole(stanza ? casa.dispositivi.filter((d) => d.stanza === fuoco) : casa.dispositivi)
   if (!stanza) stato.unshift(pillolaMeteo(meteo, fuoriVero(casa)))
   const [diario, setDiario] = useState(false)
+  const [bollette, setBollette] = useState(false)
   const guasti = useGuasti(casa.dispositivi)
   if (!stanza && guasti?.length) stato.unshift({ tipo: 'guasti', nome: 'Da controllare', Icona: Unplug, su: false, classe: 'allerta l1', testo: guasti.length === 1 ? guasti[0].x.nome : `${guasti.length} apparecchi`, voci: [] })
+  if (!stanza) { const g = analisi(casa.energia, Date.now())?.giorno; stato.push({ tipo: 'bollette', nome: 'Bollette', Icona: ReceiptEuro, su: false, testo: g ? `circa ${g.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })} al giorno` : 'Aggiungi la prima', voci: [] }) }
   const scelto = stato.find((v) => v.tipo === gruppo)
 
   // con l'allarme scattato le sirene lampeggiano subito, senza aspettare la lettura
@@ -119,7 +123,7 @@ function Dentro({ c }) {
           <h1 key={fuoco ?? ''}>{stanza?.nome ?? 'Casa'}</h1>
           <button className={`tondo vetro ${allarme.acceso ? 'armato' : ''}`} aria-label={`Scene e allarme: ${allarme.testo}`} onClick={() => setScene(true)}>{allarme.acceso ? <ShieldCheck className="ico" aria-hidden /> : <Workflow className="ico" aria-hidden />}</button>
           <button className="tondo vetro" aria-label="Impostazioni" onClick={() => setGestisci(true)}><Settings className="ico" aria-hidden /></button>
-          <Pillole key={`p${fuoco}`} lista={stato} apri={(t) => (t === 'guasti' ? setDiario(true) : setGruppo(t))} />
+          <Pillole key={`p${fuoco}`} lista={stato} apri={(t) => (t === 'guasti' ? setDiario(true) : t === 'bollette' ? setBollette(true) : setGruppo(t))} />
         </header>
 
         {casa.pianta && <main className="palco"><Casa3D casa={vera} fuoco={fuoco} setFuoco={setFuoco} comanda={c.comanda} apri={setAperto} tvAccesa={tvAccesa} piove={!!meteo && ['pioggia', 'temporale'].includes(cielo(meteo.ora.codice).tipo)} /></main>}
@@ -184,11 +188,12 @@ function Dentro({ c }) {
 
       {scene && <Scene casa={casa} motore={motore} rileggi={rileggi} mostra={c.mostra} diario={() => { setScene(false); setDiario(true) }} chiudi={() => setScene(false)} />}
 
+      {bollette && <Bollette energia={casa.energia} contatore={casa.dispositivi.find((d) => d.tipo === 'contatore')} salva={c.salvaEnergia} mostra={c.mostra} chiudi={() => setBollette(false)} />}
       {diario && <Diario guasti={guasti} mostra={c.mostra} chiudi={() => setDiario(false)} />}
 
       {gestisci && (
         <Finestra titolo="Impostazioni" larga nascosta={!!form} chiudi={() => setGestisci(false)}>
-          <Gestisci casa={casa} modifica={setForm} diario={() => { setGestisci(false); setDiario(true) }} esci={() => server.auth.signOut({ scope: 'local' })} />
+          <Gestisci casa={casa} modifica={setForm} diario={() => { setGestisci(false); setDiario(true) }} bollette={() => { setGestisci(false); setBollette(true) }} esci={() => server.auth.signOut({ scope: 'local' })} />
         </Finestra>
       )}
       {form?.dispositivo && (

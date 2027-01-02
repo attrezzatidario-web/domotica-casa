@@ -26,4 +26,5 @@ export async function lavatrice(r) {
   return { dispositivi: l ? [{ id: 'lavatrice', canali: [{ canale: '0', lavatrice: l.stato }], codice: l.id }] : [] }
 }
 export const alexa = (r) => chiama('alexa', r)
+export const bollette = (r) => chiama('bollette', r)
 export const tv = (r) => chiama('tv', r)

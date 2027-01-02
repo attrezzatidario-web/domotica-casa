@@ -26,17 +26,17 @@ async function chiama(funzione: string, corpo: unknown, altre = {}) {
 
 async function situazione() {
   const leggi = (f: string) => entro(chiama(f, { azione: 'dispositivi' }).then((j) => j.dispositivi as D[]), 2200, [])
-  const [casa, motore, tv, letture, tuya, ewelink, st] = await Promise.all([
+  const [casa, motore, tv, letture, tuya, ewelink, st, consumi] = await Promise.all([
     db.from('casa').select('dati').eq('id', 1).single(), db.from('motore').select('dati').eq('id', 1).single(),
     db.from('tv').select('stato,visto').eq('id', 1).maybeSingle(), db.from('letture').select('t,dati').order('t', { ascending: false }).limit(1), leggi('tuya'), leggi('ewelink'),
-    db.from('smartthings').select('lavatrice').eq('id', 1).maybeSingle(),
+    db.from('smartthings').select('lavatrice').eq('id', 1).maybeSingle(), db.from('consumi').select('giorno,kwh').order('giorno', { ascending: false }).limit(3),
   ])
   const bucato = st.data?.lavatrice?.stato
   const dati = casa.data?.dati ?? {}, l = letture.data?.[0]
   const inLinea = tv.data?.visto && Date.now() - Date.parse(tv.data.visto) < 45000
   return {
     dispositivi: aggiorna(dati.dispositivi ?? [], [...tuya, ...ewelink], daModulo).map((x: D) => (x.tipo === 'lavatrice' && bucato ? { ...x, stato: bucato } : x)) as D[], stanze: dati.stanze ?? [], allarme: motore.data?.dati?.allarme?.fase ?? 'spento',
-    tv: inLinea ? tv.data?.stato : null, meteo: l && Date.now() - Date.parse(l.t) < 36e5 ? l.dati.prev : null, adesso: Date.now(),
+    tv: inLinea ? tv.data?.stato : null, meteo: l && Date.now() - Date.parse(l.t) < 36e5 ? l.dati.prev : null, adesso: Date.now(), energia: dati.energia, consumi: consumi.data ?? [],
   }
 }
 

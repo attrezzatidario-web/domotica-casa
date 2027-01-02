@@ -8,7 +8,7 @@ export default function Contatore({ x, energia, salva }) {
   const prezzo = energia?.prezzo, [scritto, setScritto] = useState(null) // il prezzo mentre lo si scrive
   const fissa = () => {
     const v = Number(String(scritto).replace(',', '.'))
-    if (scritto !== null && v > 0 && v < 2 && v !== prezzo) salva({ prezzo: v })
+    if (scritto !== null && v > 0 && v < 2 && v !== prezzo) salva({ ...energia, prezzo: v })
     setScritto(null)
   }
   const s = x.stato, pieno = s.maxW ?? 3840

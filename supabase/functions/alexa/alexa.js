@@ -1,4 +1,5 @@
 // Alexa di casa: funzioni pure, senza rete.
+import { perAlexa } from '../bollette/conti.js'
 import { lavora, minuti, nomeFase, nomeLivello } from '../smartthings/lavatrice.js'
 
 // Alexa consegna la frase senza la prima parola: la si rimette leggendo il nome dell'intento (Dico_accendi).
@@ -54,7 +55,7 @@ const bucato = (s, ora) => {
 }
 
 // la casa raccontata in poche righe a Claude (niente indirizzi, chiavi o codici dei produttori)
-export function racconto({ dispositivi, stanze, allarme, tv, meteo, adesso }) {
+export function racconto({ dispositivi, stanze, allarme, tv, meteo, adesso, energia, consumi }) {
   const st = (id) => stanze.find((s) => s.id === id)?.nome ?? id
   const righe = dispositivi.flatMap((x) => {
     const s = x.stato ?? {}, com = comandabile(x) ? ` [id ${x.id}]` : ''
@@ -75,6 +76,7 @@ export function racconto({ dispositivi, stanze, allarme, tv, meteo, adesso }) {
     `- TV: ${tv?.accesa ? 'accesa' + (tv.app ? ` su ${tv.app}` : '') : 'stato non noto, forse spenta: i comandi si mandano comunque'}`,
     `- Allarme di casa: ${allarme === 'spento' ? 'disinserito' : allarme === 'inserito' ? 'inserito' : 'in corso'}`,
     ...(meteo ? [`- Previsione fuori adesso: ${meteo.temp} gradi`] : []),
+    ...perAlexa(energia, dispositivi.find((x) => x.tipo === 'contatore' && !x.muto), consumi, adesso),
   ].join('\n')
 }
 
@@ -85,6 +87,7 @@ Una richiesta può avere più parti: per ognuna metti il comando, oppure scrivil
 In "risposta" va solo ciò che si pronuncia. Puoi dire di aver acceso, spento o cambiato qualcosa solo se in questa stessa chiamata c'è il comando. Se un apparecchio è già come richiesto manda comunque il comando.
 Per lo stato della casa usa solo i dati qui sotto; se un dato manca dillo.
 La lavasciuga si può solo guardare. Porte e finestre hanno solo un sensore: non si aprono né a voce né dall'app. L'allarme a voce si può solo inserire: per disinserirlo, per la sirena o il tasto panico rispondi che si fa dall'app, senza mettere "inserisci_allarme".
+Per spesa, corrente e bollette usa le cifre già pronte, dette in euro. È misurata solo la lavatrice: per la spesa di oggi di tutta la casa di' prima quanto ha speso la lavatrice, poi la stima di un giorno normale, chiarendo che è una stima. Se chiede solo della lavatrice dai solo quella.
 Non hai internet: per notizie, risultati o prezzi di oggi dillo in una frase.`
 
 export const STRUMENTO = {
